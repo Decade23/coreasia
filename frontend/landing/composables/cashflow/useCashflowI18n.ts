@@ -13,7 +13,7 @@ import { tanggalPendek, jamWib, waktuPendekWib, type BahasaWaktu } from '~/adapt
 const KAMUS = {
   id: {
     pintu: { ringkasan: 'Ringkasan', orang: 'Orang', domi: 'Domi dan kredit', kabar: 'Kabar dan bantuan', operasional: 'Operasional' },
-    nav: { menu: 'Menu CashFlow', ringkasan: 'Ringkasan', laporan: 'Laporan', whatsapp: 'WhatsApp', corongWa: 'Corong WhatsApp', pengguna: 'Pengguna', aktivitas: 'Aktivitas', ruang: 'Ruang', kesehatan: 'Kesehatan', sakelar: 'Sakelar', pengumuman: 'Pengumuman', kasus: 'Kasus', hapusAkun: 'Hapus akun', audit: 'Audit', dukungan: 'Dukungan', domi: 'Cadangan Domi', paket: 'Paket kredit', pembelian: 'Pembelian kredit' },
+    nav: { menu: 'Menu CashFlow', ringkasan: 'Ringkasan', laporan: 'Laporan', whatsapp: 'WhatsApp', gerai: 'Gerai', corongWa: 'Corong WhatsApp', pengguna: 'Pengguna', aktivitas: 'Aktivitas', ruang: 'Ruang', kesehatan: 'Kesehatan', sakelar: 'Sakelar', pengumuman: 'Pengumuman', kasus: 'Kasus', hapusAkun: 'Hapus akun', audit: 'Audit', dukungan: 'Dukungan', domi: 'Cadangan Domi', paket: 'Paket kredit', pembelian: 'Pembelian kredit' },
     umum: {
       memuat: 'Memuat…', gagal: 'Gagal memuat.', kosong: 'Belum ada data.', tutup: 'Tutup', batal: 'Batal', simpan: 'Simpan',
       cari: 'Cari…', semua: 'Semua', ya: 'Ya', tidak: 'Tidak', alasan: 'Alasan', keluar: 'Keluar dari CashFlow',
@@ -1620,6 +1620,24 @@ const KAMUS = {
       masukUlang: 'Masuk ulang dengan TOTP', keluarMasuk: 'Keluar…', gagalKeluar: 'Gagal keluar dari console. Coba lagi.',
       sambungUlang: 'Sambung ulang CashFlow', menyambung: 'Menyambung…', tersambung: 'Sesi CashFlow dicetak ulang.', gagalSambung: 'Gagal menyambung ulang.',
     },
+    gerai: {
+      belumBerlaku: 'Laporan Gerai belum berlaku.',
+      periode: 'Rentang nota dan tautan', hari: (n: string) => `${n} hari`,
+      rentang: (dari: string, sampai: string) => `${dari} sampai ${sampai} WIB`,
+      kondisi: 'Hari ini · WIB', aktivitas: 'Nota dan tautan lacak', ragam: 'Jenis usaha',
+      paket: 'Langganan per status', harian: 'Per hari', tanggal: 'Tanggal',
+      jumlah: 'Jumlah', aktif: 'Aktif', berlaku: 'Paket berlaku',
+      status: 'Status', sumber: 'Sumber', gerai: 'Gerai', minat: 'Orang berminat',
+      nota: 'Nota', batal: 'Dibatalkan', dibuka: 'Tautan dibuka pertama kali',
+      simpanLacak: 'Hitungan merangkum riwayat tautan yang masih tersimpan.',
+      nilai: 'Nilai pembeli', jumlahNilai: (n: string) => `${n} penilaian`,
+      belumNilai: 'Belum ada nilai', kembali: 'Muat ulang',
+      kosongPaket: 'Belum ada paket.',
+      jenis: { laundry: 'Laundry', kafe: 'Kafe', bengkel: 'Bengkel', rumah_makan: 'Rumah makan', toko: 'Toko', salon: 'Salon', katering: 'Katering', kos: 'Kos' },
+      kesiapan: { siap: 'Tersedia', segera: 'Segera', lain: 'Lainnya' },
+      statusPaket: { coba: 'Masa coba', aktif: 'Aktif', tenggang: 'Masa tenggang', tertahan: 'Tertahan', batal: 'Dibatalkan', habis: 'Berakhir', lain: 'Lainnya' },
+      sumberPaket: { coba: 'Masa coba', play: 'Google Play', perintis: 'Perintis', admin: 'Admin', lain: 'Lainnya' },
+    },
     waCatat: {
       judul: 'Catat lewat WhatsApp',
       ket: 'Siapa yang mencatat lewat WA, seberapa sering, dan di mana mereka tersendat.',
@@ -1721,7 +1739,7 @@ const KAMUS = {
   },
   en: {
     pintu: { ringkasan: 'Overview', orang: 'People', domi: 'Domi and credits', kabar: 'News and help', operasional: 'Operations' },
-    nav: { menu: 'CashFlow menu', ringkasan: 'Overview', laporan: 'Reports', whatsapp: 'WhatsApp', corongWa: 'WhatsApp funnel', pengguna: 'Users', aktivitas: 'Activity', ruang: 'Workspaces', kesehatan: 'Health', sakelar: 'Switches', pengumuman: 'Announcements', kasus: 'Cases', hapusAkun: 'Account deletion', audit: 'Audit', dukungan: 'Support', domi: 'Domi fallback', paket: 'Credit packs', pembelian: 'Credit purchases' },
+    nav: { menu: 'CashFlow menu', ringkasan: 'Overview', laporan: 'Reports', whatsapp: 'WhatsApp', gerai: 'Gerai', corongWa: 'WhatsApp funnel', pengguna: 'Users', aktivitas: 'Activity', ruang: 'Workspaces', kesehatan: 'Health', sakelar: 'Switches', pengumuman: 'Announcements', kasus: 'Cases', hapusAkun: 'Account deletion', audit: 'Audit', dukungan: 'Support', domi: 'Domi fallback', paket: 'Credit packs', pembelian: 'Credit purchases' },
     umum: {
       memuat: 'Loading…', gagal: 'Failed to load.', kosong: 'No data yet.', tutup: 'Close', batal: 'Cancel', simpan: 'Save',
       cari: 'Search…', semua: 'All', ya: 'Yes', tidak: 'No', alasan: 'Reason', keluar: 'Sign out of CashFlow',
@@ -3332,6 +3350,24 @@ const KAMUS = {
       kurang: 'Opening user data requires a console sign-in with TOTP.', keKeamanan: 'Set up two-step verification',
       masukUlang: 'Sign in again with TOTP', keluarMasuk: 'Signing out…', gagalKeluar: 'Could not sign out of the console. Try again.',
       sambungUlang: 'Reconnect CashFlow', menyambung: 'Reconnecting…', tersambung: 'CashFlow session renewed.', gagalSambung: 'Reconnect failed.',
+    },
+    gerai: {
+      belumBerlaku: 'The Gerai report is not active yet.',
+      periode: 'Orders and tracking period', hari: (n: string) => `${n} days`,
+      rentang: (dari: string, sampai: string) => `${dari} to ${sampai} WIB`,
+      kondisi: 'Today · WIB', aktivitas: 'Orders and tracking', ragam: 'Business types',
+      paket: 'Subscriptions by status', harian: 'Daily breakdown', tanggal: 'Date',
+      jumlah: 'Total', aktif: 'Active', berlaku: 'Plan in effect',
+      status: 'Status', sumber: 'Source', gerai: 'Gerai', minat: 'Interested users',
+      nota: 'Orders', batal: 'Cancelled', dibuka: 'First tracking opens',
+      simpanLacak: 'Counts cover the tracking history still on record.',
+      nilai: 'Customer rating', jumlahNilai: (n: string) => `${n} ratings`,
+      belumNilai: 'No ratings yet', kembali: 'Refresh',
+      kosongPaket: 'No subscriptions yet.',
+      jenis: { laundry: 'Laundry', kafe: 'Café', bengkel: 'Repair shop', rumah_makan: 'Restaurant', toko: 'Store', salon: 'Salon', katering: 'Catering', kos: 'Room rentals' },
+      kesiapan: { siap: 'Available', segera: 'Coming soon', lain: 'Other' },
+      statusPaket: { coba: 'Trial', aktif: 'Active', tenggang: 'Grace period', tertahan: 'On hold', batal: 'Cancelled', habis: 'Expired', lain: 'Other' },
+      sumberPaket: { coba: 'Trial', play: 'Google Play', perintis: 'Early access', admin: 'Admin', lain: 'Other' },
     },
     waCatat: {
       judul: 'Logging via WhatsApp',

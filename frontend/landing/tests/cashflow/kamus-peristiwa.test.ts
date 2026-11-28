@@ -110,7 +110,13 @@ function barisPesanWaLanjut(rincian: string): string {
  * 1.7.0 menunggu katalog 170 (perjalanan_katalog_170): begitu migrasinya ada
  * di folder, semuanya wajib ada di katalog.
  */
+const LANGKAH_GERAI = [
+  'gerai.buat', 'gerai.pilih_ragam', 'gerai.minat_ragam', 'gerai.mulai_coba',
+  'gerai.beli', 'gerai.pesanan_pertama', 'gerai.kabari',
+]
+const ADA_KATALOG_GERAI = adaMigrasiBernama('gerai_katalog_perjalanan')
 const BELUM_DI_KATALOG_RPC: string[] = [
+  ...(ADA_KATALOG_GERAI ? [] : LANGKAH_GERAI),
   ...(ADA_KATALOG_148 ? [] : [...LANGKAH_PASAR_KLIEN, ...LANGKAH_SERVER]),
   ...(ADA_KATALOG_170 ? [] : KATALOG_170.map(([nama]) => nama)),
 ]
@@ -155,7 +161,13 @@ describe('kamus Perjalanan', () => {
     // Sumber sebelum 1.7.0 belum memuat satu pun. Separuh berarti kontraknya bergeser.
     const rilis170 = LANGKAH_170_KLIEN.filter(l => langkah.includes(l))
     expect([0, LANGKAH_170_KLIEN.length], `langkah 1.7.0 di sumber telemetri: ${rilis170.join(', ')}`).toContain(rilis170.length)
-    const menunggu = [...(pasar.length ? [] : LANGKAH_PASAR_KLIEN), ...(rilis170.length ? [] : LANGKAH_170_KLIEN)]
+    const gerai = LANGKAH_GERAI.filter(l => langkah.includes(l))
+    expect([0, LANGKAH_GERAI.length], `langkah Gerai di sumber telemetri: ${gerai.join(', ')}`).toContain(gerai.length)
+    const menunggu = [
+      ...(pasar.length ? [] : LANGKAH_PASAR_KLIEN),
+      ...(rilis170.length ? [] : LANGKAH_170_KLIEN),
+      ...(gerai.length ? [] : LANGKAH_GERAI),
+    ]
     expect(Object.keys(KAMUS_LANGKAH_PERJALANAN).sort())
       .toEqual([...new Set([...langkah, ...menunggu, ...LANGKAH_SERVER, ...LANGKAH_SERVER_170])].sort())
   })

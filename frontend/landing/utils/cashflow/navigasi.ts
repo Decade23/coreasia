@@ -34,6 +34,7 @@ export const PINTU_CASHFLOW: readonly PintuNav[] = [
     { kunci: 'ringkasan', jalur: '/console/cashflow', ikon: 'lucide:gauge' },
     { kunci: 'laporan', jalur: '/console/cashflow/laporan', ikon: 'lucide:chart-column' },
     { kunci: 'whatsapp', jalur: '/console/cashflow/whatsapp', ikon: 'lucide:message-circle' },
+    { kunci: 'gerai', jalur: '/console/cashflow/gerai', ikon: 'lucide:store' },
   ] },
   { kunci: 'orang', halaman: [
     { kunci: 'pengguna', jalur: '/console/cashflow/pengguna', ikon: 'lucide:users' },

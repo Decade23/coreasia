@@ -751,6 +751,9 @@ export const useCashflowAdmin = () => {
     waCatatLaporan: (hari: number, kecualiInternal: boolean, alasan: string | null) =>
       rpc<LaporanWaDTO>('admin_wa_catat_laporan', { p_hari: hari, p_kecuali_internal: kecualiInternal, p_alasan: alasan }),
 
+    /** Agregat Gerai untuk pemegang cashflow:view. */
+    geraiRingkas: (hari: number) => rpc<unknown>('admin_gerai_ringkas', { p_hari: hari }),
+
     // ── paket kredit Domi (adapters/cashflowPaket) ──────────────────────
     /** Semua paket termasuk nonaktif dan khusus uji, plus jumlah terjual. Izin view, tanpa audit. */
     aiPaketDaftar: () => rpc<DaftarPaketDTO>('admin_ai_paket_daftar'),

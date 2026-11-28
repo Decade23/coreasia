@@ -238,6 +238,16 @@ export const KAMUS_JENIS_PERJALANAN = {
     teks('Pengguna menutup formulir tanpa menyimpan dari formulir itu.', 'The user closed the form without saving from it.')),
 } as const
 
+const GERAI_RAGAM = pilihan(teks('Jenis usaha', 'Business type'), {
+  laundry: teks('Laundry', 'Laundry'), kafe: teks('Kafe', 'Café'),
+  bengkel: teks('Bengkel', 'Repair shop'), rumah_makan: teks('Rumah makan', 'Restaurant'),
+  toko: teks('Toko', 'Store'), salon: teks('Salon', 'Salon'),
+  katering: teks('Katering', 'Catering'), kos: teks('Kos', 'Room rentals'),
+})
+const GERAI_ASAL = pilihan(ASAL, {
+  ruang_baru: teks('Ruang baru', 'New workspace'), naik_kelas: teks('Naikkan ruang usaha', 'Upgrade business workspace'),
+})
+
 export const KAMUS_LANGKAH_PERJALANAN = {
   'aplikasi.versi': peristiwa('aplikasi', teks('Aplikasi diluncurkan', 'App launched'),
     teks('Aplikasi mencatat versi pada peluncuran ini.', 'The app recorded its version for this launch.'), {
@@ -581,6 +591,52 @@ export const KAMUS_LANGKAH_PERJALANAN = {
         dompet_salah: teks('Dompet tidak bisa dipakai', 'Wallet could not be used'),
         galat_server: teks('Server mengalami galat', 'Server error'), luring: HUBUNGAN_WA.luring,
       }),
+    }),
+  'gerai.buat': peristiwa('usaha', teks('Membuka pilihan Gerai', 'Opened the Gerai option'),
+    teks('Pengguna memilih Gerai dari pembuatan ruang atau dari ruang usaha.', 'The user chose Gerai from workspace creation or from a business workspace.'), {
+      asal: GERAI_ASAL,
+    }),
+  'gerai.pilih_ragam': peristiwa('usaha', teks('Memilih jenis usaha Gerai', 'Selected a Gerai business type'),
+    teks('Pengguna mengetuk salah satu jenis usaha.', 'The user tapped a business type.'), {
+      ragam: GERAI_RAGAM, asal: GERAI_ASAL,
+    }),
+  'gerai.minat_ragam': peristiwa('usaha', teks('Mencatat minat jenis usaha', 'Registered interest in a business type'),
+    teks('Pengguna mendaftarkan minat pada jenis usaha yang belum tersedia.', 'The user registered interest in a business type that is not available yet.'), {
+      ragam: GERAI_RAGAM,
+    }),
+  'gerai.mulai_coba': peristiwa('usaha', teks('Memulai Gerai', 'Started Gerai'),
+    teks('Permintaan memulai Gerai berhasil.', 'The request to start Gerai succeeded.'), {
+      ragam: GERAI_RAGAM,
+      hasil: pilihan(HASIL, {
+        coba: teks('Masa coba diberikan', 'Trial granted'), tanpa_coba: teks('Tanpa masa coba', 'Without a trial'),
+        lanjut: teks('Paket lama dilanjutkan', 'Existing plan resumed'),
+      }),
+    }),
+  'gerai.beli': peristiwa('usaha', teks('Mencoba membeli paket Gerai', 'Attempted to purchase a Gerai plan'),
+    teks('Aplikasi mencatat hasil satu percobaan pembelian.', 'The app recorded the outcome of one purchase attempt.'), {
+      paket: pilihan(teks('Paket', 'Plan'), { bulanan: teks('Bulanan', 'Monthly'), tahunan: teks('Tahunan', 'Annual') }),
+      hasil: pilihan(HASIL, {
+        aktif: teks('Paket aktif', 'Plan active'), menunggu: teks('Menunggu pembayaran', 'Awaiting payment'),
+        diproses: teks('Sedang diproses', 'Processing'), belum_aktif: teks('Paket belum aktif', 'Plan inactive'),
+        kelola_play: teks('Kelola di Google Play', 'Manage in Google Play'), batal: teks('Dibatalkan', 'Cancelled'),
+        gagal: teks('Gagal', 'Failed'),
+      }),
+    }),
+  'gerai.pesanan_pertama': peristiwa('usaha', teks('Membuat nota Gerai pertama', 'Created the first Gerai order'),
+    teks('Gerai menyimpan nota pertamanya.', 'The Gerai saved its first order.'), {
+      ragam: GERAI_RAGAM,
+      bayar: pilihan(teks('Pembayaran', 'Payment'), {
+        saat_ambil: teks('Saat diambil', 'On pickup'), lunas: teks('Lunas sekarang', 'Paid upfront'),
+        uang_muka: teks('Uang muka', 'Deposit'),
+      }),
+    }),
+  'gerai.kabari': peristiwa('usaha', teks('Menyiapkan kabar nota Gerai', 'Prepared a Gerai order update'),
+    teks('Kasir membuka WhatsApp atau menyalin kabar nota.', 'The cashier opened WhatsApp or copied an order update.'), {
+      jenis: pilihan(teks('Jenis kabar', 'Update type'), {
+        diterima: teks('Nota diterima', 'Order received'), siap: teks('Siap diambil', 'Ready for pickup'),
+        ingatkan: teks('Ingatkan pengambilan', 'Pickup reminder'), selesai: teks('Nota selesai', 'Order complete'),
+      }),
+      cara: pilihan(teks('Cara', 'Method'), { wa: teks('WhatsApp', 'WhatsApp'), salin: teks('Disalin', 'Copied') }),
     }),
   'wa_catat.pesan': aplikasi(teks('Mengirim pesan ke WhatsApp CashFlow', 'Sent a message to CashFlow on WhatsApp'),
     teks('Server mencatat satu pesan catat lewat WhatsApp beserta hasilnya. Isi pesan, nominal, dan nama dompet tidak disimpan.', 'The server logged one Record via WhatsApp message and its outcome. The message text, amounts, and wallet names are not stored.'), {
