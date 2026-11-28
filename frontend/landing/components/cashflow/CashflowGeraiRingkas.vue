@@ -20,7 +20,7 @@ const harian = computed(() => [...props.ringkas.harian].reverse())
         <h2 id="gerai-kondisi" class="text-base font-semibold">{{ tcf('gerai.kondisi') }}</h2>
         <p v-if="ringkas.hariIni" class="text-sm text-[var(--ca-muted)]">{{ tanggal(ringkas.hariIni) }}</p>
       </div>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <CashflowStatTile icon="lucide:store" warna="emerald" :label="tcf('gerai.gerai')" :nilai="angka(ringkas.gerai)" />
         <CashflowStatTile
           icon="lucide:ticket-check" warna="sky" :label="tcf('gerai.berlaku')" :nilai="angka(ringkas.berlaku)"
@@ -39,10 +39,10 @@ const harian = computed(() => [...props.ringkas.harian].reverse())
       <p v-if="ringkas.dari && ringkas.sampai" class="text-sm text-[var(--ca-muted)]">
         {{ tcf('gerai.rentang')(tanggal(ringkas.dari), tanggal(ringkas.sampai)) }}
       </p>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <CashflowStatTile icon="lucide:receipt" warna="emerald" :label="tcf('gerai.nota')" :nilai="angka(ringkas.pesanan)" />
         <CashflowStatTile icon="lucide:circle-x" warna="netral" :label="tcf('gerai.batal')" :nilai="angka(ringkas.batal)" />
-        <CashflowStatTile icon="lucide:link-2" warna="sky" :label="tcf('gerai.dibuka')" :nilai="angka(ringkas.dibuka)" />
+        <CashflowStatTile class="col-span-2 sm:col-span-1" icon="lucide:link-2" warna="sky" :label="tcf('gerai.dibuka')" :nilai="angka(ringkas.dibuka)" />
       </div>
       <p class="text-sm text-[var(--ca-muted)]">{{ tcf('gerai.simpanLacak') }}</p>
       <details v-if="harian.length" class="space-y-2">
@@ -57,7 +57,7 @@ const harian = computed(() => [...props.ringkas.harian].reverse())
           </thead>
           <tbody>
             <tr v-for="h in harian" :key="h.tanggal">
-              <th scope="row">{{ tanggal(h.tanggal) }}</th>
+              <th scope="row" class="text-left">{{ tanggal(h.tanggal) }}</th>
               <td class="cf-ka">{{ angka(h.pesanan) }}</td>
               <td class="cf-ka">{{ angka(h.dibuka) }}</td>
             </tr>
@@ -81,7 +81,7 @@ const harian = computed(() => [...props.ringkas.harian].reverse())
         </thead>
         <tbody>
           <tr v-for="r in ringkas.ragam" :key="r.ragam">
-            <th scope="row">{{ tcf(`gerai.jenis.${r.ragam}`) }}</th>
+            <th scope="row" class="text-left">{{ tcf(`gerai.jenis.${r.ragam}`) }}</th>
             <td>{{ tcf(`gerai.kesiapan.${r.status}`) }}</td>
             <td class="cf-ka">{{ angka(r.jumlah) }}</td>
             <td class="cf-ka">{{ angka(r.aktif) }}</td>
@@ -106,7 +106,7 @@ const harian = computed(() => [...props.ringkas.harian].reverse())
         </thead>
         <tbody>
           <tr v-for="(p, i) in ringkas.paket" :key="i">
-            <th scope="row">{{ tcf(`gerai.statusPaket.${p.status}`) }}</th>
+            <th scope="row" class="text-left">{{ tcf(`gerai.statusPaket.${p.status}`) }}</th>
             <td>{{ tcf(`gerai.sumberPaket.${p.sumber}`) }}</td>
             <td class="cf-ka">{{ angka(p.jumlah) }}</td>
             <td class="cf-ka">{{ angka(p.berlaku) }}</td>
