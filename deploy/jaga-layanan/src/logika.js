@@ -43,6 +43,63 @@ export const CEK_JSON = {
   sapaDisk: (v) => Number(v.backup?.free_bytes) >= SAPA_DISK_MIN_GIB * GiB,
 }
 
+// Alasan putus WhatsApp dari Sapa: field `reasons` berisi {alasan: jumlah} untuk sesi
+// yang diharapkan tapi tidak tersambung. Urutan di sini juga urutan tampil di surel,
+// sama dengan prioritas `langkahSebab` di target.js. Kunci lain tetap ditampilkan,
+// hanya tanpa langkah khusus.
+export const LABEL_SEBAB = new Map([
+  ['logged_out', 'keluar dari perangkat tertaut'],
+  ['replaced', 'sesi yang sama dipakai penghubung lain'],
+  ['version_rejected', 'versi WhatsApp Web ditolak'],
+  ['wrong_number', 'nomor yang menautkan tidak cocok'],
+  ['network', 'jaringan terganggu'],
+  ['restart_required', 'WhatsApp minta sambungan dimulai ulang'],
+  ['connecting', 'sedang menyambung'],
+  ['reconnecting', 'sedang menyambung ulang'],
+  ['stopped', 'sambungan dihentikan'],
+  ['capacity', 'server Sapa penuh'],
+  ['pairing', 'menunggu ditautkan'],
+  ['unknown', 'penyebab belum diketahui'],
+])
+const URUTAN_SEBAB = new Map([...LABEL_SEBAB.keys()].map((k, i) => [k, i]))
+// Kunci hanya huruf kecil dan garis bawah, jadi nomor atau id inbox tidak bisa ikut ke surel.
+const POLA_SEBAB = /^[a-z_]{1,32}$/
+export const MAKS_SEBAB = 16
+
+// Gagal tertutup ke "tanpa alasan": bentuk aneh berarti surel memakai langkah umum.
+// Entri yang tidak sah dibuang satu per satu, sisanya diurutkan lalu dibatasi 16.
+function bacaSebab(v) {
+  const r = v?.reasons
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return null
+  const urut = (k) => URUTAN_SEBAB.get(k) ?? URUTAN_SEBAB.size
+  const sah = Object.entries(r)
+    .filter(([k, n]) => POLA_SEBAB.test(k) && Number.isSafeInteger(n) && n >= 1)
+    .sort(([a], [b]) => urut(a) - urut(b) || (a < b ? -1 : a > b ? 1 : 0))
+    .slice(0, MAKS_SEBAB)
+  // Object.fromEntries membuat properti sendiri, jadi kunci "__proto__" tidak mengubah prototipe.
+  return sah.length ? Object.fromEntries(sah) : null
+}
+
+function teksSebab(sebab) {
+  return Object.entries(sebab)
+    .map(([k, n]) => `${LABEL_SEBAB.get(k) ?? (k.replace(/_+/g, ' ').trim() || 'tak dikenal')}${n > 1 ? ` (${n} nomor)` : ''}`)
+    .join(' dan ')
+}
+
+// Alasan putus per sesi WhatsApp, bila targetnya punya. null bila tidak ada.
+export function sebabJson(target, badan) {
+  if (target.jsonCek !== 'sapaWhatsapp') return null
+  try { return bacaSebab(JSON.parse(badan)) } catch { return null }
+}
+
+// Langkah di surel penting menurut alasan putus putaran ini. Baris `langkahSebab`
+// dibaca berurutan dan yang pertama cocok dipakai. Tanpa alasan yang dikenal: `langkah`.
+export function pilihLangkah(penting, sebab) {
+  if (!sebab) return penting.langkah
+  const baris = (penting.langkahSebab || []).find((b) => b.sebab.some((k) => Object.hasOwn(sebab, k)))
+  return baris ? baris.langkah : penting.langkah
+}
+
 // Alasan yang bisa dibaca dari badan, bila targetnya punya.
 export function alasanJson(target, badan) {
   let v
@@ -52,7 +109,10 @@ export function alasanJson(target, badan) {
     return Number.isFinite(bebas) ? `sisa disk ${(bebas / GiB).toFixed(1)} GB (batas ${SAPA_DISK_MIN_GIB} GB), cadangan ${v.backup?.status || '?'}` : 'sisa disk tidak dilaporkan'
   }
   if (target.jsonCek === 'sapaWhatsapp') {
-    return `WhatsApp ${Number(v.connected) || 0}/${Number(v.expected) || 0} tersambung, OTP CashFlow ${v.masuk_cashflow ?? '?'}, status ${v.status ?? '?'}`
+    // Adaptor lama tanpa `reasons`, atau semua tersambung: teksnya sama seperti dulu.
+    const sebab = bacaSebab(v)
+    const bagianSebab = sebab ? `, alasan ${teksSebab(sebab)}` : ''
+    return `WhatsApp ${Number(v.connected) || 0}/${Number(v.expected) || 0} tersambung${bagianSebab}, OTP CashFlow ${v.masuk_cashflow ?? '?'}, status ${v.status ?? '?'}`
   }
   return ''
 }
@@ -84,11 +144,16 @@ export function pangkas(keadaan, idSah) {
   return Object.fromEntries(Object.entries(keadaan).filter(([id]) => id === '_meta' || idSah.has(id)))
 }
 
-// hasil: [{ id, nama, ok, alasan, penyedia, ambang?, ambangPulih? }]
-// keadaan: { [id]: { naik, gagal, sejak, alasan, diingatkan, sejakGagal, sehat,
+// hasil: [{ id, nama, ok, alasan, penyedia, sebab?, ambang?, ambangPulih? }]
+// `sebab` (alasan putus WhatsApp) disimpan di keadaan hanya bersama `alasan`, yaitu
+// saat MATI dan saat pengingat. Jadi keduanya selalu dari pemeriksaan yang sama dan
+// jumlah tulis tidak bertambah. Kabar MATI dan pengingat memakai sebab putaran ini,
+// kabar STABIL memakai yang tersimpan karena rinciannya juga dari teks yang tersimpan.
+// keadaan: { [id]: { naik, gagal, sejak, alasan, sebab?, diingatkan, sejakGagal, sehat,
 //            sejakSehat, transisi: [iso], goyang }, _meta }
 // Mengembalikan keadaan baru dan daftar kabar yang perlu dikirim.
 export function nilai(keadaan, hasil, sekarangMs) {
+  const denganSebab = (s) => (s ? { sebab: s } : {})
   const baru = { ...keadaan }
   const kabar = { mati: [], pulih: [], ingat: [], goyang: [], stabil: [] }
   const iso = new Date(sekarangMs).toISOString()
@@ -106,7 +171,7 @@ export function nilai(keadaan, hasil, sekarangMs) {
       // Waktu mulai mati dihitung dari kegagalan pertama, bukan saat alarm berbunyi.
       const sejakGagal = lama.gagal ? lama.sejakGagal || iso : iso
       if (gagal >= (h.ambang ?? GAGAL_BERUNTUN)) {
-        k = { naik: false, gagal, sejak: sejakGagal, alasan: h.alasan, diingatkan: iso }
+        k = { naik: false, gagal, sejak: sejakGagal, alasan: h.alasan, ...denganSebab(h.sebab), diingatkan: iso }
         ganti = 'mati'
       } else {
         k = { ...lama, gagal, sejakGagal }
@@ -127,7 +192,7 @@ export function nilai(keadaan, hasil, sekarangMs) {
       const terakhir = Date.parse(lama.diingatkan || lama.sejak)
       if (!lama.goyang && sekarangMs - terakhir >= (PENTING[h.id]?.ingatkanMs ?? INGATKAN_SETIAP_MS)) {
         kabar.ingat.push({ ...h, lamaMs: sekarangMs - Date.parse(lama.sejak) })
-        k = { ...k, alasan: h.alasan, diingatkan: iso }
+        k = { ...tanpa({ ...k }, 'sebab'), alasan: h.alasan, ...denganSebab(h.sebab), diingatkan: iso }
       }
     }
 
@@ -141,7 +206,16 @@ export function nilai(keadaan, hasil, sekarangMs) {
     } else if (goyang && !transisi.length) {
       // 2 jam tanpa perubahan: kirim status terakhirnya sekali.
       goyang = false
-      kabar.stabil.push({ ...h, naik: k.naik, alasan: k.alasan || h.alasan, lamaMs: sekarangMs - Date.parse(k.sejak) })
+      // Rincian memakai teks alasan yang tersimpan, jadi langkahnya memakai sebab yang
+      // tersimpan bersamanya. Putaran ini bisa saja sehat sekali atau tidak menjawab.
+      const sebabStabil = k.alasan ? k.sebab : h.sebab
+      kabar.stabil.push({
+        ...tanpa({ ...h }, 'sebab'),
+        naik: k.naik,
+        alasan: k.alasan || h.alasan,
+        ...denganSebab(sebabStabil),
+        lamaMs: sekarangMs - Date.parse(k.sejak),
+      })
       if (!k.naik) k = { ...k, diingatkan: iso }
     } else if (ganti && !goyang) {
       kabar[ganti].push(ganti === 'pulih' ? { ...h, lamaMs } : h)
@@ -232,7 +306,11 @@ export function susunEmail({ mati, pulih, ingat, goyang = [], stabil = [] }, sek
     if (biasa(d).length) judul.push(`${awal}: ${nama(biasa(d))}`)
   }
   const penting = [...mati, ...ingat, ...stabil.filter((s) => !s.naik)].filter((m) => PENTING[m.id])
-  const isiPenting = [...new Map(penting.map((m) => [m.id, PENTING[m.id]])).values()]
+  // Satu blok per target penting, langkahnya mengikuti sebab yang dibawa kabarnya.
+  const isiPenting = [...new Map(penting.map((m) => [m.id, m])).values()].map((m) => ({
+    ...PENTING[m.id],
+    langkah: pilihLangkah(PENTING[m.id], m.sebab),
+  }))
   if (mati.length) {
     tambahJudul('MATI', mati)
     bagian.push('Tidak menjawab sejak beberapa menit lalu:\n' + mati.map((m) => `- ${m.nama}: ${m.alasan}`).join('\n'))

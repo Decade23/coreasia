@@ -36,6 +36,35 @@ export const PENTING = {
     judul: 'OTP CashFlow tidak jalan, WhatsApp Sapa putus',
     dampak: 'Selama putus, pengguna baru CashFlow mendaftar tanpa OTP WhatsApp, dan pesan ke nomor 3395 tidak masuk ke Sapa.',
     langkah: 'Yang perlu dilakukan: buka https://sapa.coreasia.id, lalu tautkan ulang WhatsApp dari HP nomor 3395.',
+    // Langkah menurut alasan putus yang dilaporkan Sapa (field `reasons`). Baris dibaca
+    // dari atas, yang pertama cocok dipakai, jadi urutannya juga prioritas bila ada
+    // beberapa alasan. Alasan lain atau tanpa alasan memakai `langkah` di atas.
+    // 1 Des 2026: kode 405 (versi ditolak) ikut disuruh tautkan ulang, padahal itu
+    // tidak menolong dan malah menghapus sesi yang masih sah.
+    langkahSebab: [
+      { sebab: ['logged_out'], langkah: 'Yang perlu dilakukan: buka https://sapa.coreasia.id, lalu tautkan ulang WhatsApp dari HP nomor 3395.' },
+      {
+        // Kode 440 datang dari koneksi lain yang memakai kredensial perangkat Sapa yang
+        // sama. Perangkat tertaut lain di HP tidak memicunya. Sapa lalu tidak menyambung
+        // sendiri sampai operator menekan Sambungkan lagi.
+        sebab: ['replaced'],
+        langkah: 'Ada penghubung lain yang memakai sesi WhatsApp Sapa yang sama, misalnya adaptor kedua di server atau salinan uji dari cadangan. Sapa berhenti supaya keduanya tidak saling menendang, dan tidak menyambung sendiri. Yang perlu dilakukan: matikan penghubung yang lain, lalu tekan Sambungkan lagi di https://sapa.coreasia.id. Tidak perlu tautkan ulang dari HP.',
+      },
+      {
+        sebab: ['version_rejected'],
+        langkah: 'WhatsApp menolak versi WhatsApp Web yang dipakai Sapa (kode 405). Jangan tautkan ulang, karena tidak menolong dan malah menghapus sesi yang masih sah. Sapa mencoba versi terbaru sendiri. Kalau lewat 30 menit belum pulih, periksa log adaptor WhatsApp di server Sapa dan pertimbangkan menaikkan versi pustaka WhatsApp di adaptor.',
+      },
+      {
+        sebab: ['wrong_number'],
+        langkah: 'WhatsApp yang menautkan ke Sapa bukan nomor 3395. Yang perlu dilakukan: buka https://sapa.coreasia.id, lalu tautkan ulang dari HP yang memakai nomor 3395.',
+      },
+      {
+        // Sapa memasukkan semua kode putus lain ke `network`, termasuk 411 dan 500.
+        // Untuk dua kode itu tautkan ulang justru perbaikannya, jadi larangannya diberi batas waktu.
+        sebab: ['network', 'restart_required', 'connecting', 'reconnecting'],
+        langkah: 'Sapa sedang mencoba menyambung ulang ke WhatsApp. Yang perlu dilakukan: periksa server Sapa dan jaringannya, dan jangan tautkan ulang dulu. Kalau lewat 1 jam belum pulih padahal server dan jaringan sehat, lihat kode putus di log adaptor WhatsApp. Kode 411 atau 500 yang berulang biasanya perlu tautkan ulang dari HP nomor 3395 lewat https://sapa.coreasia.id.',
+      },
+    ],
     ingatkanMs: 60 * 60 * 1000,
   },
 }

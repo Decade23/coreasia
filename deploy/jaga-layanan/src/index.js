@@ -17,6 +17,7 @@ import {
   nilai,
   nilaiCadangan,
   pangkas,
+  sebabJson,
   susunEmail,
   susunEmailDarurat,
   susunLaporan,
@@ -88,6 +89,9 @@ export function kepalaUntuk(t, env) {
 
 async function periksa(t, slot, batasWaktuMs, jedaMs, kepala = {}) {
   let alasan = ''
+  // Alasan putus WhatsApp dari badan JSON, dipakai memilih langkah di surel.
+  // Diambil dari percobaan terakhir, sama seperti `alasan`.
+  let sebab = null
   for (let coba = 0; coba < 2; coba++) {
     // Slot tidak dipegang selama jeda, supaya target lain tetap jalan.
     if (coba) await tidur(jedaMs)
@@ -95,11 +99,13 @@ async function periksa(t, slot, batasWaktuMs, jedaMs, kepala = {}) {
       const { status, badan } = await ambil(t.url, slot, batasWaktuMs, Boolean(t.isi || t.jsonStatus || t.jsonCek), kepala)
       if (cocok(t, status, badan)) return { id: t.id, nama: t.nama, penyedia: t.penyedia, ok: true, alasan: '' }
       alasan = t.jsonCek && status === t.harap ? (alasanJson(t, badan) || `HTTP ${status}, status layanan belum sehat`) : t.jsonStatus && status === t.harap ? `HTTP ${status}, status layanan belum sehat` : t.isi && status === t.harap ? `HTTP ${status} tapi isi tidak memuat "${t.isi}"` : `HTTP ${status}`
+      sebab = t.jsonCek && status === t.harap ? sebabJson(t, badan) : null
     } catch (e) {
       alasan = e?.name === 'TimeoutError' ? `tidak menjawab dalam ${batasWaktuMs / 1000} detik` : `galat jaringan: ${e?.message || e}`
+      sebab = null
     }
   }
-  return { id: t.id, nama: t.nama, penyedia: t.penyedia, ok: false, alasan }
+  return { id: t.id, nama: t.nama, penyedia: t.penyedia, ok: false, alasan, ...(sebab ? { sebab } : {}) }
 }
 
 async function terbaru(bucket, prefix) {
