@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { PERIODE_GERAI, keRingkasGerai, type PeriodeGerai, type RingkasGerai } from '~/adapters/cashflowGerai'
+import {
+  PERIODE_GERAI,
+  keRingkasGerai,
+  keDetailGeraiMinat,
+  type PeriodeGerai,
+  type RingkasGerai,
+  type DetailGeraiMinat,
+} from '~/adapters/cashflowGerai'
 import { opsiDari } from '~/adapters/cashflowLaporan'
 import type { SkemaQuery } from '~/adapters/cashflowQuery'
 
@@ -12,14 +19,43 @@ const { memuat, galat, pesanGalat, muat, batal } = useCashflowMuat({ awal: true 
 const skema = { hari: { jenis: 'pilihan', opsi: PERIODE_GERAI, bawaan: '30' } } as const satisfies SkemaQuery
 const { nilai: q, setel } = useCashflowQuery(skema)
 const ringkas = shallowRef<RingkasGerai | null>(null)
+const detail = shallowRef<DetailGeraiMinat | null>(null)
+const memuatDetail = ref(false)
+const tanpaInternal = ref(true)
+const terbuka = ref(false)
+let seqDetail = 0
+
+const muatDetail = async () => {
+  if (typeof api.geraiMinatDetail !== 'function') return
+  const tiket = ++seqDetail
+  memuatDetail.value = true
+  try {
+    const d = await api.geraiMinatDetail(Number(q.value.hari), tanpaInternal.value, terbuka.value)
+    if (tiket === seqDetail) detail.value = keDetailGeraiMinat(d)
+  } catch {
+    // Rincian bersifat tambahan; bila RPC belum terpasang di server lama, ringkasan utama tetap tampil.
+  } finally {
+    if (tiket === seqDetail) memuatDetail.value = false
+  }
+}
 
 const muatLaporan = () => {
   ringkas.value = null
+  void muatDetail()
   return muat(async (terbaru) => {
     const d = await api.geraiRingkas(Number(q.value.hari))
     if (terbaru()) ringkas.value = keRingkasGerai(d)
   })
 }
+const ubahInternal = (v: boolean) => {
+  tanpaInternal.value = v
+  void muatDetail()
+}
+const ubahTerbuka = (v: boolean) => {
+  terbuka.value = v
+  void muatDetail()
+}
+
 watch(() => q.value.hari, () => { void muatLaporan() })
 onMounted(() => { void muatLaporan() })
 onBeforeUnmount(batal)
@@ -55,6 +91,17 @@ useConsoleRemah().pasang(() => [
       :label-ulang="tcf('umum.cobaLagi')" @ulang="muatLaporan()"
     />
     <CashflowKeadaan v-else-if="!ringkas" jenis="memuat" :pesan="tcf('umum.memuat')" :baris="6" :kolom="4" />
-    <CashflowGeraiRingkas v-else :ringkas="ringkas" />
+    <template v-else>
+      <CashflowGeraiRingkas :ringkas="ringkas" />
+      <CashflowGeraiDetail
+        v-if="detail"
+        :detail="detail"
+        :memuat="memuatDetail"
+        :tanpa-internal="tanpaInternal"
+        :terbuka="terbuka"
+        @ubah-internal="ubahInternal"
+        @ubah-terbuka="ubahTerbuka"
+      />
+    </template>
   </div>
 </template>

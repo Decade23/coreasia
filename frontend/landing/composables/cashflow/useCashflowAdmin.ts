@@ -754,6 +754,10 @@ export const useCashflowAdmin = () => {
     /** Agregat Gerai untuk pemegang cashflow:view. */
     geraiRingkas: (hari: number) => rpc<unknown>('admin_gerai_ringkas', { p_hari: hari }),
 
+    /** Rincian Gerai, minat ragam, akses layar fitur, ruang Usaha, dan pendaftar hari ini. */
+    geraiMinatDetail: (hari: number, tanpaInternal = true, terbuka = false) =>
+      rpc<unknown>('admin_gerai_minat_detail', { p_hari: hari, p_tanpa_internal: tanpaInternal, p_terbuka: terbuka }),
+
     // ── paket kredit Domi (adapters/cashflowPaket) ──────────────────────
     /** Semua paket termasuk nonaktif dan khusus uji, plus jumlah terjual. Izin view, tanpa audit. */
     aiPaketDaftar: () => rpc<DaftarPaketDTO>('admin_ai_paket_daftar'),

@@ -1,7 +1,7 @@
 import { computed, createSSRApp, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PERIODE_GERAI, keRingkasGerai } from '../../adapters/cashflowGerai'
+import { PERIODE_GERAI, keRingkasGerai, keDetailGeraiMinat } from '../../adapters/cashflowGerai'
 import { GalatAdmin, petakanGalat } from '../../composables/cashflow/useCashflowAdmin'
 import { KAMUS_CASHFLOW } from '../../composables/cashflow/useCashflowI18n'
 import { adaMigrasi, fungsiTerakhir, parameterFungsi } from './migrasi'
@@ -77,9 +77,10 @@ vi.stubGlobal('useCashflowMuat', () => ({ galat, pesanGalat, memuat: ref(true), 
 vi.stubGlobal('useCashflowQuery', () => ({ nilai: ref({ hari: '30' }) }))
 vi.stubGlobal('useConsoleRemah', () => ({ pasang: () => {} }))
 vi.stubGlobal('definePageMeta', () => {})
-for (const [nama, hal] of Object.entries({ computed, shallowRef, watch, onMounted, onBeforeUnmount })) vi.stubGlobal(nama, hal)
+for (const [nama, hal] of Object.entries({ computed, ref, shallowRef, watch, onMounted, onBeforeUnmount })) vi.stubGlobal(nama, hal)
 const { default: Gerai } = await import('../../pages/console/cashflow/gerai.vue')
 const { default: Isi } = await import('../../components/cashflow/CashflowGeraiRingkas.vue')
+const { default: Detail } = await import('../../components/cashflow/CashflowGeraiDetail.vue')
 const { default: Tabel } = await import('../../components/cashflow/CashflowTabel.vue')
 const render = (komponen: Component, props: Record<string, unknown> = {}) => {
   const app = createSSRApp({ render: () => h(komponen, props) })
@@ -98,7 +99,9 @@ const render = (komponen: Component, props: Record<string, unknown> = {}) => {
     props: ['label', 'nilai'], render(this: { label: string; nilai: string }) { return h('div', `${this.label} ${this.nilai}`) },
   })
   app.component('CashflowGeraiRingkas', Isi)
+  app.component('CashflowGeraiDetail', Detail)
   app.component('CashflowTabel', Tabel)
+  app.component('NuxtLink', { props: ['to'], render(this: { to: string; $slots: any }) { return h('a', { href: this.to }, this.$slots.default?.()) } })
   return renderToString(app)
 }
 
@@ -129,4 +132,53 @@ it('memilih tampilan yang tepat untuk server lama, izin kurang, galat umum, dan 
   expect(await render(Gerai)).toContain('data-jenis="galat"')
   galat.value = null
   expect(await render(Gerai)).toContain('data-jenis="memuat"')
+})
+
+it('memetakan dan merender rincian Gerai, minat, akses fitur, Usaha, dan pendaftar hari ini dalam dua bahasa', async () => {
+  const detail = keDetailGeraiMinat({
+    hari: 30,
+    tanpa_internal: true,
+    terbuka: false,
+    hari_ini: '2026-12-09',
+    ringkas: {
+      gerai_total: 1, gerai_aktif: 1, gerai_berlaku: 1, pesanan_total: 3, pesanan_hari_ini: 0,
+      minat_orang: 2, minat_baris: 4, coba_pakai_total: 1, usaha_total: 5, usaha_baru_hari_ini: 1,
+      pengunjung_gerai: 2, pengunjung_pro: 9, pengunjung_sheets: 1, pengunjung_usaha: 3,
+      daftar_hari_ini: 4, daftar_hari_ini_wa: 2, daftar_hari_ini_catat: 1,
+    },
+    gerai_daftar: [{
+      workspace_id: 'ws-contoh-1', ws_name: 'Gerai Contoh', ragam: 'laundry', aktif: true, berlaku: true,
+      owner_id: 'u-contoh-1', nama: 'P***', email: 'p***@contoh.invalid', samaran: 'p***@contoh.invalid',
+      internal: false, dibuat_pada: '2026-12-05T10:00:00Z', jml_pesanan: 3, paket_status: 'coba', paket_sumber: 'coba',
+    }],
+    minat_daftar: [{
+      user_id: 'u-contoh-2', nama: null, email: null, samaran: 'a***@contoh.invalid', ragam: 'toko',
+      internal: false, dibuat_pada: '2026-12-06T08:00:00Z',
+    }],
+    akses_layar_ringkas: [{ kategori: 'pro', layar: '/pro', jenis: 'layar', jumlah: 12, user_unik: 9 }],
+    akses_fitur_pengguna: [{
+      user_id: 'u-contoh-2', nama: 'A***', email: 'a***@contoh.invalid', samaran: 'a***@contoh.invalid',
+      internal: false, kategori: 'pro', layar: '/pro', jumlah: 4, pertama_pada: '2026-12-07T02:00:00Z', terakhir_pada: '2026-12-09T09:00:00Z',
+    }],
+    usaha_daftar: [{
+      workspace_id: 'ws-usaha-1', ws_name: 'Usaha Contoh', owner_id: 'u-contoh-2', nama: 'A***',
+      email: 'a***@contoh.invalid', samaran: 'a***@contoh.invalid', internal: false,
+      dibuat_pada: '2026-12-09T01:00:00Z', jml_tx: 6, jml_produk: 12, punya_gerai: false,
+    }],
+    pendaftar_hari_ini: [{
+      user_id: 'u-contoh-3', nama: 'B***', email: 'b***@contoh.invalid', samaran: 'b***@contoh.invalid',
+      internal: false, daftar_pada: '2026-12-09T03:30:00Z', email_ok: true, wa_ok: true, versi: '1.9.2',
+      asal: 'langsung', jml_tx: 2, jml_ruang: 1,
+    }],
+  })
+  expect(detail.ringkas.pengunjungPro).toBe(9)
+  expect(detail.geraiDaftar).toHaveLength(1)
+  expect(detail.usahaDaftar[0]?.jmlProduk).toBe(12)
+  const htmlId = await render(Detail, { detail, tanpaInternal: true, terbuka: false })
+  expect(htmlId).toContain('Gerai Contoh')
+  expect(htmlId).toContain('/console/cashflow/ruang/ws-contoh-1')
+  expect(htmlId).toContain('Akses layar Pro 9')
+  bahasa = 'en'
+  const htmlEn = await render(Detail, { detail: keDetailGeraiMinat(null), tanpaInternal: true, terbuka: false })
+  expect(htmlEn).toContain('No Gerai matches this filter yet.')
 })
