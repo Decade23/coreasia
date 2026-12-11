@@ -7,17 +7,19 @@
  * Pratinjau = kartu di Beranda (gaya kartu, aplikasi 1.4.4), bentuk yang
  * benar-benar dipakai jadwal saat menerbitkan. Akun internal selalu
  * dikecualikan (kotaknya terkunci, server juga memaksanya). Batas yang
- * ditambah server saat terbit ditulis di bawah pratinjau.
+ * ditambah server saat terbit ditulis di bawah pratinjau, termasuk bawaan
+ * saring per topik (SARING_BAWAAN_RUTIN) yang belum diganti pilihan di panel
+ * saringan.
  *
  * Komponen ini tidak memanggil server.
  */
 import {
   BOBOT_MAKS, BOBOT_MIN, JAM_AKHIR_MAKS, JAM_AKHIR_MIN, JAM_MULAI_MAKS, JAM_MULAI_MIN, JEDA_MAKS, JEDA_MIN, KOLOM_RUTIN, TOPIK_RUTIN,
-  jamTampil, periksaIsianRutin,
+  SARING_BAWAAN_RUTIN, bawaanRutinBerlaku, jamTampil, periksaIsianRutin,
   type GalatRutin, type IsianRutin, type KolomRutin, type MuatanRutin,
 } from '~/adapters/cashflowPengumumanRutin'
 import { ISI_MAKS, JUDUL_MAKS, TOMBOL_MAKS, panjangHuruf } from '~/adapters/cashflowPengumumanForm'
-import { labelVersi } from '~/adapters/cashflowPengumumanAturan'
+import { gabungDaftar, labelVersi } from '~/adapters/cashflowPengumumanAturan'
 import { NAMA_TAUTAN_DALAM, TAUTAN_DALAM } from '~/adapters/cashflowPengumumanTautan'
 
 const props = defineProps<{
@@ -34,7 +36,10 @@ const props = defineProps<{
 const emit = defineEmits<{ simpan: [muatan: MuatanRutin]; tutup: []; muatVersi: [] }>()
 const { tcf } = useCashflowI18n()
 
-const f = reactive<IsianRutin>({ ...props.isianAwal, saring: { ...props.isianAwal.saring }, kecualiPengguna: [...props.isianAwal.kecualiPengguna], kecualiKelompok: [...props.isianAwal.kecualiKelompok] })
+const f = reactive<IsianRutin>({
+  ...props.isianAwal, saring: { ...props.isianAwal.saring }, saringTetap: { ...props.isianAwal.saringTetap }, asing: [...(props.isianAwal.asing ?? [])],
+  kecualiPengguna: [...props.isianAwal.kecualiPengguna], kecualiKelompok: [...props.isianAwal.kecualiKelompok],
+})
 const disentuh = reactive(new Set<KolomRutin>())
 const dicoba = ref(false)
 const galatServerLokal = ref<GalatRutin>({ ...props.galatServer })
@@ -63,6 +68,10 @@ const JAM_MULAI = Array.from({ length: JAM_MULAI_MAKS - JAM_MULAI_MIN + 1 }, (_,
 const JAM_AKHIR = Array.from({ length: JAM_AKHIR_MAKS - JAM_AKHIR_MIN + 1 }, (_, i) => JAM_AKHIR_MIN + i)
 const galatSaringTampil = computed(() => (dicoba.value || disentuh.has('saring') ? hasil.value.galatSaring : []))
 const versiKartu = computed(() => labelVersi(props.versiMin))
+/* Bawaan saring topik ini yang masih berlaku (pilihan di panel saringan menang). */
+const bawaan = computed(() => bawaanRutinBerlaku(f.topik, f.saring))
+const adaBawaan = computed(() => Object.keys(SARING_BAWAAN_RUTIN[f.topik] ?? {}).length > 0)
+const teksBawaan = computed(() => gabungDaftar(bawaan.value.map(k => tcf(`pengumuman.rutin.bawaanNama.${k}`)), tcf('pengumuman.ringkas.dan')))
 
 const kirim = () => {
   if (props.sibuk || props.basi || kecualiSibuk.value) return
@@ -187,6 +196,7 @@ const tutup = () => { if (!props.sibuk) emit('tutup') }
           <fieldset :id="ID.saring" class="min-w-0 space-y-3 rounded-xl border border-[color:var(--ca-border)] p-3" :aria-invalid="galatKolom('saring') ? 'true' : undefined" :aria-describedby="idGalat('saring')" tabindex="-1">
             <legend class="px-1 text-xs font-semibold text-[var(--ca-muted)]">{{ tcf('pengumuman.rutin.saringJudul') }}</legend>
             <p class="text-xs text-[var(--ca-subtle)]">{{ tcf('pengumuman.rutin.saringKet') }}</p>
+            <p v-if="f.asing.length" class="rounded-xl border border-[color:var(--ca-gold-border)] bg-[var(--ca-gold-bg)] px-3 py-2 text-xs text-[var(--ca-text)]" role="status" data-uji="rutin-asing">{{ tcf('pengumuman.rutin.asing') }}</p>
             <CashflowPengumumanSaringan v-model="f.saring" :galat="galatSaringTampil" :disabled="sibuk" @update:model-value="ubah('saring')" />
             <p v-if="galatKolom('saring')" :id="idGalat('saring')" class="text-xs ca-tone-danger" role="alert">{{ galatKolom('saring') }}</p>
           </fieldset>
@@ -217,6 +227,7 @@ const tutup = () => { if (!props.sibuk) emit('tutup') }
               <li>{{ tcf('pengumuman.rutin.otomatisInternal') }}</li>
               <li>{{ tcf('pengumuman.rutin.otomatisUmur')(umurMinHari) }}</li>
               <li>{{ tcf('pengumuman.rutin.otomatisVersi')(versiKartu) }}</li>
+              <li v-if="adaBawaan" data-uji="rutin-bawaan">{{ bawaan.length ? tcf('pengumuman.rutin.otomatisBawaan')(teksBawaan) : tcf('pengumuman.rutin.otomatisBawaanDiganti') }}</li>
             </ul>
           </div>
         </div>

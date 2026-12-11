@@ -7,6 +7,11 @@
  *
  * Versi memakai nama rilis Play (RILIS_PLAY) bila kodenya dikenal. Kode lain
  * tetap bisa diketik lewat "Kode lain".
+ *
+ * Langganan dan Gerai (kunci pro, jatah_habis, gerai, CashFlow 20261212090000):
+ * tiga pilihan Semua, Hanya, atau Bukan. Dipakai juga untuk menyunting
+ * kartu rutin yang sudah terbit, supaya bawaan yang dipasang server saat
+ * terbit tidak terbuang.
  */
 import { PILIHAN_VERSI, RUANG_SARING, NOMOR_WA_SARING, VERSI_TAK_DIKETAHUI, AKTIF_HARI_MAKS, type IsianSaring, type KodeGalatSaring } from '~/adapters/cashflowPengumumanAturan'
 import { RILIS_PLAY } from '~/adapters/cashflowVersi'
@@ -36,6 +41,7 @@ const galatVersi = computed(() => (['versiMin', 'versiDiBawah', 'versiTerbalik']
 const galatDaftar = computed(() => (['daftarSejak', 'daftarSampai', 'daftarTerbalik'] as const).filter(salah))
 const TIGA = ['semua', 'ya', 'tidak'] as const
 const dariOpsi = (v: string) => (v === 'semua' ? '' : v)
+const JATAH = ['pro', 'jatahHabis', 'gerai'] as const
 </script>
 
 <template>
@@ -120,6 +126,21 @@ const dariOpsi = (v: string) => (v === 'semua' ? '' : v)
         <select :id="`${id}-wa`" :value="modelValue.nomorWa || 'semua'" class="ca-input w-full" @change="ubah('nomorWa', dariOpsi(nilai($event)) as IsianSaring['nomorWa'])">
           <option v-for="w in ['semua', ...NOMOR_WA_SARING]" :key="w" :value="w">{{ tcf(`pengumuman.saring.nomorWaOpsi.${w}`) }}</option>
         </select>
+      </div>
+    </div>
+
+    <!-- Langganan dan Gerai (20261212090000) -->
+    <div class="space-y-3" data-uji="saring-jatah">
+      <p class="text-xs font-semibold text-[var(--ca-muted)]">{{ tcf('pengumuman.saring.jatahJudul') }}</p>
+      <div v-for="k in JATAH" :key="k" class="min-w-0 space-y-1">
+        <label :for="`${id}-${k}`" class="block text-xs text-[var(--ca-muted)]">{{ tcf(`pengumuman.saring.${k}`) }}</label>
+        <select
+          :id="`${id}-${k}`" :value="modelValue[k] || 'semua'" class="ca-input w-full" :aria-describedby="`${id}-${k}-ket`" :data-uji="`saring-${k}`"
+          @change="ubah(k, dariOpsi(nilai($event)) as IsianSaring[typeof k])"
+        >
+          <option v-for="t in TIGA" :key="t" :value="t">{{ tcf(`pengumuman.saring.${k}Opsi.${t}`) }}</option>
+        </select>
+        <p :id="`${id}-${k}-ket`" class="text-xs text-[var(--ca-subtle)]">{{ tcf(`pengumuman.saring.${k}Ket`) }}</p>
       </div>
     </div>
   </fieldset>

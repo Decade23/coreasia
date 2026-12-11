@@ -15,10 +15,10 @@
  * muat ulang.
  */
 import {
-  CATATAN_SAKELAR_RUTIN, KUNCI_SAKELAR_RUTIN, isianDariTemplat, isianRutinBaru, galatServerRutin, jamTampil, nilaiSakelarRutin,
+  CATATAN_SAKELAR_RUTIN, KUNCI_SAKELAR_RUTIN, isianDariTemplat, isianRutinBaru, galatServerRutin, jamTampil, kelompokBawaanRutin, nilaiSakelarRutin,
   type DaftarRutin, type GalatRutin, type IsianRutin, type MuatanRutin, type TemplatRutin,
 } from '~/adapters/cashflowPengumumanRutin'
-import { kalimatAturan, labelVersi, type KamusRingkas } from '~/adapters/cashflowPengumumanAturan'
+import { gabungDaftar, kalimatAturan, labelVersi, type KamusRingkas } from '~/adapters/cashflowPengumumanAturan'
 import { tombolPengumuman } from '~/adapters/cashflowPengumumanTautan'
 import type { GalatAdmin } from '~/composables/cashflow/useCashflowAdmin'
 
@@ -40,6 +40,14 @@ const domain = (t: TemplatRutin) => tombolPengumuman(t.tombol, t.url)?.host ?? '
 const labelTopik = (t: TemplatRutin['topik'] | null) => (t ? tcf(`pengumuman.rutin.topikOpsi.${t}`) : tcf('pengumuman.rutin.topikHilang'))
 const templatRencana = computed(() => props.daftar.templat.find(t => t.id === props.daftar.rencana.templatId) ?? null)
 const jumlahAktif = computed(() => props.daftar.templat.filter(t => t.aktif).length)
+/* Bawaan saring per topik yang dipasang server saat kartu terbit (20261212090000). */
+const kalimatBawaan = computed(() => {
+  const dan = tcf('pengumuman.ringkas.dan')
+  return kelompokBawaanRutin().map(b => tcf('pengumuman.rutin.aturanBawaan')(
+    gabungDaftar(b.topik.map(t => tcf(`pengumuman.rutin.topikOpsi.${t}`)), dan),
+    gabungDaftar(b.kunci.map(k => tcf(`pengumuman.rutin.bawaanNama.${k}`)), dan),
+  )).join(' ')
+})
 
 // ── Form ────────────────────────────────────────────────────────────────
 const form = reactive({ buka: false, mode: 'baru' as 'baru' | 'ubah', id: '', versi: null as string | null, isian: isianRutinBaru() as IsianRutin, kunci: 0 })
@@ -177,6 +185,7 @@ const hapus = async (t: TemplatRutin) => {
 
     <p v-if="!daftar.gayaAda" class="rounded-xl border border-[color:var(--ca-gold-border)] bg-[var(--ca-gold-bg)] px-3 py-2 text-xs text-[var(--ca-text)]" role="status" data-uji="rutin-gaya-belum">{{ tcf('pengumuman.rutin.gayaBelumAda') }}</p>
     <p class="text-xs text-[var(--ca-muted)]">{{ tcf('pengumuman.rutin.aturanTetap')(daftar.umurMinHari, versiKartu) }}</p>
+    <p class="text-xs text-[var(--ca-muted)]" data-uji="rutin-bawaan-topik">{{ kalimatBawaan }} {{ tcf('pengumuman.rutin.aturanBawaanMenang') }}</p>
     <p v-if="!bolehUbah" class="text-xs ca-tone-gold" role="status">{{ tcf('pengumuman.rutin.butuhPii') }}</p>
 
     <p class="text-xs text-[var(--ca-subtle)]">{{ tcf('pengumuman.rutin.jumlah')(daftar.templat.length, jumlahAktif) }}</p>
