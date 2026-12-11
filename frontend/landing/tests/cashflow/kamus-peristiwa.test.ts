@@ -128,11 +128,15 @@ const FORM_DRAF_UBAH = '{"aksi":["tawar","lanjut","buang","kedaluwarsa","terhapu
   + '"form":["transaksi","cepat"],"mode":["baru","ubah"],"umur":["kurang_1j","1_6j","6_24j"]}'
 const KUNCI_BOLEH_BELUM_DI_KATALOG: Readonly<Record<string, readonly string[]>> = { [LANGKAH_FORM_DRAF]: ['mode'] }
 const ADA_KATALOG_FORM_DRAF = adaMigrasiBernama('perjalanan_katalog_form_draf')
+const LANGKAH_APLIKASI_BERHENTI = 'aplikasi.berhenti'
+const APLIKASI_BERHENTI_ATURAN = '{"sebab":["unknown","exit_self","signaled","low_memory","crash","crash_native","anr","initialization_failure","permission_change","excessive_resource_usage","user_requested","user_stopped","dependency_died","other","freezer","package_state_change","package_updated","lain"],"penting":["depan","terlihat","latar","cache","lain"],"status":255,"pss_mb":65535,"rss_mb":65535,"urutan":3,"menit":10080,"form":true,"lama":true,"proses":["dipakai","tanpa_layar","tanpa_penanda"],"form_buka":true,"form_isi":true,"kaitan":["pasti","tebakan"],"lmk":true,"sub":["tanpa","remove_task","stop_app","force_stop","kill_background","cached","empty","oom","excessive_cpu","lain"]}'
+const ADA_KATALOG_APLIKASI_BERHENTI = adaMigrasiBernama('perjalanan_katalog_aplikasi_berhenti')
 const BELUM_DI_KATALOG_RPC: string[] = [
   ...(ADA_KATALOG_GERAI ? [] : LANGKAH_GERAI),
   ...(ADA_KATALOG_148 ? [] : [...LANGKAH_PASAR_KLIEN, ...LANGKAH_SERVER]),
   ...(ADA_KATALOG_170 ? [] : KATALOG_170.map(([nama]) => nama)),
   ...(ADA_KATALOG_FORM_DRAF ? [] : [LANGKAH_FORM_DRAF]),
+  ...(ADA_KATALOG_APLIKASI_BERHENTI ? [] : [LANGKAH_APLIKASI_BERHENTI]),
 ]
 
 function bacaPeristiwa(sumber: string) {
@@ -183,6 +187,7 @@ describe('kamus Perjalanan', () => {
       ...(rilis170.length ? [] : LANGKAH_170_KLIEN),
       ...(gerai.length ? [] : LANGKAH_GERAI),
       ...(langkah.includes(LANGKAH_FORM_DRAF) ? [] : [LANGKAH_FORM_DRAF]),
+      ...(langkah.includes(LANGKAH_APLIKASI_BERHENTI) ? [] : [LANGKAH_APLIKASI_BERHENTI]),
     ]
     expect(Object.keys(KAMUS_LANGKAH_PERJALANAN).sort())
       .toEqual([...new Set([...langkah, ...menunggu, ...LANGKAH_SERVER, ...LANGKAH_SERVER_170])].sort())
@@ -295,6 +300,45 @@ describe('kamus Perjalanan', () => {
     // Kunci di luar kamus (isi draf) tidak pernah tampil, walau ada di rincian.
     const bocor = draf({ aksi: 'lanjut', nominal: 45500, catatan: 'teks bebas', kategori: 'Makan', dompet: 'Tunai', id: 'baris' })
     expect(bocor.rincian.map(r => r.kunci)).toEqual(['aksi'])
+  })
+
+  it.skipIf(!ADA_KATALOG_APLIKASI_BERHENTI)('baris katalog aplikasi.berhenti sama persis dengan kontrak 15 bidang', () => {
+    const { badan } = fungsiTerakhir('perjalanan_klien_inti')
+    const baris = [...badan.matchAll(/\('([a-z._]+)', '([a-z_]+)', '(\{[^']*\})'\)/g)].filter(m => m[1] === LANGKAH_APLIKASI_BERHENTI)
+    expect(baris).toHaveLength(1)
+    expect(baris[0]![2]).toBe('aplikasi')
+    expect(baris[0]![3]).toBe(APLIKASI_BERHENTI_ATURAN)
+  })
+
+  it('mengenali aplikasi.berhenti di dua bahasa dan membuang kunci terlarang', () => {
+    const aturan = JSON.parse(APLIKASI_BERHENTI_ATURAN) as Record<string, string[] | number | boolean>
+    const entri = KAMUS_LANGKAH_PERJALANAN[LANGKAH_APLIKASI_BERHENTI as keyof typeof KAMUS_LANGKAH_PERJALANAN]
+    expect(entri, LANGKAH_APLIKASI_BERHENTI).toBeDefined()
+    expect(entri.kategori).toBe('aplikasi')
+    expect(Object.keys(entri.bidang).sort()).toEqual(Object.keys(aturan).sort())
+    const hasilId = terjemahPeristiwa({
+      jenis: 'onboarding.langkah', langkah: LANGKAH_APLIKASI_BERHENTI, layar: null,
+      rincian_aman: {
+        sebab: 'low_memory', penting: 'cache', status: 0, pss_mb: 180, rss_mb: 250,
+        urutan: 1, menit: 14, form: true, lama: false, proses: 'dipakai',
+        form_buka: true, form_isi: true, kaitan: 'pasti', lmk: true, sub: 'cached',
+        description: 'teks rahasia', trace: 'stack', pid: 99, nominal: 45000, catatan: 'rahasia', state: 'Dw==',
+      },
+    }, 'id')
+    expect(hasilId.judul).toBe('Proses aplikasi berhenti')
+    expect(hasilId.rincian.map(r => r.kunci)).toEqual(Object.keys(entri.bidang))
+    expect(hasilId.rincian.every(r => !r.belumDikenal)).toBe(true)
+    const hasilEn = terjemahPeristiwa({
+      jenis: 'onboarding.langkah', langkah: LANGKAH_APLIKASI_BERHENTI, layar: null,
+      rincian_aman: { sebab: 'user_requested', penting: 'terlihat', proses: 'tanpa_penanda', sub: 'remove_task' },
+    }, 'en')
+    expect(hasilEn.judul).toBe('App process stopped')
+    expect(hasilEn.rincian.map(r => `${r.label}: ${r.nilai}`)).toEqual([
+      'Stop reason: Closed by user',
+      'Process state when stopped: Visible or active',
+      'Process marker: No process marker',
+      'System subreason: Removed from recents',
+    ])
   })
 
   it('pemindai menemukan peristiwa baru di union dan langkah literal', () => {
