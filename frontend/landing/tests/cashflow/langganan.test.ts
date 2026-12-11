@@ -396,6 +396,17 @@ describe('penjaga halaman Langganan', () => {
     expect(baca(KOMPONEN[1]!)).toMatch(/>\{\{ b\.teks \}\}<\/blockquote>/)
   })
 
+  /* break-words tidak mengecilkan lebar minimum sel di tabel ber-layout auto, jadi tautan panjang
+     tanpa spasi melebarkan kolom Alasan dan mendorong kolom Status keluar layar. */
+  it('tulisan survei tanpa spasi dipatahkan di mana saja, di tabel maupun kartu ponsel', () => {
+    const kutip = baca(KOMPONEN[1]!).match(/<blockquote[^>]*>/g) ?? []
+    expect(kutip).toHaveLength(2)
+    for (const b of kutip) {
+      expect(b).toMatch(/\[overflow-wrap:anywhere\]/)
+      expect(b).not.toMatch(/break-words/)
+    }
+  })
+
   it('label alasan lewat kamus, kode Google tidak pernah tampil mentah', () => {
     const tabel = baca(KOMPONEN[1]!)
     expect(tabel).not.toMatch(/\{\{\s*b\.alasan\s*\}\}/)

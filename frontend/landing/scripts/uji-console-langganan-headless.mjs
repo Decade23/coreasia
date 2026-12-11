@@ -2,7 +2,8 @@
 // dengan data sintetis. Lima keadaan server:
 //   - isi: rekap per alasan (termasuk kode Google yang belum dikenal), rekap
 //     per jenis, dan daftar pembatalan dengan tulisan survei panjang, emoji,
-//     dan teks berbentuk tag HTML; ada halaman kedua lewat "Muat lebih banyak";
+//     tautan panjang tanpa spasi, dan teks berbentuk tag HTML; ada halaman
+//     kedua lewat "Muat lebih banyak";
 //   - kosong: belum ada pembatalan;
 //   - izin: sesi tanpa cashflow:pii (42501 izin-kurang);
 //   - belum-aktif: RPC belum ada di server (PGRST202);
@@ -61,6 +62,8 @@ const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const uid = n => `${(0x3a7c10 + n * 0x1f3b).toString(16).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
 const samaran = n => `U-${uid(n).replace(/-/g, '').slice(0, 6).toUpperCase()}`
 const PANJANG = `Aplikasinya bagus, tapi bulan ini pemasukan warung lagi sepi jadi saya hemat dulu. Nanti kalau ramai lagi saya langganan lagi. ${'Catatan stok dan utang pelanggan sudah sangat membantu. '.repeat(6)}Terima kasih 🙏`.slice(0, 480)
+/* Tautan atau kata sangat panjang tanpa spasi: tidak boleh melebarkan kolom Alasan sampai kolom Status terdorong keluar. */
+const TANPA_SPASI = `https://contoh.invalid/${'a'.repeat(280)}`
 const baris = (n, isi) => ({
   user_id: uid(100 + n), samaran: samaran(100 + n), base_plan_id: 'bulanan', jenis: 'pengguna',
   alasan: null, alasan_teks: null, batal_pada: null, terlihat_pada: jam(-n * 20), berakhir_pada: jam(24 * 12 - n),
@@ -72,7 +75,7 @@ const HALAMAN_1 = [
   baris(3, { alasan: 'CANCEL_SURVEY_REASON_OTHERS', alasan_teks: '<b>tebal</b> <script>alert(1)</script> & "kutip"', batal_pada: jam(-61) }),
   baris(4, { alasan: 'CANCEL_SURVEY_REASON_PRICE_SURPRISE', batal_pada: jam(-81), base_plan_id: 'tahunan' }),
   baris(5, { jenis: 'sistem', berakhir_pada: jam(-30), status: 'habis' }),
-  baris(6, { alasan: 'CANCEL_SURVEY_REASON_NOT_ENOUGH_USAGE', batal_pada: jam(-121), status: 'aktif', auto_renew: true }),
+  baris(6, { alasan: 'CANCEL_SURVEY_REASON_NOT_ENOUGH_USAGE', alasan_teks: TANPA_SPASI, batal_pada: jam(-121), status: 'aktif', auto_renew: true }),
 ]
 const HALAMAN_2 = [
   baris(7, { alasan: 'CANCEL_SURVEY_REASON_TECHNICAL_ISSUES', batal_pada: jam(-400), berakhir_pada: jam(-100), status: 'habis' }),
@@ -163,6 +166,11 @@ try {
   }
   const lebar = async (w) => { await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await page.waitForTimeout(250) }
   const meluber = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+  /** Lebar isi dan lebar wadah gulir tabel. Tabel boleh menggulir di layar sempit, tidak di 1440. */
+  const lebarTabel = () => page.evaluate(() => {
+    const g = document.querySelector('[data-uji="langganan-tabel"]')?.closest('.cf-tabel-gulir')
+    return g ? [g.scrollWidth, g.clientWidth] : null
+  })
   const potret = async (nama) => {
     await page.evaluate(() => scrollTo(0, 0))
     await page.waitForTimeout(400)
@@ -215,6 +223,8 @@ try {
         const tag = await page.evaluate(() => [...document.querySelectorAll('[data-uji="langganan-teks"]')].some(e => e.querySelector('b, script')))
         if (tag) gagal(`${k} ${t}: tulisan survei dirender sebagai HTML`)
         await tampil(['<b>tebal</b>', 'Terima kasih 🙏'], `${k} ${t} teks polos`)
+        const lt = await lebarTabel()
+        if (!lt || lt[0] > lt[1] + 1) gagal(`${k} ${t}: tabel lebih lebar dari wadahnya di 1440, kolom Status tergeser ${JSON.stringify(lt)}`)
       }
       await potret(`${k}-${t}-1440`)
       await lebar(390)

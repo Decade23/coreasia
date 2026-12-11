@@ -46,7 +46,7 @@ const labelAlasan = (b: BatalPro) => (b.alasan
         <span class="text-[var(--ca-muted)]"> · {{ b.jenis ? tcf(`langganan.jenis.${b.jenis}`) : tcf('langganan.tidakDikenal') }}</span>
       </p>
       <blockquote
-        v-if="b.teks" class="mt-2 break-words rounded-lg border-l-2 border-[color:var(--ca-accent)] bg-[var(--ca-panel-bg-strong)] px-3 py-2 text-sm text-[var(--ca-text)]"
+        v-if="b.teks" class="mt-2 [overflow-wrap:anywhere] rounded-lg border-l-2 border-[color:var(--ca-accent)] bg-[var(--ca-panel-bg-strong)] px-3 py-2 text-sm text-[var(--ca-text)]"
         :aria-label="tcf('langganan.teksSurvei')" data-uji="langganan-teks"
       >{{ b.teks }}</blockquote>
       <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[color:var(--ca-border)] pt-3 text-xs">
@@ -94,7 +94,7 @@ const labelAlasan = (b: BatalPro) => (b.alasan
           <td class="min-w-[18rem] max-w-[32rem]">
             <span class="block font-semibold">{{ labelAlasan(b) }}</span>
             <blockquote
-              v-if="b.teks" class="mt-1.5 break-words rounded-lg border-l-2 border-[color:var(--ca-accent)] bg-[var(--ca-panel-bg-strong)] px-3 py-2 text-[0.8125rem] text-[var(--ca-text)]"
+              v-if="b.teks" class="mt-1.5 [overflow-wrap:anywhere] rounded-lg border-l-2 border-[color:var(--ca-accent)] bg-[var(--ca-panel-bg-strong)] px-3 py-2 text-[0.8125rem] text-[var(--ca-text)]"
               :title="tcf('langganan.teksSurveiKet')" :aria-label="tcf('langganan.teksSurvei')" data-uji="langganan-teks"
             >{{ b.teks }}</blockquote>
           </td>
