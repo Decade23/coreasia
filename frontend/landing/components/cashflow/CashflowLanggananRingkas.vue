@@ -5,6 +5,9 @@
  * Angkanya dari server, untuk seluruh rentang hari yang dipilih (bukan hanya
  * baris yang tampil), tanpa pembelian uji dan tanpa pergantian paket.
  *
+ * Survei Google hanya muncul saat pengguna membatalkan sendiri, jadi persen
+ * alasan dihitung dari pembatalan oleh pengguna, bukan dari semua pembatalan.
+ *
  * Kode alasan yang belum dikenal sudah digabung adapter ke "Alasan lain (kode
  * baru)", jadi tidak ada kode Google mentah yang tampil.
  *
@@ -20,7 +23,7 @@ const KET_ALASAN = new Set(['tanpa_survei', 'kode_baru'])
 const barisAlasan = computed(() => props.rekap.perAlasan.map(a => ({
   label: tcf(`langganan.alasan.${a.alasan}`) as string,
   nilai: a.jumlah,
-  persen: persenDari(a.jumlah, props.rekap.total),
+  persen: persenDari(a.jumlah, props.rekap.olehPengguna),
   ...(KET_ALASAN.has(a.alasan) ? { keterangan: tcf(`langganan.alasanKet.${a.alasan}`) as string } : {}),
 })))
 const dasarAlasan = computed(() => Math.max(1, ...props.rekap.perAlasan.map(a => a.jumlah)))
@@ -50,10 +53,11 @@ const dasarJenis = computed(() => Math.max(1, ...props.rekap.perJenis.map(j => j
       />
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-2">
+    <!-- Tanpa pembatalan, kedua rekap tidak punya isi: daftar di bawah yang menjelaskan kosongnya. -->
+    <div v-if="rekap.total" class="grid gap-4 lg:grid-cols-2">
       <section class="ca-console-dialog min-w-0 p-4" aria-labelledby="cf-langganan-alasan" data-uji="langganan-per-alasan">
         <h2 id="cf-langganan-alasan" class="font-display text-base font-bold text-[var(--ca-text)]">{{ tcf('langganan.perAlasan') }}</h2>
-        <p class="mt-1 text-xs text-[var(--ca-muted)]">{{ tcf('langganan.perAlasanKet') }}</p>
+        <p v-if="rekap.olehPengguna" class="mt-1 text-xs text-[var(--ca-muted)]">{{ tcf('langganan.perAlasanKet')(angka(rekap.olehPengguna)) }}</p>
         <div class="mt-4">
           <CashflowBarRows v-if="barisAlasan.length" :baris="barisAlasan" :dasar="dasarAlasan" />
           <p v-else class="text-sm text-[var(--ca-muted)]">{{ tcf('langganan.kosongRekap') }}</p>
@@ -62,8 +66,7 @@ const dasarJenis = computed(() => Math.max(1, ...props.rekap.perJenis.map(j => j
       <section class="ca-console-dialog min-w-0 p-4" aria-labelledby="cf-langganan-jenis" data-uji="langganan-per-jenis">
         <h2 id="cf-langganan-jenis" class="font-display text-base font-bold text-[var(--ca-text)]">{{ tcf('langganan.perJenis') }}</h2>
         <div class="mt-4">
-          <CashflowBarRows v-if="rekap.total" :baris="barisJenis" :dasar="dasarJenis" />
-          <p v-else class="text-sm text-[var(--ca-muted)]">{{ tcf('langganan.kosongRekap') }}</p>
+          <CashflowBarRows :baris="barisJenis" :dasar="dasarJenis" />
         </div>
       </section>
     </div>

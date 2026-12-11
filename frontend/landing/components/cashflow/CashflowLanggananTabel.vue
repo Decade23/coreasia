@@ -17,7 +17,11 @@ defineProps<{ daftar: readonly BatalPro[]; kiniMs: number }>()
 const { tcf, formatTanggal, formatJam, formatWaktu } = useCashflowI18n()
 
 const kePengguna = (id: string) => `/console/cashflow/pengguna/${id}`
-const labelAlasan = (b: BatalPro) => tcf(`langganan.alasan.${b.alasan ?? 'tanpa_survei'}`)
+// Tanpa kode survei: pengguna yang melewati survei berbeda dari pembatalan oleh sistem atau dari
+// kami, yang memang tidak pernah punya survei.
+const labelAlasan = (b: BatalPro) => (b.alasan
+  ? tcf(`langganan.alasan.${b.alasan}`)
+  : b.jenis === 'pengguna' ? tcf('langganan.alasan.tanpa_survei') : tcf('langganan.bukanSurvei'))
 </script>
 
 <template>
@@ -82,11 +86,12 @@ const labelAlasan = (b: BatalPro) => tcf(`langganan.alasan.${b.alasan ?? 'tanpa_
             <span v-else class="block text-xs text-[var(--ca-subtle)]">{{ tcf('langganan.tanpaPengguna') }}</span>
             <span class="cf-dua">{{ b.paket ? tcf(`langganan.paket.${b.paket}`) : tcf('langganan.tidakDikenal') }}</span>
           </td>
-          <td class="min-w-[9rem]">
-            <span class="block font-semibold">{{ b.jenis ? tcf(`langganan.jenis.${b.jenis}`) : tcf('langganan.tidakDikenal') }}</span>
-            <span v-if="b.jenis" class="cf-dua max-w-[12rem]">{{ tcf(`langganan.jenisKet.${b.jenis}`) }}</span>
+          <td class="whitespace-nowrap">
+            <span class="font-semibold" :title="b.jenis ? tcf(`langganan.jenisKet.${b.jenis}`) : undefined">
+              {{ b.jenis ? tcf(`langganan.jenis.${b.jenis}`) : tcf('langganan.tidakDikenal') }}
+            </span>
           </td>
-          <td class="min-w-[14rem] max-w-[26rem]">
+          <td class="min-w-[18rem] max-w-[32rem]">
             <span class="block font-semibold">{{ labelAlasan(b) }}</span>
             <blockquote
               v-if="b.teks" class="mt-1.5 break-words rounded-lg border-l-2 border-[color:var(--ca-accent)] bg-[var(--ca-panel-bg-strong)] px-3 py-2 text-[0.8125rem] text-[var(--ca-text)]"

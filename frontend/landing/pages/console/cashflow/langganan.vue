@@ -22,7 +22,7 @@
  * - Tulisan survei tampil sebagai teks polos.
  */
 import {
-  PERIODE_LANGGANAN, gabungLangganan, halamanLangganan, kursorLangganan,
+  BATAS_DAFTAR_LANGGANAN, PERIODE_LANGGANAN, gabungLangganan, halamanLangganan, kursorLangganan,
   type BatalPro, type PeriodeLangganan, type RekapLangganan,
 } from '~/adapters/cashflowLangganan'
 import { opsiDari } from '~/adapters/cashflowLaporan'
@@ -53,7 +53,7 @@ const muatAwal = () => {
   rekap.value = null
   lanjut.value = null
   return muat(async (terbaru) => {
-    const h = halamanLangganan(await api.proBatalDaftar(Number(q.value.hari), null))
+    const h = halamanLangganan(await api.proBatalDaftar(Number(q.value.hari), BATAS_DAFTAR_LANGGANAN, null))
     if (!terbaru()) return
     kini.value = Date.now()
     rekap.value = h.rekap
@@ -72,7 +72,7 @@ const muatLagi = async () => {
   const sebelum = lanjut.value
   try {
     await aksi(async () => {
-      const h = halamanLangganan(await api.proBatalDaftar(Number(hari), sebelum))
+      const h = halamanLangganan(await api.proBatalDaftar(Number(hari), BATAS_DAFTAR_LANGGANAN, sebelum))
       if (hari !== q.value.hari) return
       daftar.value = gabungLangganan(daftar.value, h.baris)
       lanjut.value = kursorLangganan(sebelum, h)

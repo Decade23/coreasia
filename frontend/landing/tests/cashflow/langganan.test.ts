@@ -87,8 +87,9 @@ const BARIS_SISTEM: BatalProDTO = {
 }
 const DAFTAR: DaftarBatalProDTO = {
   rekap: {
-    total: 2,
-    per_jenis: { pengguna: 1, sistem: '1', developer: 0 },
+    // Sesuai kontrak: per_alasan hanya menghitung jenis pengguna, jumlahnya = per_jenis.pengguna.
+    total: 3,
+    per_jenis: { pengguna: 2, sistem: '1', developer: 0 },
     per_alasan: { CANCEL_SURVEY_REASON_COST_RELATED: 0, tanpa_survei: 1, CANCEL_SURVEY_REASON_OTHERS: 1 } as Record<string, number>,
     masih_berhak: 1,
     dipulihkan: 0,
@@ -162,27 +163,28 @@ describe('adapter: baris pembatalan', () => {
 describe('adapter: rekap', () => {
   it('angka teks terbaca, nol dibuang dari per alasan, terbanyak dulu, per jenis selalu tiga', () => {
     expect(keRekapLangganan(DAFTAR.rekap)).toEqual({
-      total: 2,
-      perJenis: [{ jenis: 'pengguna', jumlah: 1 }, { jenis: 'sistem', jumlah: 1 }, { jenis: 'developer', jumlah: 0 }],
+      total: 3,
+      perJenis: [{ jenis: 'pengguna', jumlah: 2 }, { jenis: 'sistem', jumlah: 1 }, { jenis: 'developer', jumlah: 0 }],
       perAlasan: [{ alasan: 'OTHERS', jumlah: 1 }, { alasan: 'tanpa_survei', jumlah: 1 }],
+      olehPengguna: 2,
       masihBerhak: 1,
       dipulihkan: 0,
     })
   })
 
-  it('kode yang belum dikenal digabung ke kode_baru; jumlahnya tetap sama dengan total', () => {
+  it('kode yang belum dikenal digabung ke kode_baru; jumlahnya tetap sama dengan pembatalan oleh pengguna', () => {
     const r = keRekapLangganan({
-      total: 7, per_jenis: { pengguna: 7 }, masih_berhak: 0, dipulihkan: 0,
+      total: 9, per_jenis: { pengguna: 7, sistem: 2 }, masih_berhak: 0, dipulihkan: 0,
       per_alasan: { CANCEL_SURVEY_REASON_A_BARU: 2, CANCEL_SURVEY_REASON_B_BARU: '1', CANCEL_SURVEY_REASON_COST_RELATED: 3, aneh: 1 },
     })!
     expect(r.perAlasan).toEqual([{ alasan: 'kode_baru', jumlah: 4 }, { alasan: 'COST_RELATED', jumlah: 3 }])
-    expect(r.perAlasan.reduce((n, a) => n + a.jumlah, 0)).toBe(r.total)
-    expect(r.perJenis.map(j => j.jumlah)).toEqual([7, 0, 0])
+    expect(r.perAlasan.reduce((n, a) => n + a.jumlah, 0)).toBe(r.olehPengguna)
+    expect(r.perJenis.map(j => j.jumlah)).toEqual([7, 2, 0])
   })
 
   it('angka rusak jadi 0, bukan NaN; rekap tidak ada jadi null', () => {
     const r = keRekapLangganan({ total: 'banyak', per_jenis: null, per_alasan: null, masih_berhak: -2, dipulihkan: 1.5 })!
-    expect([r.total, r.masihBerhak, r.dipulihkan, r.perAlasan]).toEqual([0, 0, 0, []])
+    expect([r.total, r.masihBerhak, r.dipulihkan, r.perAlasan, r.olehPengguna]).toEqual([0, 0, 0, [], 0])
     expect(keRekapLangganan(null)).toBeNull()
     expect(keRekapLangganan([1, 2])).toBeNull()
   })
@@ -191,13 +193,19 @@ describe('adapter: rekap', () => {
     expect(persenDari(1, 3)).toBe(33)
     expect(persenDari(0, 0)).toBeNull()
   })
+
+  it('persen alasan dihitung dari pembatalan oleh pengguna, persen jenis dari total', () => {
+    const ringkas = baca('components/cashflow/CashflowLanggananRingkas.vue')
+    expect(ringkas).toMatch(/persen: persenDari\(a\.jumlah, props\.rekap\.olehPengguna\)/)
+    expect(ringkas).toMatch(/persen: persenDari\(j\.jumlah, props\.rekap\.total\)/)
+  })
 })
 
 describe('adapter: halaman berikutnya', () => {
   it('jawaban daftar: elemen bukan objek dibuang, rekap dan kursor terbaca apa adanya', () => {
     const h = halamanLangganan({ ...DAFTAR, baris: [BARIS_LAIN, null, 'x', BARIS_SISTEM] })
     expect(h.baris.map(b => b.samaran)).toEqual(['U-0A1B2C', 'U-F9E8D7'])
-    expect(h.rekap?.total).toBe(2)
+    expect(h.rekap?.total).toBe(3)
     // Presisi mikrodetik kursor tidak hilang.
     expect(halamanLangganan({ ...DAFTAR, lanjut: W_LIHAT }).lanjut).toBe(W_LIHAT)
     expect(barisLangganan(null)).toEqual([])
@@ -247,16 +255,22 @@ describe('kontrak terkunci: contoh jawaban dan Supabase tiruan', () => {
     expect(tanpaDinamis(contoh)).toEqual(tanpaDinamis(harap))
   })
 
+  it('tanpa argumen: bawaan sama dengan RPC (90, 50, null)', async () => {
+    jawaban = { data: DAFTAR, error: null }
+    await useCashflowAdmin().proBatalDaftar()
+    expect(panggilan).toEqual([{ nama: RPC, a: { p_hari: 90, p_batas: 50, p_sebelum: null } }])
+  })
+
   it('halaman pertama: p_hari dari rentang, p_batas, p_sebelum null', async () => {
     jawaban = { data: DAFTAR, error: null }
-    const h = halamanLangganan(await useCashflowAdmin().proBatalDaftar(90, null))
+    const h = halamanLangganan(await useCashflowAdmin().proBatalDaftar(90, BATAS_DAFTAR_LANGGANAN, null))
     expect(h.baris).toHaveLength(2)
     expect(panggilan).toEqual([{ nama: RPC, a: { p_hari: 90, p_batas: BATAS_DAFTAR_LANGGANAN, p_sebelum: null } }])
   })
 
   it('muat lebih banyak: p_sebelum = lanjut jawaban sebelumnya, rentang ikut', async () => {
     jawaban = { data: { ...DAFTAR, baris: [], lanjut: null }, error: null }
-    await useCashflowAdmin().proBatalDaftar(365, W_LIHAT)
+    await useCashflowAdmin().proBatalDaftar(365, BATAS_DAFTAR_LANGGANAN, W_LIHAT)
     expect(panggilan.at(-1)).toEqual({ nama: RPC, a: { p_hari: 365, p_batas: BATAS_DAFTAR_LANGGANAN, p_sebelum: W_LIHAT } })
   })
 
@@ -270,16 +284,16 @@ describe('kontrak terkunci: contoh jawaban dan Supabase tiruan', () => {
 
   it('izin: 42501 izin-kurang (tanpa view atau tanpa pii) = izin, tanpa hint = bukan admin', async () => {
     jawaban = { data: null, error: { code: '42501', message: 'Butuh izin cashflow:pii.', hint: 'izin-kurang' } }
-    expect(await useCashflowAdmin().proBatalDaftar(90, null).catch((e: unknown) => e)).toMatchObject({ jenis: 'izin' })
+    expect(await useCashflowAdmin().proBatalDaftar(90, BATAS_DAFTAR_LANGGANAN, null).catch((e: unknown) => e)).toMatchObject({ jenis: 'izin' })
     jawaban = { data: null, error: { code: '42501', message: 'Bukan admin platform.' } }
-    expect(await useCashflowAdmin().proBatalDaftar(90, null).catch((e: unknown) => e)).toMatchObject({ jenis: 'bukan-admin' })
+    expect(await useCashflowAdmin().proBatalDaftar(90, BATAS_DAFTAR_LANGGANAN, null).catch((e: unknown) => e)).toMatchObject({ jenis: 'bukan-admin' })
   })
 
   it('RPC belum ada (PGRST202, atau 42883 yang menyebut RPC itu sendiri) = belum aktif', async () => {
     jawaban = { data: null, error: { code: 'PGRST202', hint: null, message: `Could not find the function public.${RPC}(p_batas, p_hari, p_sebelum) in the schema cache` } }
-    await expect(useCashflowAdmin().proBatalDaftar(90, null)).rejects.toMatchObject({ jenis: 'belum-aktif' })
+    await expect(useCashflowAdmin().proBatalDaftar(90, BATAS_DAFTAR_LANGGANAN, null)).rejects.toMatchObject({ jenis: 'belum-aktif' })
     jawaban = { data: null, error: { code: '42883', hint: null, message: `function public.${RPC}(p_hari => integer) does not exist` } }
-    await expect(useCashflowAdmin().proBatalDaftar(90, null)).rejects.toMatchObject({ jenis: 'belum-aktif' })
+    await expect(useCashflowAdmin().proBatalDaftar(90, BATAS_DAFTAR_LANGGANAN, null)).rejects.toMatchObject({ jenis: 'belum-aktif' })
     expect(petakanGalat({ code: '42883', message: 'function public.admin_catat_baca() does not exist' }, RPC).jenis).toBe('lain')
   })
 })
@@ -308,7 +322,8 @@ describe('kamus Langganan', () => {
       ...STATUS_TOKEN.map(s => `langganan.status.${s}`),
       ...PAKET_PRO.map(p => `langganan.paket.${p}`),
       ...['nyala', 'mati'].map(p => `langganan.perpanjangan.${p}`),
-      'langganan.belumAktif', 'langganan.izinKurang', 'langganan.kosong', 'langganan.catatan',
+      'langganan.belumAktif', 'langganan.izinKurang', 'langganan.kosong', 'langganan.catatan', 'langganan.bukanSurvei',
+      'langganan.kosongRekap',
     ]
     const hilang = jalur.flatMap(j => (['id', 'en'] as const).filter(b => typeof ambil(b, j) !== 'string').map(b => `${b}:${j}`))
     expect(hilang).toEqual([])
@@ -361,7 +376,8 @@ describe('penjaga halaman Langganan', () => {
     expect(hal).toMatch(/<CashflowIzinKurang v-else-if="galat\?\.jenis === 'izin'"[^>]*baca \/>/)
     expect(hal).toMatch(/<CashflowKeadaan\s+v-else-if="pesanGalat" jenis="galat"[^>]*:pesan="pesanGalat"\s+:label-ulang="tcf\('langganan\.cobaLagi'\)"[^>]*@ulang="muatAwal"/)
     expect(hal).toMatch(/tcf\('langganan\.kosong'\)/)
-    expect(hal).toMatch(/api\.proBatalDaftar\(Number\(hari\), sebelum\)/)
+    expect(hal).toMatch(/api\.proBatalDaftar\(Number\(q\.value\.hari\), BATAS_DAFTAR_LANGGANAN, null\)/)
+    expect(hal).toMatch(/api\.proBatalDaftar\(Number\(hari\), BATAS_DAFTAR_LANGGANAN, sebelum\)/)
     expect(hal).toMatch(/lanjut\.value = kursorLangganan\(sebelum, h\)/)
     expect(hal).toMatch(/<CashflowLanggananRingkas v-if="rekap" :rekap="rekap" :hari="q\.hari" \/>/)
   })
@@ -374,7 +390,9 @@ describe('penjaga halaman Langganan', () => {
   it('label alasan lewat kamus, kode Google tidak pernah tampil mentah', () => {
     const tabel = baca(KOMPONEN[1]!)
     expect(tabel).not.toMatch(/\{\{\s*b\.alasan\s*\}\}/)
-    expect(tabel).toMatch(/tcf\(`langganan\.alasan\.\$\{b\.alasan \?\? 'tanpa_survei'\}`\)/)
+    expect(tabel).toMatch(/tcf\(`langganan\.alasan\.\$\{b\.alasan\}`\)/)
+    // Tanpa kode: pengguna yang melewati survei dibedakan dari pembatalan yang memang tanpa survei.
+    expect(tabel).toMatch(/b\.jenis === 'pengguna' \? tcf\('langganan\.alasan\.tanpa_survei'\) : tcf\('langganan\.bukanSurvei'\)/)
     expect(baca(KOMPONEN[0]!)).toMatch(/tcf\(`langganan\.alasan\.\$\{a\.alasan\}`\)/)
   })
 
@@ -417,7 +435,9 @@ describe.skipIf(!adaRpc)(`kontrak migrasi Langganan (${DIR_MIGRASI})`, () => {
   it('bentuk jawaban = kontrak terkunci (atas, rekap, baris)', () => {
     const badan = fungsiTerakhir(RPC).badan
     expect(kunciObjek(badan, 'rekap', 'baris', 'lanjut')).toEqual(kunci(KONTRAK))
-    expect(kunciObjek(badan, 'total', 'masih_berhak', 'dipulihkan')).toEqual(kunci(KONTRAK.rekap!))
+    // Penanda per_alasan: badan boleh menyusun rekap lewat objek antara (mis. hitungan tanpa_survei
+    // di samping total) sebelum membentuk rekap akhir yang dikirim.
+    expect(kunciObjek(badan, 'per_alasan', 'per_jenis', 'masih_berhak')).toEqual(kunci(KONTRAK.rekap!))
     expect(kunciObjek(badan, 'samaran', 'alasan_teks')).toEqual(kunci(KONTRAK.baris!))
     for (const j of JENIS_REKAP) expect(badan, j).toContain(`'${j}'`)
     expect(badan).toContain("'tanpa_survei'")

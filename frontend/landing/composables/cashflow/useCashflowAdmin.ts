@@ -798,11 +798,11 @@ export const useCashflowAdmin = () => {
 
     // ── langganan Pro (adapters/cashflowLangganan) ──────────────────────
     /** Pembatalan langganan Pro dari Google Play dalam `hari` terakhir, terbaru dulu, beserta
-     *  rekap per jenis dan per alasan. `sebelum` = `lanjut` jawaban sebelumnya (null = halaman
-     *  pertama). Memuat isi survei: butuh cashflow:view dan cashflow:pii (tanpa salah satunya
-     *  42501 izin-kurang), dan setiap panggilan dicatat server di audit. Server lama menjawab
-     *  PGRST202: halaman menulis "belum aktif". */
-    proBatalDaftar: (hari: number, sebelum: string | null) =>
-      rpc<DaftarBatalProDTO>('admin_pro_batal_daftar', { p_hari: hari, p_batas: BATAS_DAFTAR_LANGGANAN, p_sebelum: sebelum }),
+     *  rekap per jenis dan per alasan (rekap sama di setiap halaman). `sebelum` = `lanjut`
+     *  jawaban sebelumnya (null = halaman pertama). Memuat isi survei: butuh cashflow:view dan
+     *  cashflow:pii (tanpa salah satunya 42501 izin-kurang), dan setiap panggilan dicatat server
+     *  di audit. Server lama menjawab PGRST202: halaman menulis "belum aktif". */
+    proBatalDaftar: (hari = 90, batas = BATAS_DAFTAR_LANGGANAN, sebelum: string | null = null) =>
+      rpc<DaftarBatalProDTO>('admin_pro_batal_daftar', { p_hari: hari, p_batas: batas, p_sebelum: sebelum }),
   }
 }

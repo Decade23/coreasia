@@ -8,6 +8,7 @@
  * p_sebelum timestamptz default null) returns jsonb
  *   {rekap: {total, per_jenis: {pengguna, sistem, developer},
  *            per_alasan: {CANCEL_SURVEY_REASON_<KODE>: n, ..., tanpa_survei: n},
+ *              (hanya pembatalan oleh pengguna: jumlahnya = per_jenis.pengguna)
  *            masih_berhak, dipulihkan},
  *    baris: [{user_id, samaran, base_plan_id, jenis, alasan, alasan_teks,
  *             batal_pada, terlihat_pada, berakhir_pada, status, auto_renew}],
@@ -103,8 +104,11 @@ export interface RekapLangganan {
   total: number
   /** Selalu tiga, urutan JENIS_REKAP. */
   perJenis: Array<{ jenis: JenisRekap; jumlah: number }>
-  /** Hanya yang lebih dari nol, terbanyak dulu. Kode yang belum dikenal digabung ke `kode_baru`. */
+  /** Hanya yang lebih dari nol, terbanyak dulu. Kode yang belum dikenal digabung ke `kode_baru`.
+   *  Survei Google hanya muncul saat pengguna membatalkan sendiri, jadi jumlahnya = `olehPengguna`. */
   perAlasan: JumlahAlasan[]
+  /** Pembatalan oleh pengguna sendiri: dasar persen rekap alasan. */
+  olehPengguna: number
   masihBerhak: number
   dipulihkan: number
 }
@@ -117,7 +121,8 @@ export interface BatalPro {
   paket: PaketPro | null
   /** null = nilai yang tidak dikenal console. */
   jenis: JenisBatal | null
-  /** null = tanpa survei (sistem, developer, atau pengguna tidak memilih). */
+  /** null = tanpa kode survei: pengguna tidak mengisi survei, atau pembatalan oleh sistem/developer
+   *  (survei Google hanya ada untuk pembatalan oleh pengguna). */
   alasan: AlasanTampil | null
   /** Isi survei bebas, hanya untuk alasan OTHERS. Teks polos. */
   teks: string | null
@@ -213,9 +218,11 @@ export function keRekapLangganan(dto: RekapLanggananDTO | null | undefined | unk
     gabung.set(k, (gabung.get(k) ?? 0) + n)
   }
   const urutan = (a: AlasanTampil) => ALASAN_TAMPIL.indexOf(a)
+  const perJenis = JENIS_REKAP.map(j => ({ jenis: j, jumlah: hitung(jenis[j]) }))
   return {
     total: hitung(r.total),
-    perJenis: JENIS_REKAP.map(j => ({ jenis: j, jumlah: hitung(jenis[j]) })),
+    perJenis,
+    olehPengguna: perJenis[0]!.jumlah,
     perAlasan: [...gabung].map(([a, jumlah]) => ({ alasan: a, jumlah }))
       .sort((x, y) => y.jumlah - x.jumlah || urutan(x.alasan) - urutan(y.alasan)),
     masihBerhak: hitung(r.masih_berhak),
