@@ -52,8 +52,8 @@ const UJI = adaUji ? readFileSync(BERKAS_UJI, 'utf8') : ''
 /* Kebiasaan pengguna aktif dan minat Kilas Pasar (spek analitik pasar 23 Nov 2026): console
    dibangun bersamaan dengan migrasinya. */
 /* Laporan catat WhatsApp (spek catat WA lanjutan 27 Nov 2026, B-1): console dibangun bersamaan dengan migrasinya. */
-/* Pembatalan langganan Pro (halaman Langganan): console dibangun bersamaan dengan migrasinya. */
-const MENDAHULUI_MIGRASI: readonly string[] = ['admin_laporan_kebiasaan', 'admin_laporan_kebiasaan_daftar', 'admin_laporan_pasar', 'admin_wa_catat_laporan', 'admin_gerai_ringkas', 'admin_gerai_minat_detail', 'admin_pro_batal_daftar']
+/* Pembatalan langganan Pro (admin_pro_batal_daftar, halaman Langganan) sudah tidak di sini: migrasinya ikut cabang rilis CashFlow. */
+const MENDAHULUI_MIGRASI: readonly string[] = ['admin_laporan_kebiasaan', 'admin_laporan_kebiasaan_daftar', 'admin_laporan_pasar', 'admin_wa_catat_laporan', 'admin_gerai_ringkas', 'admin_gerai_minat_detail']
 const adaFungsi = (nama: string): boolean => { try { fungsiTerakhir(nama); return true } catch { return false } }
 /* Tanpa folder migrasi tidak ada yang bisa dipastikan: semuanya dianggap menunggu. */
 const menunggu: ReadonlySet<string> = new Set(adaMigrasi ? MENDAHULUI_MIGRASI.filter(n => !adaFungsi(n)) : MENDAHULUI_MIGRASI)
