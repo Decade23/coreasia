@@ -7,6 +7,8 @@
 //   - izin: sesi tanpa cashflow:pii (42501 izin-kurang);
 //   - belum-aktif: RPC belum ada di server (PGRST202);
 //   - galat: server gagal dengan galat lain.
+// Setiap tindakan (buka, muat lebih banyak, ganti rentang, Periksa lagi) harus
+// tepat satu panggilan RPC, karena setiap panggilan menulis audit di server.
 // Terang dan gelap, lebar 1440 dan 390. Juga: argumen RPC (p_hari, p_batas,
 // p_sebelum), ganti rentang lewat pil, muat lebih banyak memakai `lanjut`,
 // tanpa muat berkala, kode alasan dan jalur kamus tidak tampil mentah, tulisan
@@ -167,6 +169,13 @@ try {
     await page.screenshot({ path: join(output, `${AWALAN}-${nama}.png`), fullPage: true })
   }
   const gagal = (pesan) => { throw new Error(pesan) }
+  /* Setiap panggilan menulis satu baris audit di server, jadi satu tindakan admin harus tepat satu
+     panggilan. Jeda 2 detik menangkap panggilan kedua yang datang belakangan. */
+  const tepatSatu = async (sebelum, di) => {
+    await page.waitForTimeout(2000)
+    const baru = seen.slice(sebelum)
+    if (baru.length !== 1) gagal(`${di}: ${baru.length} panggilan RPC, seharusnya 1 ${JSON.stringify(baru.map(s => [s.p_hari, s.p_sebelum]))}`)
+  }
   const uji = id => page.locator(`[data-uji="${id}"]`)
   const buka = async (hari, penanda) => {
     await page.goto(`${APP}/console/cashflow/langganan${hari ? `?hari=${hari}` : ''}`, { waitUntil: 'domcontentloaded' })
@@ -230,19 +239,24 @@ try {
   seen.length = 0
   await buka(null, 'langganan-ringkas')
   await uji('langganan-tabel').waitFor()
+  await tepatSatu(0, 'Buka halaman')
   const awal = seen.at(-1)
   if (awal?.p_hari !== 90 || awal?.p_batas !== 50 || awal?.p_sebelum !== null) gagal(`Argumen halaman pertama salah: ${JSON.stringify(awal)}`)
+  let sebelum = seen.length
   await uji('langganan-muat-lagi').click()
   await page.getByText('9 pembatalan ditampilkan').waitFor({ timeout: 10000 })
+  await tepatSatu(sebelum, 'Muat lebih banyak')
   const lagi = seen.at(-1)
   if (lagi?.p_sebelum !== LANJUT || lagi?.p_hari !== 90) gagal(`Muat lebih banyak tidak memakai lanjut: ${JSON.stringify(lagi)}`)
   await tampil(['Sudah semua.', 'Ada masalah teknis', 'CashFlow'], 'sesudah muat lagi')
   if (await uji('langganan-muat-lagi').count()) gagal('Tombol Muat lebih banyak masih ada sesudah habis')
   await bersih('sesudah muat lagi')
   await potret('isi-muat-lagi-terang-1440')
+  sebelum = seen.length
   await page.locator('[role="group"] button[data-seg="365"]').click()
   await page.waitForURL(/hari=365/)
   await uji('langganan-tabel').waitFor()
+  await tepatSatu(sebelum, 'Ganti rentang')
   if (seen.at(-1)?.p_hari !== 365 || seen.at(-1)?.p_sebelum !== null) gagal(`Ganti rentang: argumen salah ${JSON.stringify(seen.at(-1))}`)
   await tampil(['Dalam 365 hari terakhir'], 'rentang 365')
   hasil.argumenDanHalaman = 'lulus'
@@ -260,10 +274,14 @@ try {
 
   // 5. Belum aktif: Periksa lagi memanggil lagi, lalu isi tampil begitu RPC ada.
   keadaan = 'belum-aktif'
+  sebelum = seen.length
   await buka(null, 'langganan-belum-aktif')
+  await tepatSatu(sebelum, 'Buka saat belum aktif')
   keadaan = 'isi'
+  sebelum = seen.length
   await uji('langganan-belum-aktif').locator('[data-uji="keadaan-ulang"]').click()
   await uji('langganan-ringkas').waitFor({ timeout: 10000 })
+  await tepatSatu(sebelum, 'Periksa lagi')
   hasil.belumAktifLaluAktif = 'lulus'
 
   if (errors.length) gagal(`Galat browser: ${errors.join('; ')}`)

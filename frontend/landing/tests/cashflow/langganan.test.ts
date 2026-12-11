@@ -370,6 +370,14 @@ describe('penjaga halaman Langganan', () => {
     for (const f of [HAL, ...KOMPONEN]) expect(baca(f), f).not.toMatch(/setInterval|setTimeout|useIntervalFn|useTimeoutPoll/)
   })
 
+  it('satu panggilan per bukaan: hanya onMounted yang memuat, watch rentang tanpa immediate', () => {
+    const hal = baca(HAL)
+    expect(hal.match(/onMounted\(/g)).toHaveLength(1)
+    expect(hal).toMatch(/onMounted\(\(\) => \{ void muatAwal\(\) \}\)/)
+    expect(hal).toMatch(/watch\(\(\) => q\.value\.hari, \(\) => \{ void muatAwal\(\) \}\)\n/)
+    expect(hal).not.toMatch(/immediate|watchEffect|useAsyncData|useLazyAsyncData|onBeforeMount|onActivated/)
+  })
+
   it('belum aktif, izin, galat dengan Coba lagi, kosong, dan muat lebih banyak memakai lanjut', () => {
     const hal = baca(HAL)
     expect(hal).toMatch(/galat\.value\?\.jenis === 'belum-aktif'/)
