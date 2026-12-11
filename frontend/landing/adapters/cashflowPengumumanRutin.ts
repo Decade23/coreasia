@@ -29,7 +29,8 @@
  * MENYUNTING TIDAK MEMBUANG KUNCI. Templat dibaca lewat keAturan. Kunci yang
  * punya isian di panel saringan kembali lewat isiannya. Kunci yang dikenal
  * tetapi tidak punya isian di form ini (daftar pengguna dan kelompok) dibawa
- * apa adanya di `saringTetap`. Kunci yang tidak dikenal console dicatat di
+ * apa adanya di `saringTetap`. Form menulis daftar itu dan bisa melepasnya
+ * (saringTetap jadi kosong). Kunci yang tidak dikenal console dicatat di
  * `asing`, dan form menulis peringatan bahwa kunci itu terbuang bila disimpan.
  *
  * Fungsi MURNI semua.

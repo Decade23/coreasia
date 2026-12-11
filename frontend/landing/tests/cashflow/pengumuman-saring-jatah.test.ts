@@ -363,6 +363,27 @@ describe('form: templat rutin', () => {
       .toContain('Bawaan topik ini sudah diganti pilihanmu di Saring penerima.')
   })
 
+  it('templat berisi daftar orang atau kelompok menulisnya terang dan memberi tombol untuk melepasnya', async () => {
+    const dua = await render(RutinForm, { ...PROPS, isianAwal: isi({ saringTetap: { pengguna: [U1, U2], kelompok: null } }) })
+    expect(dua).toContain('data-uji="rutin-tetap"')
+    expect(teks(dua)).toContain('Templat ini hanya dikirim ke 2 pengguna terpilih.')
+    expect(dua).toMatch(/<button[^>]*type="button"[^>]*data-uji="rutin-tetap-lepas"[^>]*>\s*Lepas daftar ini\s*</)
+    expect(teks(await render(RutinForm, { ...PROPS, isianAwal: isi({ saringTetap: { pengguna: null, kelompok: [G1] } }) })))
+      .toContain('Templat ini hanya dikirim ke anggota 1 kelompok.')
+    expect(teks(await render(RutinForm, { ...PROPS, isianAwal: isi({ saringTetap: { pengguna: [U1, U2], kelompok: [G1] } }) })))
+      .toContain('Templat ini hanya dikirim ke 2 pengguna terpilih yang juga anggota 1 kelompok.')
+    bahasa = 'en'
+    const en = teks(await render(RutinForm, { ...PROPS, isianAwal: isi({ saringTetap: { pengguna: [U1], kelompok: [G1, T1] } }) }))
+    expect(en).toContain('This template only goes to 1 chosen user who is also in 2 groups.')
+    expect(en).toContain('Remove this list')
+    expect(en).not.toMatch(/pengumuman\.rutin\.|undefined/)
+    bahasa = 'id'
+    // Templat tanpa daftar tidak menulis apa pun.
+    for (const saringTetap of [{ pengguna: null, kelompok: null }, { pengguna: [], kelompok: [] }]) {
+      expect(await render(RutinForm, { ...PROPS, isianAwal: isi({ saringTetap }) })).not.toContain('data-uji="rutin-tetap"')
+    }
+  })
+
   it('templat dengan saringan asing memperingatkan bahwa saringan itu terbuang', async () => {
     const html = await render(RutinForm, { ...PROPS, isianAwal: isi({ asing: ['saring.nanti'] }) })
     expect(html).toContain('data-uji="rutin-asing"')
@@ -399,6 +420,7 @@ describe('kamus ID dan EN', () => {
       ...KUNCI_SARING_JATAH.map(k => `pengumuman.rutin.bawaanNama.${k}`),
       'pengumuman.rutin.aturanBawaan', 'pengumuman.rutin.aturanBawaanMenang', 'pengumuman.rutin.asing',
       'pengumuman.rutin.otomatisBawaan', 'pengumuman.rutin.otomatisBawaanDiganti',
+      ...['Pengguna', 'Kelompok', 'Keduanya', 'Ket', 'Lepas', 'Kembalikan', 'Dilepas'].map(k => `pengumuman.rutin.tetap${k}`),
     ]
     const hilang = jalur.flatMap(j => (['id', 'en'] as const).filter(b => ambil(b, j) === undefined).map(b => `${b}:${j}`))
     expect(hilang).toEqual([])

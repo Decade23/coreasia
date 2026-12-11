@@ -9,6 +9,8 @@
 //   - templat rutin: bawaan per topik tertulis di form dan berubah mengikuti
 //     pilihan, daftar orang yang tidak punya isian di form tetap terkirim,
 //     templat dengan saringan asing memperingatkan;
+//   - daftar orang templat tertulis terang di Saring penerima. Tombol Lepas
+//     membuangnya dari kiriman, Kembalikan memulihkannya;
 //   - tidak ada kiriman dengan nilai bukan boolean untuk ketiga kunci.
 // Tangkapan layar terang dan gelap, lebar 1440 dan 390, berawalan
 // console-saring. Data sintetis (scripts/data-sintetis-console.mjs, ditambah
@@ -222,6 +224,19 @@ try {
       await potret(`templat-saring-${t}-${w}`, modal().locator('[data-uji="saring-jatah"]'))
       await potret(`templat-bawaan-${t}-${w}`, modal().locator('[data-uji="rutin-otomatis"]'))
       await tutupModal()
+
+      // Templat dua akun: daftar orangnya tertulis di Saring penerima, bukan terbawa diam-diam.
+      await bukaSuntingTemplat(uuid(1305))
+      const tetap = modal().locator('[data-uji="rutin-tetap"]')
+      cek(`${di}: templat dua akun menulis daftar orangnya`, (await tetap.innerText()).includes('Templat ini hanya dikirim ke 2 pengguna terpilih.'))
+      cek(`${di}: tombol lepas daftar tampil`, await tetap.locator('[data-uji="rutin-tetap-lepas"]').isVisible())
+      await tetap.scrollIntoViewIfNeeded()
+      const kotakTetap = await tetap.boundingBox()
+      cek(`${di}: baris daftar muat di lebar layar`, !!kotakTetap && kotakTetap.x >= 0 && kotakTetap.x + kotakTetap.width <= w + 1, JSON.stringify(kotakTetap))
+      cek(`${di}: modal templat dua akun tanpa luber samping`, !(await meluber()))
+      await bersih(`templat dua akun ${di}`)
+      await potret(`templat-tetap-${t}-${w}`, tetap)
+      await tutupModal()
     }
   }
 
@@ -266,6 +281,26 @@ try {
   hasil.kiriman.templatDuaAkun = t2?.p_aturan
   cek('templat dua akun: daftar orang tanpa isian di form tetap terkirim bersama jatah_habis',
     JSON.stringify(t2?.p_aturan?.saring?.pengguna) === JSON.stringify(ORANG) && t2?.p_aturan?.saring?.jatah_habis === true, JSON.stringify(t2?.p_aturan))
+
+  // Lepas daftar orang: Kembalikan memulihkannya, Lepas lalu Simpan mengirim tanpa daftar.
+  await bukaSuntingTemplat(uuid(1305))
+  await modal().locator('[data-uji="rutin-tetap-lepas"]').click()
+  cek('lepas daftar: status dilepas tampil', (await modal().locator('[data-uji="rutin-tetap-dilepas"]').innerText())
+    .includes('Daftar pengguna dan kelompok dilepas. Simpan templat supaya berlaku.'))
+  await bersih('templat dua akun dilepas')
+  await potret('templat-tetap-dilepas-terang-1440', modal().locator('[data-uji="rutin-tetap"]'))
+  await modal().locator('[data-uji="rutin-tetap-kembalikan"]').click()
+  cek('kembalikan daftar: kalimat dua pengguna tampil lagi', (await modal().locator('[data-uji="rutin-tetap"]').innerText())
+    .includes('Templat ini hanya dikirim ke 2 pengguna terpilih.'))
+  await modal().locator('[data-uji="rutin-tetap-lepas"]').click()
+  const sebelumLepas = kiriman.length
+  await modal().getByRole('button', { name: 'Simpan templat', exact: true }).click()
+  await modal().locator('[data-uji="form-rutin"]').waitFor({ state: 'detached', timeout: 15_000 })
+  const t3 = kiriman.slice(sebelumLepas).reverse().find(k => k.nama === 'admin_simpan_pengumuman_rutin')?.p
+  hasil.kiriman.templatDuaAkunDilepas = t3?.p_aturan
+  const saringLepas = t3?.p_aturan?.saring ?? {}
+  cek('lepas daftar: kiriman tanpa pengguna dan kelompok, jatah_habis tetap true',
+    !!t3 && !('pengguna' in saringLepas) && !('kelompok' in saringLepas) && saringLepas.jatah_habis === true, JSON.stringify(t3?.p_aturan))
 
   await bukaSuntingTemplat(uuid(1306))
   cek('templat bersaringan asing: peringatan tampil', await modal().locator('[data-uji="rutin-asing"]').isVisible())

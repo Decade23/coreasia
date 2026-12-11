@@ -11,12 +11,17 @@
  * saring per topik (SARING_BAWAAN_RUTIN) yang belum diganti pilihan di panel
  * saringan.
  *
+ * Daftar pengguna dan kelompok templat (saringTetap) tidak punya isian di
+ * form ini. Daftar itu tetap ikut tersimpan, tapi form menulisnya terang di
+ * Saring penerima dan memberi tombol untuk melepasnya, supaya tidak terbawa
+ * diam-diam.
+ *
  * Komponen ini tidak memanggil server.
  */
 import {
   BOBOT_MAKS, BOBOT_MIN, JAM_AKHIR_MAKS, JAM_AKHIR_MIN, JAM_MULAI_MAKS, JAM_MULAI_MIN, JEDA_MAKS, JEDA_MIN, KOLOM_RUTIN, TOPIK_RUTIN,
-  SARING_BAWAAN_RUTIN, bawaanRutinBerlaku, jamTampil, periksaIsianRutin,
-  type GalatRutin, type IsianRutin, type KolomRutin, type MuatanRutin,
+  SARING_BAWAAN_RUTIN, SARING_TETAP_KOSONG, bawaanRutinBerlaku, jamTampil, periksaIsianRutin,
+  type GalatRutin, type IsianRutin, type KolomRutin, type MuatanRutin, type SaringTetap,
 } from '~/adapters/cashflowPengumumanRutin'
 import { ISI_MAKS, JUDUL_MAKS, TOMBOL_MAKS, panjangHuruf } from '~/adapters/cashflowPengumumanForm'
 import { gabungDaftar, labelVersi } from '~/adapters/cashflowPengumumanAturan'
@@ -72,6 +77,20 @@ const versiKartu = computed(() => labelVersi(props.versiMin))
 const bawaan = computed(() => bawaanRutinBerlaku(f.topik, f.saring))
 const adaBawaan = computed(() => Object.keys(SARING_BAWAAN_RUTIN[f.topik] ?? {}).length > 0)
 const teksBawaan = computed(() => gabungDaftar(bawaan.value.map(k => tcf(`pengumuman.rutin.bawaanNama.${k}`)), tcf('pengumuman.ringkas.dan')))
+/* Daftar orang dan kelompok templat. Salinan awal dipakai tombol Kembalikan. */
+const salinTetap = (t: SaringTetap | undefined): SaringTetap => ({
+  pengguna: t?.pengguna?.length ? [...t.pengguna] : null, kelompok: t?.kelompok?.length ? [...t.kelompok] : null,
+})
+const tetapAwal = salinTetap(props.isianAwal.saringTetap)
+const adaTetapAwal = Boolean(tetapAwal.pengguna || tetapAwal.kelompok)
+const jumlahTetap = computed(() => ({ n: f.saringTetap?.pengguna?.length ?? 0, g: f.saringTetap?.kelompok?.length ?? 0 }))
+const teksTetap = computed(() => {
+  const { n, g } = jumlahTetap.value
+  if (n && g) return tcf('pengumuman.rutin.tetapKeduanya')(n, g)
+  return n ? tcf('pengumuman.rutin.tetapPengguna')(n) : tcf('pengumuman.rutin.tetapKelompok')(g)
+})
+const lepasTetap = () => { f.saringTetap = { ...SARING_TETAP_KOSONG }; ubah('saring') }
+const kembalikanTetap = () => { f.saringTetap = salinTetap(tetapAwal); ubah('saring') }
 
 const kirim = () => {
   if (props.sibuk || props.basi || kecualiSibuk.value) return
@@ -197,6 +216,15 @@ const tutup = () => { if (!props.sibuk) emit('tutup') }
             <legend class="px-1 text-xs font-semibold text-[var(--ca-muted)]">{{ tcf('pengumuman.rutin.saringJudul') }}</legend>
             <p class="text-xs text-[var(--ca-subtle)]">{{ tcf('pengumuman.rutin.saringKet') }}</p>
             <p v-if="f.asing.length" class="rounded-xl border border-[color:var(--ca-gold-border)] bg-[var(--ca-gold-bg)] px-3 py-2 text-xs text-[var(--ca-text)]" role="status" data-uji="rutin-asing">{{ tcf('pengumuman.rutin.asing') }}</p>
+            <div v-if="adaTetapAwal" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--ca-border)] px-3 py-2 text-xs text-[var(--ca-text)]" role="status" data-uji="rutin-tetap">
+              <p v-if="jumlahTetap.n || jumlahTetap.g" class="min-w-[14rem] flex-1">
+                <span class="block font-semibold">{{ teksTetap }}</span>
+                <span class="block text-[var(--ca-muted)]">{{ tcf('pengumuman.rutin.tetapKet') }}</span>
+              </p>
+              <p v-else class="min-w-[14rem] flex-1 font-semibold" data-uji="rutin-tetap-dilepas">{{ tcf('pengumuman.rutin.tetapDilepas') }}</p>
+              <button v-if="jumlahTetap.n || jumlahTetap.g" type="button" class="ca-btn-ghost !min-h-11 !px-3 !py-1 text-xs" data-uji="rutin-tetap-lepas" @click="lepasTetap">{{ tcf('pengumuman.rutin.tetapLepas') }}</button>
+              <button v-else type="button" class="ca-btn-ghost !min-h-11 !px-3 !py-1 text-xs" data-uji="rutin-tetap-kembalikan" @click="kembalikanTetap">{{ tcf('pengumuman.rutin.tetapKembalikan') }}</button>
+            </div>
             <CashflowPengumumanSaringan v-model="f.saring" :galat="galatSaringTampil" :disabled="sibuk" @update:model-value="ubah('saring')" />
             <p v-if="galatKolom('saring')" :id="idGalat('saring')" class="text-xs ca-tone-danger" role="alert">{{ galatKolom('saring') }}</p>
           </fieldset>

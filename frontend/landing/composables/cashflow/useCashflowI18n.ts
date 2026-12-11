@@ -659,6 +659,12 @@ const KAMUS = {
         otomatisVersi: (v: string) => `Hanya aplikasi dengan kode versi ${v} ke atas (1.4.4). Aplikasi lama tidak menerima.`,
         otomatisBawaan: (daftar: string) => `Bawaan topik ini: tidak dikirim ke ${daftar}.`,
         otomatisBawaanDiganti: 'Bawaan topik ini sudah diganti pilihanmu di Saring penerima.',
+        tetapPengguna: (n: number) => `Templat ini hanya dikirim ke ${n} pengguna terpilih.`,
+        tetapKelompok: (n: number) => `Templat ini hanya dikirim ke anggota ${n} kelompok.`,
+        tetapKeduanya: (n: number, g: number) => `Templat ini hanya dikirim ke ${n} pengguna terpilih yang juga anggota ${g} kelompok.`,
+        tetapKet: 'Daftar ini tidak bisa diubah dari form templat. Lepas kalau kartunya boleh sampai ke semua pengguna yang lolos saringan.',
+        tetapLepas: 'Lepas daftar ini', tetapKembalikan: 'Kembalikan',
+        tetapDilepas: 'Daftar pengguna dan kelompok dilepas. Simpan templat supaya berlaku.',
         galat: {
           topik: 'Pilih topik.', judulKosong: 'Isi judulnya.', judulPanjang: 'Judul paling panjang 80 huruf.',
           isiKosong: 'Isi pengumumannya.', isiPanjang: 'Isi paling panjang 500 huruf.',
@@ -2519,6 +2525,13 @@ const KAMUS = {
         otomatisVersi: (v: string) => `Only apps with version code ${v} and up (1.4.4). Older apps do not get it.`,
         otomatisBawaan: (daftar: string) => `Default for this topic: not sent to ${daftar}.`,
         otomatisBawaanDiganti: 'Your choices in Filter recipients replace the default for this topic.',
+        tetapPengguna: (n: number) => `This template only goes to ${n} chosen ${n === 1 ? 'user' : 'users'}.`,
+        tetapKelompok: (n: number) => `This template only goes to members of ${n} ${n === 1 ? 'group' : 'groups'}.`,
+        tetapKeduanya: (n: number, g: number) =>
+          `This template only goes to ${n} chosen ${n === 1 ? 'user who is' : 'users who are'} also in ${g} ${g === 1 ? 'group' : 'groups'}.`,
+        tetapKet: 'This list cannot be edited from the template form. Remove it if the card may reach every user who passes the filters.',
+        tetapLepas: 'Remove this list', tetapKembalikan: 'Undo',
+        tetapDilepas: 'The user and group list is removed. Save the template to apply it.',
         galat: {
           topik: 'Choose a topic.', judulKosong: 'Enter a title.', judulPanjang: 'Titles are at most 80 characters.',
           isiKosong: 'Enter the announcement text.', isiPanjang: 'The text is at most 500 characters.',
