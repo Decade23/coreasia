@@ -123,6 +123,8 @@ import type { DaftarRuangV3DTO } from '~/adapters/cashflowSamaran'
 import type { DaftarRutinDTO, MuatanRutin } from '~/adapters/cashflowPengumumanRutin'
 import type { DaftarPembelianDTO, JalurPembelian, StatusPembelian, StatusProsesPembelian } from '~/adapters/cashflowPembelian'
 import { BATAS_DAFTAR_PEMBELIAN } from '~/adapters/cashflowPembelian'
+import type { DaftarBatalProDTO } from '~/adapters/cashflowLangganan'
+import { BATAS_DAFTAR_LANGGANAN } from '~/adapters/cashflowLangganan'
 import type { AiCadanganDTO } from '~/adapters/cashflowAiCadangan'
 import { tanpaKunci } from '~/adapters/cashflowAiCadangan'
 
@@ -793,5 +795,14 @@ export const useCashflowAdmin = () => {
       rpc<DaftarPembelianDTO>('admin_ai_pembelian_daftar', {
         p_batas: BATAS_DAFTAR_PEMBELIAN, p_sebelum: sebelum, p_status: status, p_jalur: jalur,
       }),
+
+    // ── langganan Pro (adapters/cashflowLangganan) ──────────────────────
+    /** Pembatalan langganan Pro dari Google Play dalam `hari` terakhir, terbaru dulu, beserta
+     *  rekap per jenis dan per alasan. `sebelum` = `lanjut` jawaban sebelumnya (null = halaman
+     *  pertama). Memuat isi survei: butuh cashflow:view dan cashflow:pii (tanpa salah satunya
+     *  42501 izin-kurang), dan setiap panggilan dicatat server di audit. Server lama menjawab
+     *  PGRST202: halaman menulis "belum aktif". */
+    proBatalDaftar: (hari: number, sebelum: string | null) =>
+      rpc<DaftarBatalProDTO>('admin_pro_batal_daftar', { p_hari: hari, p_batas: BATAS_DAFTAR_LANGGANAN, p_sebelum: sebelum }),
   }
 }
