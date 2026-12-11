@@ -115,10 +115,24 @@ const LANGKAH_GERAI = [
   'gerai.beli', 'gerai.pesanan_pertama', 'gerai.kabari',
 ]
 const ADA_KATALOG_GERAI = adaMigrasiBernama('gerai_katalog_perjalanan')
+/**
+ * Draf form catat (perjalanan_katalog_form_draf). Selama migrasinya belum
+ * terpasang barisnya punya dua bentuk yang sah: draf catatan baru saja, lalu
+ * draf mode ubah yang menambah enam aksi dan kunci `mode`. Baris di folder
+ * migrasi wajib sama persis dengan salah satunya. Kamus console memuat bentuk
+ * yang lebih lengkap, jadi `mode` boleh belum ada di katalog.
+ */
+const LANGKAH_FORM_DRAF = 'form_catat.draf'
+const FORM_DRAF_BARU = '{"aksi":["tawar","lanjut","buang","kedaluwarsa"],"form":["transaksi","cepat"],"umur":["kurang_1j","1_6j","6_24j"]}'
+const FORM_DRAF_UBAH = '{"aksi":["tawar","lanjut","buang","kedaluwarsa","terhapus","tersimpan","bentrok","tanpa_izin","pakai_saya","pakai_tersimpan"],'
+  + '"form":["transaksi","cepat"],"mode":["baru","ubah"],"umur":["kurang_1j","1_6j","6_24j"]}'
+const KUNCI_BOLEH_BELUM_DI_KATALOG: Readonly<Record<string, readonly string[]>> = { [LANGKAH_FORM_DRAF]: ['mode'] }
+const ADA_KATALOG_FORM_DRAF = adaMigrasiBernama('perjalanan_katalog_form_draf')
 const BELUM_DI_KATALOG_RPC: string[] = [
   ...(ADA_KATALOG_GERAI ? [] : LANGKAH_GERAI),
   ...(ADA_KATALOG_148 ? [] : [...LANGKAH_PASAR_KLIEN, ...LANGKAH_SERVER]),
   ...(ADA_KATALOG_170 ? [] : KATALOG_170.map(([nama]) => nama)),
+  ...(ADA_KATALOG_FORM_DRAF ? [] : [LANGKAH_FORM_DRAF]),
 ]
 
 function bacaPeristiwa(sumber: string) {
@@ -163,10 +177,12 @@ describe('kamus Perjalanan', () => {
     expect([0, LANGKAH_170_KLIEN.length], `langkah 1.7.0 di sumber telemetri: ${rilis170.join(', ')}`).toContain(rilis170.length)
     const gerai = LANGKAH_GERAI.filter(l => langkah.includes(l))
     expect([0, LANGKAH_GERAI.length], `langkah Gerai di sumber telemetri: ${gerai.join(', ')}`).toContain(gerai.length)
+    // Sumber sebelum draf form catat belum memuat langkahnya. Kamus console sudah siap.
     const menunggu = [
       ...(pasar.length ? [] : LANGKAH_PASAR_KLIEN),
       ...(rilis170.length ? [] : LANGKAH_170_KLIEN),
       ...(gerai.length ? [] : LANGKAH_GERAI),
+      ...(langkah.includes(LANGKAH_FORM_DRAF) ? [] : [LANGKAH_FORM_DRAF]),
     ]
     expect(Object.keys(KAMUS_LANGKAH_PERJALANAN).sort())
       .toEqual([...new Set([...langkah, ...menunggu, ...LANGKAH_SERVER, ...LANGKAH_SERVER_170])].sort())
@@ -189,7 +205,9 @@ describe('kamus Perjalanan', () => {
       expect(entri.kategori, nama).toBe(kategori)
       const aturan = JSON.parse(rincian!) as Record<string, boolean | number | string | Array<string | number>>
       if (kategori === 'nomor_wa') aturan.asal = ['gerbang', 'setelan']
-      expect(Object.keys(entri.bidang).sort(), nama).toEqual(Object.keys(aturan).sort())
+      const bolehBelum = KUNCI_BOLEH_BELUM_DI_KATALOG[nama!] ?? []
+      const kunciKamus = Object.keys(entri.bidang).filter(k => Object.hasOwn(aturan, k) || !bolehBelum.includes(k))
+      expect(kunciKamus.sort(), nama).toEqual(Object.keys(aturan).sort())
       for (const [kunci, aturanNilai] of Object.entries(aturan)) {
         let contoh = Array.isArray(aturanNilai) ? aturanNilai : [aturanNilai]
         if (aturanNilai === true) contoh = [true, false]
@@ -226,6 +244,57 @@ describe('kamus Perjalanan', () => {
       const harap = ADA_KATALOG_WA_LANJUT && nama === 'wa_catat.pesan' ? barisPesanWaLanjut(rincian) : rincian
       expect(katalog.get(nama), nama).toEqual([kategori, harap])
     }
+  })
+
+  it.skipIf(!ADA_KATALOG_FORM_DRAF)('baris katalog form_catat.draf sama persis dengan salah satu bentuk kontrak', () => {
+    const { badan } = fungsiTerakhir('perjalanan_klien_inti')
+    const baris = [...badan.matchAll(/\('([a-z._]+)', '([a-z_]+)', '(\{[^']*\})'\)/g)].filter(m => m[1] === LANGKAH_FORM_DRAF)
+    expect(baris).toHaveLength(1)
+    expect(baris[0]![2]).toBe('transaksi')
+    expect([FORM_DRAF_BARU, FORM_DRAF_UBAH]).toContain(baris[0]![3])
+  })
+
+  it('mengenali form_catat.draf, draf baru maupun draf ubah, di dua bahasa tanpa membuka isi draf', () => {
+    const baru = JSON.parse(FORM_DRAF_BARU) as Record<string, string[]>
+    const ubah = JSON.parse(FORM_DRAF_UBAH) as Record<string, string[]>
+    // Bentuk ubah memperluas bentuk baru: kunci dan urutan nilai lama tetap.
+    for (const [kunci, daftar] of Object.entries(baru)) expect(ubah[kunci]!.slice(0, daftar.length), kunci).toEqual(daftar)
+    const entri = KAMUS_LANGKAH_PERJALANAN[LANGKAH_FORM_DRAF as keyof typeof KAMUS_LANGKAH_PERJALANAN]
+    expect(entri, LANGKAH_FORM_DRAF).toBeDefined()
+    expect(entri.kategori).toBe('transaksi')
+    expect(Object.keys(entri.bidang).sort()).toEqual(Object.keys(ubah).sort())
+    for (const [kunci, daftar] of Object.entries(ubah)) {
+      for (const nilai of daftar) {
+        for (const bahasa of BAHASA) {
+          const hasil = terjemahPeristiwa({
+            jenis: 'onboarding.langkah', langkah: LANGKAH_FORM_DRAF, layar: null, rincian_aman: { [kunci]: nilai },
+          }, bahasa)
+          expect(hasil.judul, `${kunci}=${nilai} (${bahasa})`).not.toBe(bahasa === 'id' ? 'Peristiwa belum dikenal' : 'Unrecognized event')
+          expect(hasil.arti, `${kunci}=${nilai} (${bahasa})`).not.toBe('')
+          expect(hasil.rincian[0], `${kunci}=${nilai} (${bahasa})`).toMatchObject({ kunci, belumDikenal: false })
+          expect(hasil.rincian[0]?.nilai, `${kunci}=${nilai} (${bahasa})`).not.toBe(nilai)
+        }
+      }
+    }
+    // Judul mengikuti aksi. Aksi asing tetap memakai judul umum dan tertandai belum dikenal.
+    const draf = (rincian_aman: Record<string, unknown>, bahasa: 'id' | 'en' = 'id') => terjemahPeristiwa({
+      jenis: 'onboarding.langkah', langkah: LANGKAH_FORM_DRAF, layar: null, rincian_aman,
+    }, bahasa)
+    const buang = draf({ aksi: 'buang', form: 'cepat', umur: '1_6j' })
+    expect(buang.judul).toBe('Draf catatan dibuang')
+    expect(buang.layar).toBeNull()
+    expect(buang.rincian.map(r => `${r.label}: ${r.nilai}`)).toEqual([
+      'Yang terjadi: Draf catatan dibuang', 'Form: Catat cepat', 'Umur draf: 1 sampai 6 jam',
+    ])
+    expect(draf({ aksi: 'bentrok', form: 'transaksi', mode: 'ubah', umur: 'kurang_1j' }, 'en').rincian.map(r => `${r.label}: ${r.nilai}`)).toEqual([
+      'What happened: The record changed elsewhere', 'Form: Full transaction form', 'Mode: Editing a record', 'Draft age: Under 1 hour',
+    ])
+    const asing = draf({ aksi: 'aksi_baru' })
+    expect(asing.judul).toBe('Draf form catat')
+    expect(asing.rincian[0]).toMatchObject({ kunci: 'aksi', belumDikenal: true })
+    // Kunci di luar kamus (isi draf) tidak pernah tampil, walau ada di rincian.
+    const bocor = draf({ aksi: 'lanjut', nominal: 45500, catatan: 'teks bebas', kategori: 'Makan', dompet: 'Tunai', id: 'baris' })
+    expect(bocor.rincian.map(r => r.kunci)).toEqual(['aksi'])
   })
 
   it('pemindai menemukan peristiwa baru di union dan langkah literal', () => {

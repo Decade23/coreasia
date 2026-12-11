@@ -466,6 +466,30 @@ export const KAMUS_LANGKAH_PERJALANAN = {
       sebab: pilihan(SEBAB, { lokasi: teks('Lokasi', 'Location') }),
       tahap: pilihan(TAHAP, { buka: teks('Saat membuka form', 'When opening the form'), simpan: teks('Saat menyimpan', 'When saving') }),
     }),
+  /* Draf form catat. Rinciannya hanya apa yang terjadi, form asal, mode, dan
+     umur draf. Isi draf (nominal, catatan, kategori, dompet) tidak pernah
+     dikirim, jadi tidak ada bidang untuk itu. Judul mengikuti aksi. */
+  'form_catat.draf': peristiwa('transaksi', teks('Draf form catat', 'Record form draft'),
+    teks('Isian form catat yang belum tersimpan disimpan di HP sebagai draf. Aplikasi mencatat apa yang terjadi pada draf itu dan umurnya, tanpa isinya.', 'Unsaved input in a record form was kept on the phone as a draft. The app logged what happened to the draft and its age, without its content.'), {
+      aksi: pilihan(teks('Yang terjadi', 'What happened'), {
+        tawar: teks('Draf catatan ditawarkan lagi', 'Draft record offered again'),
+        lanjut: teks('Draf catatan dilanjutkan', 'Draft record resumed'),
+        buang: teks('Draf catatan dibuang', 'Draft record discarded'),
+        kedaluwarsa: teks('Draf catatan kedaluwarsa', 'Draft record expired'),
+        terhapus: teks('Catatannya sudah dihapus', 'The record had been deleted'),
+        tersimpan: teks('Perubahannya ternyata sudah tersimpan', 'The change was already saved'),
+        bentrok: teks('Catatannya berubah di tempat lain', 'The record changed elsewhere'),
+        tanpa_izin: teks('Tidak boleh lagi mengubah catatan itu', 'No longer allowed to edit the record'),
+        pakai_saya: teks('Memakai perubahan dari draf', 'Kept the change from the draft'),
+        pakai_tersimpan: teks('Memakai catatan yang tersimpan', 'Kept the saved record'),
+      }),
+      form: FORM_CATAT.form,
+      mode: pilihan(teks('Mode', 'Mode'), { baru: teks('Catatan baru', 'New record'), ubah: teks('Mengubah catatan', 'Editing a record') }),
+      umur: pilihan(teks('Umur draf', 'Draft age'), {
+        kurang_1j: teks('Kurang dari 1 jam', 'Under 1 hour'), '1_6j': teks('1 sampai 6 jam', '1 to 6 hours'),
+        '6_24j': teks('6 sampai 24 jam', '6 to 24 hours'),
+      }),
+    }, 'aksi'),
   'catat_pertama.lihat': peristiwa('onboarding', teks('Melihat layar catatan pertama', 'Saw the first record screen'),
     teks('Layar catat cepat terbuka untuk akun yang belum pernah mencatat. Tercatat sejak 1.7.0.', 'Quick record opened for an account with no records yet. Recorded since 1.7.0.'), {
       asal: pilihan(ASAL, ASAL_CATAT),
