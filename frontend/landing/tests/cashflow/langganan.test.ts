@@ -309,6 +309,7 @@ function semuaTeks(v: unknown): string[] {
 }
 const HAL = 'pages/console/cashflow/langganan.vue'
 const KOMPONEN = ['components/cashflow/CashflowLanggananRingkas.vue', 'components/cashflow/CashflowLanggananTabel.vue']
+const BERKAS_BARU = [HAL, ...KOMPONEN, 'adapters/cashflowLangganan.ts', 'tests/cashflow/langganan.test.ts', 'scripts/uji-console-langganan-headless.mjs']
 
 describe('kamus Langganan', () => {
   it('kunci dinamis halaman ada di ID dan EN', () => {
@@ -403,12 +404,21 @@ describe('penjaga halaman Langganan', () => {
   })
 
   it('repo publik: berkas baru tanpa jalur lokal, email nyata, atau uid nyata', () => {
-    for (const f of [HAL, ...KOMPONEN, 'adapters/cashflowLangganan.ts', 'tests/cashflow/langganan.test.ts']) {
+    for (const f of BERKAS_BARU) {
       const isi = baca(f)
       expect(isi, f).not.toMatch(/\/Users\/|@gmail\.|@coreasia\.id/)
-      for (const email of isi.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []) expect(email, f).toMatch(/@contoh\.id$/)
+      for (const email of isi.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []) expect(email, f).toMatch(/@contoh\.(?:id|invalid)$/)
       for (const uid of isi.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) ?? []) expect(uid, f).toMatch(/-0000-4000-8000-0000000000\d\d$/)
     }
+  })
+
+  /* Waktu tertulis di data uji mudah tersalin dari kejadian sungguhan. Karena itu semua tanggal
+     tertulis di berkas baru jatuh sebelum langganan Pro dijual, jadi pasti karangan. Waktu yang
+     dihitung dari jam mesin di uji headless tidak tertulis, jadi tidak terkena. */
+  it('repo publik: tanggal tertulis di berkas baru karangan, sebelum langganan Pro dijual', () => {
+    const batas = new Date(Date.UTC(2026, 6, 1)).toISOString().slice(0, 10)
+    const lewat = BERKAS_BARU.flatMap(f => [...baca(f).matchAll(/\b20\d{2}-[01]\d-[0-3]\d/g)].map(m => m[0]).filter(t => t >= batas).map(t => `${f}: ${t}`))
+    expect(lewat).toEqual([])
   })
 })
 
