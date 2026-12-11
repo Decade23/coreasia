@@ -20,12 +20,12 @@ import {
   KODE_GALAT_RUTIN, SEBAB_RENCANA, TOPIK_RUTIN, VERSI_KARTU_BAWAAN, galatServerRutin, isianDariTemplat, isianRutinBaru, keDaftarRutin,
   periksaIsianRutin,
 } from '../../adapters/cashflowPengumumanRutin'
-import { KUNCI_SARING, keAturan, keSaring, kalimatAturan, saringKeDto, type KamusRingkas } from '../../adapters/cashflowPengumumanAturan'
+import { KUNCI_SARING, KUNCI_SARING_JATAH, keAturan, keSaring, kalimatAturan, saringKeDto, type KamusRingkas } from '../../adapters/cashflowPengumumanAturan'
 import { keAkunPenerimaV2 } from '../../adapters/cashflowPengumuman'
 import { kePengumuman, type PengumumanDTO } from '../../adapters/cashflow'
 import { TAUTAN_DALAM, tombolPengumuman, urlTombolPengumuman } from '../../adapters/cashflowPengumumanTautan'
 import { KAMUS_CASHFLOW } from '../../composables/cashflow/useCashflowI18n'
-import { adaMigrasi, adaMigrasiNomor, fungsiTerakhir, kolomTabel, parameterFungsi } from './migrasi'
+import { adaMigrasi, adaMigrasiBernama, adaMigrasiNomor, fungsiTerakhir, kolomTabel, parameterFungsi } from './migrasi'
 
 const AKAR = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..')
 const baca = (rel: string) => readFileSync(join(AKAR, rel), 'utf8')
@@ -277,7 +277,9 @@ describe('kontrak RPC T3 ↔ migrasi 20261119120000..20261119123000', () => {
   })
   it.skipIf(!adaMigrasiNomor('20261119121000'))('kunci saring baru diperiksa server', () => {
     const { badan } = fungsiTerakhir('pengumuman_saring_sah_inti')
-    for (const k of KUNCI_SARING) expect(badan, k).toContain(`'${k}'`)
+    // Kunci Pro, jatah, dan Gerai (20261212090000) diperiksa begitu migrasinya ada di folder.
+    const jatah: readonly string[] = adaMigrasiBernama('pengumuman_saring_jatah') ? [] : KUNCI_SARING_JATAH
+    for (const k of KUNCI_SARING.filter(x => !jatah.includes(x))) expect(badan, k).toContain(`'${k}'`)
   })
   it.skipIf(!adaFungsi('admin_simpan_pengumuman_rutin'))('setiap hint yang dipetakan console memang dilempar server', () => {
     const semua = ['admin_simpan_pengumuman_rutin', 'admin_hapus_pengumuman_rutin', 'admin_simpan_pengumuman_v5', 'admin_pengumuman_pengguna_v2',

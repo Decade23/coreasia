@@ -17,6 +17,15 @@
  *   daftar_lebih_dari_hari        1..365, umur akun paling sedikit N hari (20261119121000)
  *   pengguna                      uuid[] 1..1000, hanya orang ini (20261119121000)
  *   kelompok                      uuid[] 1..100, hanya anggota kelompok ini (20261119121000)
+ *   pro, jatah_habis, gerai       boolean, dibaca hidup oleh server (20261212090000):
+ *     pro          akun sedang berhak Pro (Play aktif, masa transisi pelopor,
+ *                  atau pemilik Gerai dengan Pro)
+ *     jatah_habis  batas catatan Pro menyala, akun tidak berhak Pro, dan
+ *                  catatan periode ini sudah mencapai batasnya
+ *     gerai        akun pemilik atau anggota ruang yang Gerai-nya berlaku
+ *     Nilai bukan boolean ditolak server (22023 saring). Console tidak pernah
+ *     mengirimnya: keSaring membuangnya ke `asing`, saringKeDto hanya menulis
+ *     boolean.
  *   pengguna dan kelompok dipakai console untuk "beberapa pengguna kecuali"
  *   dan "kelompok kecuali" (pengecualian di semua mode, K8), bukan di panel
  *   saringan.
@@ -60,8 +69,10 @@ export const VERSI_SASARAN = { kode: 26110702, versi: '1.3.8' } as const
 export const KUNCI_SARING = [
   'versi_min', 'versi_di_bawah', 'versi_tak_diketahui', 'daftar_sejak', 'daftar_sampai',
   'aktif_dalam_hari', 'ruang', 'domi_pakai', 'domi_beli', 'kredit_habis', 'nomor_wa',
-  'daftar_lebih_dari_hari', 'pengguna', 'kelompok',
+  'daftar_lebih_dari_hari', 'pengguna', 'kelompok', 'pro', 'jatah_habis', 'gerai',
 ] as const
+/** Kunci saring 20261212090000. Console boleh tayang sesudah migrasinya saja: server lama menolaknya. */
+export const KUNCI_SARING_JATAH = ['pro', 'jatah_habis', 'gerai'] as const
 export type KunciSaring = typeof KUNCI_SARING[number]
 export const KUNCI_ATURAN = ['v', 'segmen_id', 'saring', 'kecuali_internal', 'kecuali_pengguna', 'kecuali_kelompok'] as const
 export const RUANG_SARING = ['usaha', 'pribadi_saja'] as const
@@ -91,6 +102,9 @@ export interface SaringDTO {
   daftar_lebih_dari_hari?: number
   pengguna?: string[]
   kelompok?: string[]
+  pro?: boolean
+  jatah_habis?: boolean
+  gerai?: boolean
 }
 export interface AturanDTO {
   v: 1
@@ -130,11 +144,17 @@ export interface Saring {
   /** Hanya orang ini / anggota kelompok ini (dipakai mode beberapa pengguna dan kelompok). */
   pengguna: string[] | null
   kelompok: string[] | null
+  /** true hanya pelanggan Pro, false bukan pelanggan Pro, null semua (kunci pro). */
+  pro: boolean | null
+  /** true hanya akun yang jatah catatnya habis, false selain itu (kunci jatah_habis). */
+  jatahHabis: boolean | null
+  /** true hanya pemilik atau anggota Gerai yang berlaku, false selain itu (kunci gerai). */
+  gerai: boolean | null
 }
 export const SARING_KOSONG: Saring = Object.freeze({
   versiMin: null, versiDiBawah: null, versiTakDiketahui: 'ikut', daftarSejak: null, daftarSampai: null,
   aktifHari: null, ruang: null, domiPakai: null, domiBeli: null, kreditHabis: null, nomorWa: null,
-  umurMinHari: null, pengguna: null, kelompok: null,
+  umurMinHari: null, pengguna: null, kelompok: null, pro: null, jatahHabis: null, gerai: null,
 })
 export interface Aturan {
   segmenId: string | null
@@ -182,6 +202,8 @@ export function tanggalSah(x: unknown): x is string {
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
   return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3])
 }
+/** Nilai kunci saring boolean. Teks 'true', angka 1, atau null bukan boolean. */
+const booleanSah = (x: unknown): x is boolean => typeof x === 'boolean'
 const hariSah = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 1 && x <= AKTIF_HARI_MAKS
 const angka = (x: Angka): number | null => {
   if (x === null || x === undefined || x === '') return null
@@ -216,7 +238,6 @@ export function keSaring(raw: unknown): { saring: Saring; asing: string[] } {
     return null
   }
   const pilihan = <T extends string>(daftar: readonly T[]) => (x: unknown): x is T => typeof x === 'string' && (daftar as readonly string[]).includes(x)
-  const boolean = (x: unknown): x is boolean => typeof x === 'boolean'
   const larik = (maks: number) => (x: unknown): x is string[] =>
     Array.isArray(x) && x.length >= 1 && x.length <= maks && x.every(uuidSah)
   return {
@@ -228,13 +249,16 @@ export function keSaring(raw: unknown): { saring: Saring; asing: string[] } {
       daftarSampai: ambil('daftar_sampai', tanggalSah),
       aktifHari: ambil('aktif_dalam_hari', hariSah),
       ruang: ambil('ruang', pilihan(RUANG_SARING)),
-      domiPakai: ambil('domi_pakai', boolean),
-      domiBeli: ambil('domi_beli', boolean),
-      kreditHabis: ambil('kredit_habis', boolean),
+      domiPakai: ambil('domi_pakai', booleanSah),
+      domiBeli: ambil('domi_beli', booleanSah),
+      kreditHabis: ambil('kredit_habis', booleanSah),
       nomorWa: ambil('nomor_wa', pilihan(NOMOR_WA_SARING)),
       umurMinHari: ambil('daftar_lebih_dari_hari', hariSah),
       pengguna: ambil('pengguna', larik(PENGGUNA_SARING_MAKS)),
       kelompok: ambil('kelompok', larik(KELOMPOK_SARING_MAKS)),
+      pro: ambil('pro', booleanSah),
+      jatahHabis: ambil('jatah_habis', booleanSah),
+      gerai: ambil('gerai', booleanSah),
     },
     asing,
   }
@@ -260,6 +284,11 @@ export function saringKeDto(s: Saring): SaringDTO {
   if (s.umurMinHari !== null) d.daftar_lebih_dari_hari = s.umurMinHari
   if (s.pengguna?.length) d.pengguna = [...new Set(s.pengguna)]
   if (s.kelompok?.length) d.kelompok = [...new Set(s.kelompok)]
+  // 20261212090000: hanya boolean yang dikirim. Nilai lain (mis. dari objek yang
+  // tidak lewat keSaring) dibuang, karena server menolaknya dengan 22023.
+  if (booleanSah(s.pro)) d.pro = s.pro
+  if (booleanSah(s.jatahHabis)) d.jatah_habis = s.jatahHabis
+  if (booleanSah(s.gerai)) d.gerai = s.gerai
   return d
 }
 
@@ -281,13 +310,19 @@ export interface IsianSaring {
   nomorWa: '' | NomorWaSaring
   /** '' = tanpa batas umur akun. */
   umurMinHari: string
+  /** Kunci 20261212090000: '' semua, 'ya' hanya itu, 'tidak' jangan kirim ke mereka. */
+  pro: TigaPilihan
+  jatahHabis: TigaPilihan
+  gerai: TigaPilihan
 }
 export const ISIAN_SARING_KOSONG: IsianSaring = Object.freeze({
   versiMin: '', versiDiBawah: '', versiTakDiketahui: 'ikut', daftarSejak: '', daftarSampai: '', aktifHari: '',
   ruang: '', domiPakai: '', domiBeli: '', kreditHabis: '', nomorWa: '', umurMinHari: '',
+  pro: '', jatahHabis: '', gerai: '',
 })
 const keTiga = (b: boolean | null): TigaPilihan => (b === null ? '' : b ? 'ya' : 'tidak')
-const dariTiga = (t: TigaPilihan): boolean | null => (t === '' ? null : t === 'ya')
+/** Hanya 'ya' dan 'tidak' yang menjadi saringan. Kosong, hilang, atau nilai lain berarti tanpa saringan. */
+const dariTiga = (t: TigaPilihan | undefined): boolean | null => (t === 'ya' ? true : t === 'tidak' ? false : null)
 
 export function isianDariSaring(s: Saring): IsianSaring {
   return {
@@ -303,6 +338,9 @@ export function isianDariSaring(s: Saring): IsianSaring {
     kreditHabis: keTiga(s.kreditHabis),
     nomorWa: s.nomorWa ?? '',
     umurMinHari: s.umurMinHari === null ? '' : String(s.umurMinHari),
+    pro: keTiga(s.pro),
+    jatahHabis: keTiga(s.jatahHabis),
+    gerai: keTiga(s.gerai),
   }
 }
 
@@ -352,6 +390,7 @@ export function periksaIsianSaring(i: IsianSaring): { saring: Saring | null; gal
       nomorWa: i.nomorWa || null,
       // Panel saringan tidak mengisi daftar orang atau kelompok (lihat kepala berkas).
       umurMinHari, pengguna: null, kelompok: null,
+      pro: dariTiga(i.pro), jatahHabis: dariTiga(i.jatahHabis), gerai: dariTiga(i.gerai),
     },
     galat,
   }
@@ -492,6 +531,9 @@ export interface KamusRingkas {
   domiPakai: Readonly<Record<'ya' | 'tidak', string>>
   domiBeli: Readonly<Record<'ya' | 'tidak', string>>
   kreditHabis: Readonly<Record<'ya' | 'tidak', string>>
+  pro: Readonly<Record<'ya' | 'tidak', string>>
+  jatahHabis: Readonly<Record<'ya' | 'tidak', string>>
+  gerai: Readonly<Record<'ya' | 'tidak', string>>
   nomorWa: Readonly<Record<NomorWaSaring, string>>
   umur: (n: number) => string
   hanyaPengguna: (n: number) => string
@@ -532,6 +574,9 @@ export function bagianSaring(s: Saring, k: KamusRingkas, bahasa: BahasaWaktu): s
   if (s.domiBeli !== null) b.push(k.domiBeli[ya(s.domiBeli)])
   if (s.kreditHabis !== null) b.push(k.kreditHabis[ya(s.kreditHabis)])
   if (s.nomorWa) b.push(k.nomorWa[s.nomorWa])
+  if (s.pro !== null) b.push(k.pro[ya(s.pro)])
+  if (s.jatahHabis !== null) b.push(k.jatahHabis[ya(s.jatahHabis)])
+  if (s.gerai !== null) b.push(k.gerai[ya(s.gerai)])
   return b
 }
 

@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   AKTIF_HARI_MAKS, BATAS_KECUALI_KELOMPOK, BATAS_KECUALI_PENGGUNA, CATATAN_INTERNAL_MAKS, ISIAN_SARING_KOSONG, JENIS_AKUN_INTERNAL,
-  KODE_GALAT_SARING, KUNCI_SARING, NAMA_SEGMEN_MAKS, NOMOR_WA_SARING, PILIHAN_VERSI, RUANG_SARING, SARING_KOSONG, VERSI_SASARAN,
+  KODE_GALAT_SARING, KUNCI_SARING, KUNCI_SARING_JATAH, NAMA_SEGMEN_MAKS, NOMOR_WA_SARING, PILIHAN_VERSI, RUANG_SARING, SARING_KOSONG, VERSI_SASARAN,
   VERSI_TAK_DIKETAHUI,
   aturanKeDto, catatanInternalSah, gabungDaftar, isianDariSaring, kalimatAturan, kalimatSaring, keAturan, keDaftarAkunInternal,
   keDaftarSegmen, kePratinjauPenerima, keSaring, labelVersi, periksaAturan, periksaIsianSaring, periksaNamaSegmen, saringKeDto,
@@ -31,7 +31,7 @@ import { PILIHAN_PENERIMA, penerimaSah } from '../../adapters/cashflowPengumuman
 import { RILIS_PLAY, RILIS_PLAY_TERAKHIR } from '../../adapters/cashflowVersi'
 import { KAMUS_CASHFLOW } from '../../composables/cashflow/useCashflowI18n'
 import { HINT_22023, petakanGalat } from '../../composables/cashflow/useCashflowAdmin'
-import { adaMigrasi, adaMigrasiNomor, fungsiTerakhir, kolomTabel, parameterFungsi } from './migrasi'
+import { adaMigrasi, adaMigrasiBernama, adaMigrasiNomor, fungsiTerakhir, kolomTabel, parameterFungsi } from './migrasi'
 
 const AKAR = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..')
 const baca = (rel: string) => readFileSync(join(AKAR, rel), 'utf8')
@@ -61,7 +61,7 @@ describe('adapter saring', () => {
     expect(saring).toEqual({
       versiMin: 26110702, versiDiBawah: 26111301, versiTakDiketahui: 'tidak', daftarSejak: '2026-11-01', daftarSampai: '2026-11-13',
       aktifHari: 30, ruang: 'usaha', domiPakai: true, domiBeli: false, kreditHabis: true, nomorWa: 'belum',
-      umurMinHari: null, pengguna: null, kelompok: null,
+      umurMinHari: null, pengguna: null, kelompok: null, pro: null, jatahHabis: null, gerai: null,
     })
     expect(saringKeDto(saring)).toEqual(SARING_LENGKAP)
   })
@@ -405,7 +405,9 @@ describe('kontrak RPC sasaran pengumuman ↔ migrasi bagian S', () => {
     const { badan } = fungsiTerakhir('pengumuman_saring_sah_inti')
     // Kunci 20261119121000 (umur akun, pengguna, kelompok): console boleh tayang lebih dulu dari migrasinya.
     const baru = ['daftar_lebih_dari_hari', 'pengguna', 'kelompok']
-    for (const k of KUNCI_SARING.filter(x => adaMigrasiNomor('20261119121000') || !baru.includes(x))) expect(badan, k).toContain(`'${k}'`)
+    // Kunci 20261212090000 (Pro, jatah, Gerai) diperiksa begitu migrasinya ada di folder.
+    const jatah: readonly string[] = adaMigrasiBernama('pengumuman_saring_jatah') ? [] : KUNCI_SARING_JATAH
+    for (const k of KUNCI_SARING.filter(x => (adaMigrasiNomor('20261119121000') || !baru.includes(x)) && !jatah.includes(x))) expect(badan, k).toContain(`'${k}'`)
     for (const v of [...RUANG_SARING, ...NOMOR_WA_SARING, ...VERSI_TAK_DIKETAHUI]) expect(badan, v).toContain(`'${v}'`)
     expect(badan).toMatch(new RegExp(`\\b${AKTIF_HARI_MAKS}\\b`))
   })

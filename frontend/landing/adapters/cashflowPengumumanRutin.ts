@@ -21,15 +21,23 @@
  *
  * Saat terbit, server menambah: umur akun paling sedikit 3 hari, versi
  * aplikasi paling rendah versi_min (build 1.4.4 yang menampilkan kartu),
- * versi yang tidak diketahui tidak ikut, akun internal tidak ikut. Console
- * hanya menampilkannya, tidak mengirimnya.
+ * versi yang tidak diketahui tidak ikut, akun internal tidak ikut. Sejak
+ * 20261212090000 juga bawaan saring per topik (SARING_BAWAAN_RUTIN): kunci
+ * yang ditulis templat menang. Console hanya menampilkannya, tidak
+ * mengirimnya.
+ *
+ * MENYUNTING TIDAK MEMBUANG KUNCI. Templat dibaca lewat keAturan. Kunci yang
+ * punya isian di panel saringan kembali lewat isiannya. Kunci yang dikenal
+ * tetapi tidak punya isian di form ini (daftar pengguna dan kelompok) dibawa
+ * apa adanya di `saringTetap`. Kunci yang tidak dikenal console dicatat di
+ * `asing`, dan form menulis peringatan bahwa kunci itu terbuang bila disimpan.
  *
  * Fungsi MURNI semua.
  */
 import {
   ISIAN_SARING_KOSONG, SARING_KOSONG, aturanKeDto, isianDariSaring, keAturan, periksaIsianSaring, uuidSah,
-  BATAS_KECUALI_PENGGUNA, BATAS_KECUALI_KELOMPOK,
-  type Aturan, type AturanDTO, type IsianSaring, type KodeGalatSaring,
+  BATAS_KECUALI_PENGGUNA, BATAS_KECUALI_KELOMPOK, KUNCI_SARING_JATAH,
+  type Aturan, type AturanDTO, type IsianSaring, type KodeGalatSaring, type Saring,
 } from './cashflowPengumumanAturan'
 import { ALASAN_MIN, ISI_MAKS, JUDUL_MAKS, TOMBOL_MAKS, panjangHuruf } from './cashflowPengumumanForm'
 import { urlTombolPengumuman } from './cashflowPengumumanTautan'
@@ -64,6 +72,38 @@ export function nilaiSakelarRutin(nyala: boolean, versiMinKini: number): { nyala
 }
 export const CATATAN_SAKELAR_RUTIN = 'Pengumuman rutin harian. nyala true = jadwal boleh menerbitkan. versi_min = versionCode paling rendah yang menerima.'
 export const SEBAB_RENCANA = ['tanpa_templat', 'jeda', 'lewat_jam', 'ada_aktif'] as const
+
+/** Kunci saring Pro, jatah, dan Gerai (20261212090000). */
+export type KunciJatah = typeof KUNCI_SARING_JATAH[number]
+/** Isian panel saringan untuk tiap kunci jatah. */
+const ISIAN_JATAH: Readonly<Record<KunciJatah, 'pro' | 'jatahHabis' | 'gerai'>> = { pro: 'pro', jatah_habis: 'jatahHabis', gerai: 'gerai' }
+/**
+ * Bawaan saring yang server pasang saat kartu rutin terbit, per topik
+ * (pengumuman_rutin_saring_bawaan_inti, 20261212090000). Semuanya false:
+ * kartu tidak sampai ke orang itu. Kunci yang ditulis templat menang.
+ * Dijaga sama dengan migrasinya oleh tests/cashflow/pengumuman-saring-jatah.test.ts.
+ */
+export const SARING_BAWAAN_RUTIN: Readonly<Record<TopikRutin, Readonly<Partial<Record<KunciJatah, false>>>>> = Object.freeze({
+  dukung: Object.freeze({ pro: false, jatah_habis: false, gerai: false }),
+  domi: Object.freeze({ jatah_habis: false }),
+  lain: Object.freeze({ jatah_habis: false }),
+})
+/** Kunci bawaan topik ini yang masih berlaku, yaitu yang tidak diisi templat di panel saringan. */
+export function bawaanRutinBerlaku(t: TopikRutin, s: IsianSaring): KunciJatah[] {
+  return KUNCI_SARING_JATAH.filter(k => k in SARING_BAWAAN_RUTIN[t] && !s[ISIAN_JATAH[k]])
+}
+/** Topik dengan bawaan yang sama digabung, urut seperti TOPIK_RUTIN (untuk satu kalimat per kelompok). */
+export function kelompokBawaanRutin(): Array<{ topik: TopikRutin[]; kunci: KunciJatah[] }> {
+  const hasil: Array<{ topik: TopikRutin[]; kunci: KunciJatah[] }> = []
+  for (const t of TOPIK_RUTIN) {
+    const kunci = KUNCI_SARING_JATAH.filter(k => k in SARING_BAWAAN_RUTIN[t])
+    if (!kunci.length) continue
+    const sama = hasil.find(h => h.kunci.join() === kunci.join())
+    if (sama) sama.topik.push(t)
+    else hasil.push({ topik: [t], kunci })
+  }
+  return hasil
+}
 export type SebabRencana = typeof SEBAB_RENCANA[number]
 
 // ── DTO ──────────────────────────────────────────────────────────────────
@@ -166,6 +206,10 @@ export const KODE_GALAT_RUTIN = [
 export type KodeGalatRutin = typeof KODE_GALAT_RUTIN[number]
 export type GalatRutin = Partial<Record<KolomRutin, KodeGalatRutin>>
 
+/** Kunci saring yang dikenal console tetapi tidak punya isian di form rutin. */
+export type SaringTetap = Pick<Saring, 'pengguna' | 'kelompok'>
+export const SARING_TETAP_KOSONG: Readonly<SaringTetap> = Object.freeze({ pengguna: null, kelompok: null })
+
 export interface IsianRutin {
   topik: TopikRutin
   judul: string
@@ -173,6 +217,10 @@ export interface IsianRutin {
   tombol: string
   url: string
   saring: IsianSaring
+  /** Dibawa apa adanya dari templat supaya menyimpan ulang tidak membuangnya. */
+  saringTetap: SaringTetap
+  /** Kunci aturan templat yang tidak dikenal console (terbuang bila disimpan dari sini). */
+  asing: string[]
   kecualiPengguna: string[]
   kecualiKelompok: string[]
   jedaHari: string
@@ -185,7 +233,8 @@ export interface IsianRutin {
 
 export function isianRutinBaru(t: TopikRutin = 'dukung'): IsianRutin {
   return {
-    topik: t, judul: '', isi: '', tombol: '', url: '', saring: { ...ISIAN_SARING_KOSONG }, kecualiPengguna: [], kecualiKelompok: [],
+    topik: t, judul: '', isi: '', tombol: '', url: '', saring: { ...ISIAN_SARING_KOSONG }, saringTetap: { ...SARING_TETAP_KOSONG }, asing: [],
+    kecualiPengguna: [], kecualiKelompok: [],
     jedaHari: String(JEDA_BAWAAN), jamMulai: String(JAM_MULAI_BAWAAN), jamAkhir: String(JAM_AKHIR_BAWAAN), bobot: '1',
     aktif: false, alasan: '',
   }
@@ -195,6 +244,11 @@ export function isianDariTemplat(t: TemplatRutin): IsianRutin {
   return {
     topik: t.topik ?? 'lain', judul: t.judul, isi: t.isi, tombol: t.tombol ?? '', url: t.url ?? '',
     saring: t.aturan?.saring ? isianDariSaring(t.aturan.saring) : { ...ISIAN_SARING_KOSONG },
+    saringTetap: {
+      pengguna: t.aturan?.saring?.pengguna?.length ? [...t.aturan.saring.pengguna] : null,
+      kelompok: t.aturan?.saring?.kelompok?.length ? [...t.aturan.saring.kelompok] : null,
+    },
+    asing: [...(t.aturan?.asing ?? [])],
     kecualiPengguna: [...(t.aturan?.kecualiPengguna ?? [])], kecualiKelompok: [...(t.aturan?.kecualiKelompok ?? [])],
     jedaHari: String(t.jedaHari), jamMulai: String(t.jamMulai), jamAkhir: String(t.jamAkhir), bobot: String(t.bobot),
     aktif: t.aktif, alasan: '',
@@ -217,6 +271,11 @@ export interface MuatanRutin {
 }
 
 const bulat = (t: string): number | null => (/^\d{1,3}$/.test(t.trim()) ? Number(t.trim()) : null)
+/** Hanya larik uuid yang dibawa. Isian lama tanpa saringTetap tetap boleh. */
+const saringTetap = (x: SaringTetap | undefined): SaringTetap => ({
+  pengguna: x?.pengguna?.length && x.pengguna.every(uuidSah) ? [...x.pengguna] : null,
+  kelompok: x?.kelompok?.length && x.kelompok.every(uuidSah) ? [...x.kelompok] : null,
+})
 
 /** Isian → muatan; muatan null bila ada galat. Galat saringan ikut dikembalikan untuk panel saringan. */
 export function periksaIsianRutin(i: IsianRutin): { galat: GalatRutin; galatSaring: KodeGalatSaring[]; muatan: MuatanRutin | null } {
@@ -257,7 +316,7 @@ export function periksaIsianRutin(i: IsianRutin): { galat: GalatRutin; galatSari
     muatan: {
       topik: i.topik, judul, isi, tombol: tombol || null, url: tombol ? urlTombolPengumuman(url) : null,
       // Akun internal selalu dikecualikan (server juga memaksanya).
-      aturan: aturanKeDto({ segmenId: null, saring: { ...SARING_KOSONG, ...s.saring }, kecualiInternal: true,
+      aturan: aturanKeDto({ segmenId: null, saring: { ...SARING_KOSONG, ...s.saring, ...saringTetap(i.saringTetap) }, kecualiInternal: true,
         kecualiPengguna: i.kecualiPengguna, kecualiKelompok: i.kecualiKelompok }),
       jedaHari: jeda, jamMulai, jamAkhir, bobot, aktif: i.aktif, alasan: i.alasan.trim(),
     },

@@ -90,11 +90,14 @@ export function penerimaKirim(p: PenerimaIsian): PenerimaKirim | null {
   }
 }
 
-/** Saring tanpa apa pun selain daftar pengguna atau kelompok. */
+/** Saring tanpa apa pun selain daftar pengguna atau kelompok. Kunci Pro, jatah,
+ *  dan Gerai (20261212090000) ikut dihitung: aturan yang memuatnya tetap mode
+ *  aturan, supaya menyunting tidak membuangnya. */
 function hanyaDaftar(s: Saring): boolean {
   return s.versiMin === null && s.versiDiBawah === null && s.versiTakDiketahui === 'ikut' && s.daftarSejak === null
     && s.daftarSampai === null && s.aktifHari === null && s.ruang === null && s.domiPakai === null && s.domiBeli === null
-    && s.kreditHabis === null && s.nomorWa === null && s.umurMinHari === null && !(s.pengguna?.length && s.kelompok?.length)
+    && s.kreditHabis === null && s.nomorWa === null && s.umurMinHari === null
+    && s.pro === null && s.jatahHabis === null && s.gerai === null && !(s.pengguna?.length && s.kelompok?.length)
 }
 
 /**
