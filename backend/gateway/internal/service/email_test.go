@@ -84,3 +84,52 @@ func TestLicenseKeyTemplatesContainKeyAndLink(t *testing.T) {
 		}
 	}
 }
+
+func TestLicenseDeliveryDualPlatformVsMacOnlyAndEscaping(t *testing.T) {
+	cadDelivery := LicenseDelivery{
+		ProductName:    "CoreAsia Download Manager",
+		LicenseKey:     `CAD-KEY-<script>alert(1)</script>`,
+		MacDownloadURL: "https://assets.coreasia.id/CoreAsia-Download-Manager.dmg",
+		WinDownloadURL: "https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe",
+		SupportEmail:   "hello@coreasia.id",
+		RecoverURL:     "https://coreasia.id/downloader/recover",
+		FAQURL:         "https://coreasia.id/downloader/faq",
+	}
+	cadHTML := licenseDeliveryHTML(cadDelivery)
+	if strings.Contains(cadHTML, "<script>") {
+		t.Fatal("license delivery HTML must escape license key")
+	}
+	for _, want := range []string{
+		html.EscapeString(cadDelivery.LicenseKey),
+		cadDelivery.MacDownloadURL,
+		cadDelivery.WinDownloadURL,
+		"1 Mac + 1 Windows",
+		cadDelivery.RecoverURL,
+		cadDelivery.FAQURL,
+		"hello@coreasia.id",
+	} {
+		if !strings.Contains(cadHTML, want) {
+			t.Fatalf("CAD HTML email missing %q", want)
+		}
+	}
+	cadText := licenseDeliveryText(cadDelivery)
+	for _, want := range []string{cadDelivery.MacDownloadURL, cadDelivery.WinDownloadURL, "1 Mac + 1 Windows", "hello@coreasia.id"} {
+		if !strings.Contains(cadText, want) {
+			t.Fatalf("CAD text email missing %q", want)
+		}
+	}
+
+	mounterDelivery := LicenseDelivery{
+		ProductName:    "CoreAsia Mounter",
+		LicenseKey:     "MNTR-KEY-123",
+		MacDownloadURL: "https://assets.coreasia.id/CoreAsia-Mounter.dmg",
+		WinDownloadURL: "",
+	}
+	mounterHTML := licenseDeliveryHTML(mounterDelivery)
+	if strings.Contains(mounterHTML, "Windows (.exe)") || strings.Contains(mounterHTML, "1 Mac + 1 Windows") {
+		t.Fatal("Mounter email must NOT contain Windows installer or dual-platform text")
+	}
+	if !strings.Contains(mounterHTML, mounterDelivery.MacDownloadURL) {
+		t.Fatal("Mounter HTML email missing macOS DMG link")
+	}
+}

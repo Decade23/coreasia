@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha512"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -34,6 +35,16 @@ type CreatePaymentInput struct {
 	Amount         float64
 }
 
+type CreateCADPaymentInput struct {
+	OrderID       string
+	CustomerName  string
+	CustomerEmail string
+	Amount        int64
+	Ref           string
+	FinishURL     string
+	Notification  string
+}
+
 type CreatePaymentResult struct {
 	Reference   string
 	Token       string
@@ -51,6 +62,9 @@ type MidtransNotification struct {
 	TransactionID     string `json:"transaction_id"`
 	StatusMessage     string `json:"status_message"`
 	TransactionTime   string `json:"transaction_time"`
+	CustomField1      string `json:"custom_field1"`
+	CustomField2      string `json:"custom_field2"`
+	CustomField3      string `json:"custom_field3"`
 }
 
 type MidtransTransactionStatus struct {
@@ -76,7 +90,9 @@ type midtransSnapTransactionRequest struct {
 	ItemDetails        []midtransItemDetail       `json:"item_details,omitempty"`
 	CustomerDetails    midtransCustomerDetails    `json:"customer_details"`
 	Callbacks          *midtransCallbacks         `json:"callbacks,omitempty"`
-	CustomField1       string                     `json:"custom_field_1,omitempty"`
+	CustomField1       string                     `json:"custom_field1,omitempty"`
+	CustomField2       string                     `json:"custom_field2,omitempty"`
+	CustomField3       string                     `json:"custom_field3,omitempty"`
 }
 
 type midtransTransactionDetails struct {
@@ -194,6 +210,81 @@ func (s *MidtransService) CreateSnapTransaction(ctx context.Context, input Creat
 	}, nil
 }
 
+// CreateCADSnapTransaction creates a Midtrans Snap checkout session for CoreAsia
+// Download Manager (dormant global/IDR fallback when Gumroad is unavailable).
+// CustomField1 stores buyer email, CustomField2 stores optional holder name, and
+// CustomField3 stores sanitized attribution ref so the Midtrans notification webhook
+// can fulfill deterministically without extra pending-order state.
+func (s *MidtransService) CreateCADSnapTransaction(ctx context.Context, input CreateCADPaymentInput) (*CreatePaymentResult, error) {
+	if !s.IsConfigured() {
+		return nil, fmt.Errorf("midtrans server key belum dikonfigurasi")
+	}
+	if input.Amount <= 0 {
+		return nil, fmt.Errorf("gross amount tidak valid: %d", input.Amount)
+	}
+	orderID := strings.TrimSpace(input.OrderID)
+	if orderID == "" {
+		orderID = "cad-" + uuid.NewString()
+	}
+	firstName := strings.TrimSpace(input.CustomerName)
+	if firstName == "" {
+		firstName = "CoreAsia Customer"
+	}
+	reqBody := midtransSnapTransactionRequest{
+		TransactionDetails: midtransTransactionDetails{
+			OrderID:     orderID,
+			GrossAmount: input.Amount,
+		},
+		ItemDetails: []midtransItemDetail{
+			{
+				ID:       "cad-lifetime",
+				Name:     "CoreAsia Download Manager — Lifetime (1 Mac + 1 Windows)",
+				Price:    input.Amount,
+				Quantity: 1,
+			},
+		},
+		CustomerDetails: midtransCustomerDetails{
+			FirstName: firstName,
+			Email:     strings.TrimSpace(input.CustomerEmail),
+		},
+		CustomField1: strings.TrimSpace(input.CustomerEmail),
+		CustomField2: strings.TrimSpace(input.CustomerName),
+		CustomField3: strings.TrimSpace(input.Ref),
+	}
+	if finish := strings.TrimSpace(input.FinishURL); finish != "" {
+		reqBody.Callbacks = &midtransCallbacks{
+			Finish:   finish,
+			Unfinish: finish,
+			Error:    finish,
+		}
+	}
+
+	payload, err := json.Marshal(reqBody)
+	if err != nil {
+		return nil, fmt.Errorf("marshal midtrans cad request: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.SnapBaseURL()+"/transactions", bytes.NewReader(payload))
+	if err != nil {
+		return nil, fmt.Errorf("create midtrans cad request: %w", err)
+	}
+	s.applyAuth(req)
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+	if notif := strings.TrimSpace(input.Notification); notif != "" {
+		req.Header.Set("X-Override-Notification", notif)
+	}
+
+	var result midtransSnapTransactionResponse
+	if err := s.doJSON(req, &result); err != nil {
+		return nil, err
+	}
+	return &CreatePaymentResult{
+		Reference:   orderID,
+		Token:       result.Token,
+		CheckoutURL: result.RedirectURL,
+	}, nil
+}
+
 func (s *MidtransService) GetTransactionStatus(ctx context.Context, reference string) (*MidtransTransactionStatus, error) {
 	if !s.IsConfigured() {
 		return nil, fmt.Errorf("midtrans server key belum dikonfigurasi")
@@ -221,8 +312,9 @@ func (s *MidtransService) VerifySignature(payload MidtransNotification) bool {
 		return false
 	}
 
-	expected := s.signatureFor(payload.OrderID, payload.StatusCode, payload.GrossAmount)
-	return strings.EqualFold(expected, payload.SignatureKey)
+	expected := strings.ToLower(s.signatureFor(payload.OrderID, payload.StatusCode, payload.GrossAmount))
+	got := strings.ToLower(strings.TrimSpace(payload.SignatureKey))
+	return len(expected) == len(got) && subtle.ConstantTimeCompare([]byte(expected), []byte(got)) == 1
 }
 
 func (s *MidtransService) MapPaymentStatus(status *MidtransTransactionStatus) (paymentStatus string, shouldProvision bool) {

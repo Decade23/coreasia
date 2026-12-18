@@ -27,9 +27,10 @@ import (
 // MAYAR_API_KEY). We therefore page through the paid list and match by id.
 // Docs: https://docs.mayar.id/api-reference/transaction/paidtransaction
 type MayarClient struct {
-	apiKey  string
-	apiBase string
-	client  *http.Client
+	apiKey     string
+	apiBase    string
+	client     *http.Client
+	retryDelay time.Duration
 }
 
 func NewMayarClient(cfg config.PaymentsConfig) *MayarClient {
@@ -43,6 +44,7 @@ func NewMayarClient(cfg config.PaymentsConfig) *MayarClient {
 		client: &http.Client{
 			Timeout: 10 * time.Second,
 		},
+		retryDelay: 2 * time.Second,
 	}
 }
 
@@ -106,31 +108,54 @@ func (m *MayarClient) VerifyTransactionPaid(ctx context.Context, transactionID s
 		return false, fmt.Errorf("MAYAR_API_KEY belum dikonfigurasi")
 	}
 
+	paid, found, err := m.scanPaidPages(ctx, transactionID)
+	if err != nil || paid || found {
+		return paid, err
+	}
+
+	// One short retry to absorb Mayar read-replica indexing lag right after settlement.
+	if m.retryDelay > 0 {
+		timer := time.NewTimer(m.retryDelay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return false, ctx.Err()
+		case <-timer.C:
+		}
+	}
+	paid, found, err = m.scanPaidPages(ctx, transactionID)
+	if err != nil || paid || found {
+		return paid, err
+	}
+
+	// Not found among paid transactions → treat as not paid (do NOT error).
+	slog.Warn("verifikasi Mayar: transaksi tidak ditemukan di daftar paid", "transaction_id", transactionID)
+	return false, nil
+}
+
+func (m *MayarClient) scanPaidPages(ctx context.Context, transactionID string) (paid bool, found bool, err error) {
 	for page := 1; page <= maxVerifyPages; page++ {
 		resp, err := m.fetchPaidPage(ctx, page)
 		if err != nil {
-			return false, err
+			return false, false, err
 		}
 		for i := range resp.Data {
 			t := &resp.Data[i]
 			if t.ID == transactionID || (t.PaymentLinkTransactionID != "" && t.PaymentLinkTransactionID == transactionID) {
 				if mayarStatusIsPaid(t.Status) {
-					return true, nil
+					return true, true, nil
 				}
 				// Found the transaction but it is not in a paid state.
 				slog.Warn("verifikasi Mayar: transaksi ditemukan tapi belum lunas",
 					"transaction_id", transactionID, "status", strings.Trim(string(t.Status), `"`))
-				return false, nil
+				return false, true, nil
 			}
 		}
 		if !resp.HasMore || len(resp.Data) == 0 {
 			break
 		}
 	}
-
-	// Not found among paid transactions → treat as not paid (do NOT error).
-	slog.Warn("verifikasi Mayar: transaksi tidak ditemukan di daftar paid", "transaction_id", transactionID)
-	return false, nil
+	return false, false, nil
 }
 
 // fetchPaidPage GETs one page of the paid-transactions list.

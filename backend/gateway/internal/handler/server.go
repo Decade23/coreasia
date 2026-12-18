@@ -183,6 +183,7 @@ func (s *Server) setupRoutes() {
 		mounterSigner = nil
 	}
 	cadHandler := NewCADHandler(cadRepo, auditLogRepo, emailService, cadSigner, mounterSigner, s.cfg.Payments, mayarClient)
+	cadHandler.SetMidtrans(midtransService, s.cfg.Midtrans.NotificationURL)
 
 	// Auth middleware
 	authMiddleware := mw.AuthMiddleware(jwtProvider, deviceRepo)
@@ -308,9 +309,13 @@ func (s *Server) setupRoutes() {
 	api.Post("/cad/deactivate", cadHandler.Deactivate)
 	api.Post("/cad/telemetry", cadHandler.Telemetry)
 
-	// CAD purchase webhooks — public, secured by shared-secret token
+	// CAD purchase webhooks — public, secured by shared-secret token / signature
 	api.Post("/cad/purchase/mayar", cadHandler.PurchaseWebhookMayar)
 	api.Post("/cad/purchase/gumroad", cadHandler.PurchaseWebhookGumroad)
+	// Dormant Midtrans fallback checkout & webhook (returns 503 unless MIDTRANS_SERVER_KEY is set)
+	cadCheckoutLimit := mw.NewIPRateLimiter(20, 15*time.Minute, s.cfg.App.Env == "development")
+	api.Post("/cad/checkout/midtrans", cadCheckoutLimit.MiddlewareBy(mw.ClientIPKey), cadHandler.CreateMidtransCheckout)
+	api.Post("/cad/purchase/midtrans", cadHandler.PurchaseWebhookMidtrans)
 }
 
 // adminRoutes adalah dependensi rute auth admin. Dirakit server.go dan uji

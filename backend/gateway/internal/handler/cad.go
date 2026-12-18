@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,11 +22,22 @@ import (
 	"github.com/google/uuid"
 )
 
-// cadDownloadURL is the public DMG link emailed to buyers on purchase.
-const cadDownloadURL = "https://assets.coreasia.id/CoreAsia-Download-Manager.dmg"
+// cadDownloadURL & cadWinDownloadURL are the public R2 installer links emailed to
+// buyers on purchase (1 CAD license = 1 Mac + 1 Windows).
+const (
+	cadDownloadURL    = "https://assets.coreasia.id/CoreAsia-Download-Manager.dmg"
+	cadWinDownloadURL = "https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe"
+	cadRecoverURL     = "https://coreasia.id/downloader/recover"
+	cadFAQURL         = "https://coreasia.id/downloader/faq"
+	cadSupportEmail   = "hello@coreasia.id"
+
+	// Dormant Midtrans fallback checkout price (IDR normal price; 0 or unconfigured Midtrans = disabled).
+	cadMidtransFallbackPriceIDR int64 = 299000
+	cadMidtransFinishURL              = "https://coreasia.id/downloader/checkout?status=finish"
+)
 
 // mounterDownloadURL — link unduhan yang diemail ke pembeli CoreAsia Mounter.
-// DMG di R2 (assets.coreasia.id), sejajar dengan CAD.
+// DMG di R2 (assets.coreasia.id), sejajar dengan CAD (macOS-only).
 const mounterDownloadURL = "https://assets.coreasia.id/CoreAsia-Mounter.dmg"
 
 // Kode produk (kolom cad_licenses.product) + nama tampilan untuk email.
@@ -35,15 +48,52 @@ const (
 	mounterProductName = "CoreAsia Mounter"
 )
 
+type cadProductProfile struct {
+	name            string
+	macURL          string
+	winURL          string
+	defaultPlatform string
+	defaultLimit    int
+	recoverURL      string
+	faqURL          string
+	signer          *service.CADKeySigner
+}
+
+func (p cadProductProfile) delivery(key, idempotencyKey string) service.LicenseDelivery {
+	return service.LicenseDelivery{
+		ProductName:    p.name,
+		LicenseKey:     key,
+		MacDownloadURL: p.macURL,
+		WinDownloadURL: p.winURL,
+		SupportEmail:   cadSupportEmail,
+		RecoverURL:     p.recoverURL,
+		FAQURL:         p.faqURL,
+		IdempotencyKey: idempotencyKey,
+	}
+}
+
 // mayarVerifier independently confirms a Mayar transaction is genuinely PAID.
-// Implemented by *service.MayarClient; an interface so the gating logic in
-// PurchaseWebhookMayar can be unit-tested with a stub.
 type mayarVerifier interface {
 	VerifyTransactionPaid(ctx context.Context, transactionID string) (bool, error)
 }
 
+// licenseEmailer is the narrow email dependency for CADHandler so webhook and
+// fulfillment flows can be unit-tested without hitting Resend.
+type licenseEmailer interface {
+	SendLicenseDelivery(ctx context.Context, toEmail string, d service.LicenseDelivery) error
+}
+
+// cadMidtransClient is the narrow subset of *service.MidtransService used by the
+// dormant CAD Midtrans fallback checkout & webhook.
+type cadMidtransClient interface {
+	IsConfigured() bool
+	CreateCADSnapTransaction(ctx context.Context, input service.CreateCADPaymentInput) (*service.CreatePaymentResult, error)
+	VerifySignature(payload service.MidtransNotification) bool
+	MapPaymentStatus(status *service.MidtransTransactionStatus) (paymentStatus string, shouldProvision bool)
+}
+
 // cadStore is the subset of *repository.CADRepo the handler depends on. Declared
-// as an interface so handler logic (activate/deactivate/admin override) can be
+// as an interface so handler logic (activate/deactivate/webhooks/admin) can be
 // unit-tested with an in-memory stub, no live DB required.
 type cadStore interface {
 	FindAll(ctx context.Context) ([]model.CADLicense, error)
@@ -51,12 +101,17 @@ type cadStore interface {
 	FindByKey(ctx context.Context, key string) (*model.CADLicense, error)
 	FindByOrderRef(ctx context.Context, orderRef string) (*model.CADLicense, error)
 	Create(ctx context.Context, l *model.CADLicense) error
+	CreateIfOrderRefAbsent(ctx context.Context, l *model.CADLicense) (*model.CADLicense, bool, error)
 	Update(ctx context.Context, l *model.CADLicense) error
+	UpdateAndRevokeIfNeeded(ctx context.Context, l *model.CADLicense) (int, error)
+	RevokeLicenseAndInstallations(ctx context.Context, licenseID uuid.UUID, noteAppend string) (alreadyRevoked bool, devicesRevoked int, err error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	ImportBatch(ctx context.Context, keys []string, tier string, createdBy *uuid.UUID) (int, error)
-	AssignNextUnsoldLicense(ctx context.Context, email, orderRef string) (*model.CADLicense, bool, error)
+	AssignNextUnsoldLicense(ctx context.Context, email, orderRef, legacyOrderRef, holderName string) (*model.CADLicense, bool, error)
 	FindInstallation(ctx context.Context, licenseID uuid.UUID, deviceHash string) (*model.CADInstallation, error)
+	FindInstallationByID(ctx context.Context, licenseID, installID uuid.UUID) (*model.CADInstallation, error)
 	FindActiveInstallationOther(ctx context.Context, licenseID uuid.UUID, deviceHash, platform string) (*model.CADInstallation, error)
+	MigrateWindowsInstallation(ctx context.Context, licenseID, oldInstallID uuid.UUID, newDeviceHash string, appVersion, osVersion *string) (*model.CADInstallation, error)
 	SetHolderName(ctx context.Context, licenseID uuid.UUID, name string) error
 	RevokeInstallation(ctx context.Context, licenseID uuid.UUID, deviceHash string) (int, error)
 	RevokeInstallationByID(ctx context.Context, id uuid.UUID) (int, error)
@@ -76,21 +131,31 @@ type auditLogger interface {
 type CADHandler struct {
 	repo          cadStore
 	auditLog      auditLogger
-	email         *service.EmailService
+	email         licenseEmailer
 	signer        *service.CADKeySigner // CAD server-side key generation; nil = disabled
 	mounterSigner *service.CADKeySigner // CoreAsia Mounter signer (keypair TERPISAH); nil = disabled
 	mayarSecret   string
 	mayar         mayarVerifier // outbound callback-verifier (may be nil)
 	mayarVerify   bool          // when true, REQUIRE callback verification before minting a key
-	gumroadToken  string        // shared secret in Gumroad Ping URL (?token=)
+	gumroadToken  string        // shared secret in Gumroad Ping / Resource Subscription URL (?token=)
 	gumroadSeller string        // optional: expected seller_id
+	midtrans      cadMidtransClient
+	midtransNotif string
 }
 
 func NewCADHandler(repo *repository.CADRepo, auditLog *repository.AuditLogRepo, email *service.EmailService, signer *service.CADKeySigner, mounterSigner *service.CADKeySigner, payments config.PaymentsConfig, mayar mayarVerifier) *CADHandler {
+	var mailer licenseEmailer
+	if email != nil {
+		mailer = email
+	}
+	var audit auditLogger
+	if auditLog != nil {
+		audit = auditLog
+	}
 	return &CADHandler{
 		repo:          repo,
-		auditLog:      auditLog,
-		email:         email,
+		auditLog:      audit,
+		email:         mailer,
 		signer:        signer,
 		mounterSigner: mounterSigner,
 		mayarSecret:   payments.MayarWebhookToken,
@@ -101,16 +166,56 @@ func NewCADHandler(repo *repository.CADRepo, auditLog *repository.AuditLogRepo, 
 	}
 }
 
+// SetMidtrans wires the dormant Midtrans fallback client without changing NewCADHandler's signature.
+func (h *CADHandler) SetMidtrans(m cadMidtransClient, notificationURL string) {
+	h.midtrans = m
+	h.midtransNotif = strings.TrimSpace(notificationURL)
+}
+
+func (h *CADHandler) logAudit(ctx context.Context, userID *uuid.UUID, userName *string, action, resource string, resourceID, description *string, ip string) {
+	if h.auditLog == nil {
+		return
+	}
+	h.auditLog.LogAction(ctx, userID, userName, action, resource, resourceID, description, ip)
+}
+
+func (h *CADHandler) sendDelivery(ctx context.Context, toEmail string, d service.LicenseDelivery) (bool, error) {
+	if h.email == nil {
+		slog.Warn("email service nil — lewati pengiriman license key", "to", toEmail, "product", d.ProductName)
+		return false, nil
+	}
+	if err := h.email.SendLicenseDelivery(ctx, toEmail, d); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // productProfile memetakan kode produk → profil fulfillment (nama email, link
-// unduhan, signer). ok=false untuk kode yang tidak dikenal.
-func (h *CADHandler) productProfile(code string) (name, downloadURL string, signer *service.CADKeySigner, ok bool) {
+// unduhan, platform default, batas perangkat default, signer).
+func (h *CADHandler) productProfile(code string) (cadProductProfile, bool) {
 	switch code {
 	case productMounter:
-		return mounterProductName, mounterDownloadURL, h.mounterSigner, true
+		return cadProductProfile{
+			name:            mounterProductName,
+			macURL:          mounterDownloadURL,
+			winURL:          "",
+			defaultPlatform: "macos",
+			defaultLimit:    1,
+			signer:          h.mounterSigner,
+		}, true
 	case productCAD, "":
-		return cadProductName, cadDownloadURL, h.signer, true
+		return cadProductProfile{
+			name:            cadProductName,
+			macURL:          cadDownloadURL,
+			winURL:          cadWinDownloadURL,
+			defaultPlatform: "universal",
+			defaultLimit:    2,
+			recoverURL:      cadRecoverURL,
+			faqURL:          cadFAQURL,
+			signer:          h.signer,
+		}, true
 	default:
-		return "", "", nil, false
+		return cadProductProfile{}, false
 	}
 }
 
@@ -119,6 +224,7 @@ var cadAllowedEvents = map[string]bool{
 	"install": true, "app_open": true, "activate": true,
 	"download_started": true, "download_completed": true,
 	"format_selected": true, "update_applied": true, "crash": true,
+	"paywall_shown": true, "buy_click": true,
 }
 
 // ───────────────────────── Admin: licenses ─────────────────────────
@@ -174,7 +280,7 @@ func (h *CADHandler) CopyKey(c fiber.Ctx) error {
 	claims := middleware.GetClaims(c)
 	desc := "Salin license key CAD"
 	idStr := lic.ID.String()
-	h.auditLog.LogAction(c.Context(), &claims.UserID, &claims.FullName, "copy", "cad_licenses", &idStr, &desc, c.IP())
+	h.logAudit(c.Context(), &claims.UserID, &claims.FullName, "copy", "cad_licenses", &idStr, &desc, middleware.ClientIP(c))
 	return ok(c, fiber.Map{"license_key": lic.LicenseKey})
 }
 
@@ -191,7 +297,8 @@ func (h *CADHandler) Create(c fiber.Ctx) error {
 	if tier == "" {
 		tier = "lifetime"
 	}
-	limit := 1 // kebijakan 1-device (admin bisa override via request)
+	prof, _ := h.productProfile(productCAD)
+	limit := prof.defaultLimit
 	if req.DeviceLimit != nil {
 		limit = *req.DeviceLimit
 	}
@@ -200,6 +307,8 @@ func (h *CADHandler) Create(c fiber.Ctx) error {
 		Email:       req.Email,
 		Tier:        tier,
 		Status:      "active",
+		Platform:    prof.defaultPlatform,
+		Product:     productCAD,
 		OrderRef:    req.OrderRef,
 		DeviceLimit: limit,
 		Notes:       req.Notes,
@@ -211,7 +320,7 @@ func (h *CADHandler) Create(c fiber.Ctx) error {
 	}
 	desc := "Tambah license CAD"
 	idStr := lic.ID.String()
-	h.auditLog.LogAction(c.Context(), &claims.UserID, &claims.FullName, "create", "cad_licenses", &idStr, &desc, c.IP())
+	h.logAudit(c.Context(), &claims.UserID, &claims.FullName, "create", "cad_licenses", &idStr, &desc, middleware.ClientIP(c))
 	return created(c, lic.ToResponse())
 }
 
@@ -230,12 +339,12 @@ func (h *CADHandler) Generate(c fiber.Ctx) error {
 	if product == "" {
 		product = productCAD
 	}
-	prodName, prodDownloadURL, signer, okProd := h.productProfile(product)
+	prof, okProd := h.productProfile(product)
 	if !okProd {
 		return errResponse(c, apperr.NewBadRequest("Produk tidak dikenal (cad|mounter)"))
 	}
-	if signer == nil {
-		return errResponse(c, apperr.NewInternal(fmt.Errorf("signing key %s belum dikonfigurasi di server (set %s)", prodName,
+	if prof.signer == nil {
+		return errResponse(c, apperr.NewInternal(fmt.Errorf("signing key %s belum dikonfigurasi di server (set %s)", prof.name,
 			map[string]string{productCAD: "CAD_LICENSE_SIGNING_KEY", productMounter: "MOUNTER_LICENSE_SIGNING_KEY"}[product])))
 	}
 	tier := req.Tier
@@ -246,22 +355,28 @@ func (h *CADHandler) Generate(c fiber.Ctx) error {
 	if count < 1 {
 		count = 1
 	}
-	limit := 1
+	limit := prof.defaultLimit
 	if req.DeviceLimit != nil {
 		limit = *req.DeviceLimit
 	}
 	keys := make([]string, 0, count)
 	emailed := 0
 	for i := 0; i < count; i++ {
-		key, err := signer.Sign(req.Email, tier, 0) // exp=0 → lifetime
+		key, err := prof.signer.Sign(req.Email, tier, 0) // exp=0 → lifetime
 		if err != nil {
 			slog.Error("gagal sign license key", "product", product, "error", err)
 			return errResponse(c, apperr.NewInternal(err))
 		}
 		em := req.Email
 		lic := model.CADLicense{
-			LicenseKey: key, Email: &em, Tier: tier, Status: "active", Product: product,
-			DeviceLimit: limit, CreatedBy: &claims.UserID,
+			LicenseKey:  key,
+			Email:       &em,
+			Tier:        tier,
+			Status:      "active",
+			Platform:    prof.defaultPlatform,
+			Product:     product,
+			DeviceLimit: limit,
+			CreatedBy:   &claims.UserID,
 		}
 		if err := h.repo.Create(c.Context(), &lic); err != nil {
 			slog.Error("gagal simpan license (generate)", "product", product, "error", err)
@@ -269,15 +384,16 @@ func (h *CADHandler) Generate(c fiber.Ctx) error {
 		}
 		keys = append(keys, key)
 		if req.SendEmail {
-			if err := h.email.SendLicenseKey(c.Context(), req.Email, key, prodDownloadURL, prodName); err != nil {
+			sent, err := h.sendDelivery(c.Context(), req.Email, prof.delivery(key, "gen-"+lic.ID.String()))
+			if err != nil {
 				slog.Error("gagal kirim email license key (generate)", "email", req.Email, "error", err)
-			} else {
+			} else if sent {
 				emailed++
 			}
 		}
 	}
-	desc := fmt.Sprintf("Generate %d license %s untuk %s (emailed: %d)", len(keys), prodName, req.Email, emailed)
-	h.auditLog.LogAction(c.Context(), &claims.UserID, &claims.FullName, "generate", "cad_licenses", nil, &desc, c.IP())
+	desc := fmt.Sprintf("Generate %d license %s untuk %s (emailed: %d)", len(keys), prof.name, req.Email, emailed)
+	h.logAudit(c.Context(), &claims.UserID, &claims.FullName, "generate", "cad_licenses", nil, &desc, middleware.ClientIP(c))
 	return ok(c, fiber.Map{"keys": keys, "count": len(keys), "emailed": emailed})
 }
 
@@ -317,13 +433,21 @@ func (h *CADHandler) Update(c fiber.Ctx) error {
 	if req.Notes != nil {
 		existing.Notes = req.Notes
 	}
-	if err := h.repo.Update(c.Context(), existing); err != nil {
+	// Single-transaction update + unconditional installation revocation whenever status == "revoked".
+	revokedDevs, err := h.repo.UpdateAndRevokeIfNeeded(c.Context(), existing)
+	if err != nil {
 		slog.Error("gagal update cad license", "error", err)
 		return errResponse(c, apperr.NewInternal(err))
 	}
+	if existing.Status == "revoked" {
+		existing.DeviceCount = 0
+	}
 	desc := "Update license CAD"
+	if existing.Status == "revoked" {
+		desc = fmt.Sprintf("Revoke license CAD (%d perangkat dicabut)", revokedDevs)
+	}
 	idStr := existing.ID.String()
-	h.auditLog.LogAction(c.Context(), &claims.UserID, &claims.FullName, "update", "cad_licenses", &idStr, &desc, c.IP())
+	h.logAudit(c.Context(), &claims.UserID, &claims.FullName, "update", "cad_licenses", &idStr, &desc, middleware.ClientIP(c))
 	return ok(c, existing.ToResponse())
 }
 
@@ -347,11 +471,11 @@ func (h *CADHandler) Delete(c fiber.Ctx) error {
 	}
 	desc := "Hapus license CAD"
 	idStr := existing.ID.String()
-	h.auditLog.LogAction(c.Context(), &claims.UserID, &claims.FullName, "delete", "cad_licenses", &idStr, &desc, c.IP())
+	h.logAudit(c.Context(), &claims.UserID, &claims.FullName, "delete", "cad_licenses", &idStr, &desc, middleware.ClientIP(c))
 	return c.Status(fiber.StatusNoContent).Send(nil)
 }
 
-// Import bulk-inserts pre-generated keys (skips duplicates).
+// Import bulk-inserts pre-generated CAD keys (skips duplicates).
 func (h *CADHandler) Import(c fiber.Ctx) error {
 	claims := middleware.GetClaims(c)
 	var req model.ImportCADLicensesRequest
@@ -367,7 +491,7 @@ func (h *CADHandler) Import(c fiber.Ctx) error {
 		return errResponse(c, apperr.NewInternal(err))
 	}
 	desc := fmt.Sprintf("Import %d license CAD", n)
-	h.auditLog.LogAction(c.Context(), &claims.UserID, &claims.FullName, "import", "cad_licenses", nil, &desc, c.IP())
+	h.logAudit(c.Context(), &claims.UserID, &claims.FullName, "import", "cad_licenses", nil, &desc, middleware.ClientIP(c))
 	return ok(c, fiber.Map{"imported": n, "submitted": len(req.Keys)})
 }
 
@@ -399,15 +523,61 @@ func (h *CADHandler) Analytics(c fiber.Ctx) error {
 
 // ───────────────────────── Public (app-facing) ─────────────────────────
 
+func activateResponse(lic *model.CADLicense, installID uuid.UUID) fiber.Map {
+	resp := fiber.Map{
+		"status":     "active",
+		"tier":       lic.Tier,
+		"platform":   lic.Platform,
+		"install_id": installID,
+	}
+	if lic.Email != nil && strings.TrimSpace(*lic.Email) != "" {
+		resp["email"] = strings.TrimSpace(*lic.Email)
+	}
+	return resp
+}
+
+// isPre192Version reports whether an installation's app_version predates the
+// Windows MachineGuid device_hash migration (v1.9.2). Compares semver numerically
+// so "1.10.0" is never misclassified as < "1.9.2". Empty/nil returns true (legacy
+// clients that omitted app_version); unparseable non-empty strings fail closed (false).
+func isPre192Version(v *string) bool {
+	if v == nil {
+		return true
+	}
+	s := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(*v), "v"))
+	if s == "" {
+		return true
+	}
+	// Strip optional prerelease/build suffix (e.g. 1.9.1-beta)
+	if idx := strings.IndexAny(s, "-+"); idx >= 0 {
+		s = s[:idx]
+	}
+	parts := strings.Split(s, ".")
+	if len(parts) < 2 || len(parts) > 3 {
+		return false
+	}
+	nums := [3]int{}
+	for i := 0; i < len(parts); i++ {
+		n, err := strconv.Atoi(parts[i])
+		if err != nil || n < 0 {
+			return false
+		}
+		nums[i] = n
+	}
+	if nums[0] != 1 {
+		return nums[0] < 1
+	}
+	if nums[1] != 9 {
+		return nums[1] < 9
+	}
+	return nums[2] < 2
+}
+
 // Activate binds a device to a license (device-locked online activation).
 //
 // Kebijakan: SATU lisensi = SATU slot macOS + SATU slot Windows. Perangkat kedua
 // pada platform yang SAMA ditolak 409 (user harus deaktivasi yang lama dulu),
 // tetapi Mac yang aktif TIDAK memblokir aktivasi di Windows.
-//
-// Email (bila dikirim) diverifikasi cocok dengan email pembeli. Sengaja tidak
-// wajib: klien 1.9.0 yang sudah beredar belum mengirimnya, dan menolak mereka
-// akan mematikan re-aktivasi pengguna berbayar yang sah.
 func (h *CADHandler) Activate(c fiber.Ctx) error {
 	var req model.CADActivateRequest
 	if err := c.Bind().JSON(&req); err != nil {
@@ -427,21 +597,16 @@ func (h *CADHandler) Activate(c fiber.Ctx) error {
 	if lic == nil || lic.Status != "active" {
 		return errResponse(c, apperr.NewBadRequest("Lisensi tidak valid atau dinonaktifkan"))
 	}
-	// Platform lock hanya berlaku untuk lisensi platform-spesifik (produk lain).
-	// Lisensi CAD 'universal' boleh dipakai di macOS DAN Windows (1 slot masing2).
 	if lic.Platform != "universal" && lic.Platform != req.Platform {
 		return errResponse(c, apperr.NewBadRequest(
 			fmt.Sprintf("Lisensi ini untuk %s, tidak bisa dipakai di %s", lic.Platform, req.Platform)))
 	}
-	// Verifikasi pemilik: email yang diketik user harus cocok dgn email pembeli.
-	// Perbandingan case-insensitive + trim (user sering mengetik dgn kapital beda).
 	if req.Email != "" && lic.Email != nil && *lic.Email != "" {
 		if !strings.EqualFold(strings.TrimSpace(req.Email), strings.TrimSpace(*lic.Email)) {
 			return errResponse(c, apperr.NewBadRequest(
 				"Email tidak cocok dengan pemilik lisensi ini. Pakai email yang Anda gunakan saat membeli."))
 		}
 	}
-	// Nama pemilik (opsional) — catatan saja, tak memengaruhi keputusan aktivasi.
 	if req.Name != "" {
 		if err := h.repo.SetHolderName(c.Context(), lic.ID, strings.TrimSpace(req.Name)); err != nil {
 			slog.Warn("gagal simpan holder_name", "error", err) // non-fatal
@@ -452,14 +617,37 @@ func (h *CADHandler) Activate(c fiber.Ctx) error {
 		return errResponse(c, apperr.NewInternal(err))
 	} else if inst != nil && !inst.Revoked {
 		_ = h.repo.TouchInstallation(c.Context(), inst.ID, req.AppVersion, req.OSVersion)
-		return ok(c, fiber.Map{"status": "active", "tier": lic.Tier, "platform": lic.Platform, "install_id": inst.ID})
+		return ok(c, activateResponse(lic, inst.ID))
 	}
 	// Slot PER-PLATFORM: hanya perangkat lain di platform yang SAMA yang memblokir.
-	// Mac aktif tidak menghalangi aktivasi Windows (dan sebaliknya).
 	if other, err := h.repo.FindActiveInstallationOther(c.Context(), lic.ID, req.DeviceHash, req.Platform); err != nil {
 		slog.Error("gagal cek perangkat aktif lain", "error", err)
 		return errResponse(c, apperr.NewInternal(err))
 	} else if other != nil {
+		// Transparent in-place Windows device_hash migration (v1.9.1 MAC -> v1.9.2 MachineGuid).
+		// Requires proof of continuity: matching legacy MAC hash OR one-time pre-1.9.2 install_id.
+		if req.Platform == "windows" && other.Platform == "windows" {
+			prevHash := strings.TrimSpace(req.PreviousDeviceHash)
+			prevMatch := prevHash != "" && len(prevHash) == len(other.DeviceHash) &&
+				subtle.ConstantTimeCompare([]byte(prevHash), []byte(other.DeviceHash)) == 1
+			idMatch := false
+			if pid, parseErr := uuid.Parse(strings.TrimSpace(req.InstallID)); parseErr == nil &&
+				pid == other.ID && isPre192Version(other.AppVersion) {
+				idMatch = true
+			}
+			if prevMatch || idMatch {
+				ni, mErr := h.repo.MigrateWindowsInstallation(c.Context(), lic.ID, other.ID, req.DeviceHash, req.AppVersion, req.OSVersion)
+				if mErr != nil {
+					slog.Error("gagal migrasi device_hash windows", "license_id", lic.ID, "error", mErr)
+					return errResponse(c, apperr.NewInternal(mErr))
+				}
+				actor := "system"
+				idStr := ni.ID.String()
+				desc := fmt.Sprintf("Migrasi device_hash Windows dari instalasi %s ke %s (tanpa konsumsi kuota transfer)", other.ID, ni.ID)
+				h.logAudit(c.Context(), nil, &actor, "migrate_device_hash", "cad_installations", &idStr, &desc, middleware.ClientIP(c))
+				return ok(c, activateResponse(lic, ni.ID))
+			}
+		}
 		devName := "Mac"
 		if req.Platform == "windows" {
 			devName = "PC Windows"
@@ -474,14 +662,14 @@ func (h *CADHandler) Activate(c fiber.Ctx) error {
 		return errResponse(c, apperr.NewInternal(err))
 	} else if inst != nil {
 		_ = h.repo.TouchInstallation(c.Context(), inst.ID, req.AppVersion, req.OSVersion)
-		return ok(c, fiber.Map{"status": "active", "tier": lic.Tier, "platform": lic.Platform, "install_id": inst.ID})
+		return ok(c, activateResponse(lic, inst.ID))
 	}
 	ni := model.CADInstallation{LicenseID: &lic.ID, DeviceHash: req.DeviceHash, Platform: req.Platform, AppVersion: req.AppVersion, OSVersion: req.OSVersion}
 	if err := h.repo.CreateInstallation(c.Context(), &ni); err != nil {
 		slog.Error("gagal create installation", "error", err)
 		return errResponse(c, apperr.NewInternal(err))
 	}
-	return ok(c, fiber.Map{"status": "active", "tier": lic.Tier, "platform": lic.Platform, "install_id": ni.ID})
+	return ok(c, activateResponse(lic, ni.ID))
 }
 
 // Deactivate releases the current device for a license (self-service transfer).
@@ -507,6 +695,30 @@ func (h *CADHandler) Deactivate(c fiber.Ctx) error {
 	if err != nil {
 		return errResponse(c, apperr.NewInternal(err))
 	}
+	// Pre-migration Windows fallback: user upgraded to v1.9.2 and clicked Deactivate
+	// before boot revalidation migrated their legacy MAC-derived device_hash row.
+	if inst == nil || inst.Revoked {
+		if prevHash := strings.TrimSpace(req.PreviousDeviceHash); prevHash != "" {
+			cand, pErr := h.repo.FindInstallation(c.Context(), lic.ID, prevHash)
+			if pErr != nil {
+				return errResponse(c, apperr.NewInternal(pErr))
+			}
+			if cand != nil && !cand.Revoked && cand.Platform == "windows" {
+				inst = cand
+			}
+		}
+	}
+	if inst == nil || inst.Revoked {
+		if pid, parseErr := uuid.Parse(strings.TrimSpace(req.InstallID)); parseErr == nil {
+			cand, iErr := h.repo.FindInstallationByID(c.Context(), lic.ID, pid)
+			if iErr != nil {
+				return errResponse(c, apperr.NewInternal(iErr))
+			}
+			if cand != nil && !cand.Revoked && cand.Platform == "windows" && isPre192Version(cand.AppVersion) {
+				inst = cand
+			}
+		}
+	}
 	if inst == nil || inst.Revoked {
 		return errResponse(c, apperr.NewBadRequest("Perangkat tidak ditemukan atau sudah nonaktif"))
 	}
@@ -518,7 +730,7 @@ func (h *CADHandler) Deactivate(c fiber.Ctx) error {
 				fmt.Sprintf("Batas pindah perangkat tercapai. Coba lagi setelah %s atau hubungi support.", next.Format("2006-01-02"))))
 		}
 	}
-	if _, err := h.repo.RevokeInstallation(c.Context(), lic.ID, req.DeviceHash); err != nil {
+	if _, err := h.repo.RevokeInstallation(c.Context(), lic.ID, inst.DeviceHash); err != nil {
 		slog.Error("gagal deaktivasi perangkat", "error", err)
 		return errResponse(c, apperr.NewInternal(err))
 	}
@@ -547,11 +759,11 @@ func (h *CADHandler) DeviceDeactivate(c fiber.Ctx) error {
 	}
 	desc := "Deaktivasi perangkat CAD (admin override)"
 	idStr := id.String()
-	h.auditLog.LogAction(c.Context(), &claims.UserID, &claims.FullName, "deactivate", "cad_installations", &idStr, &desc, c.IP())
+	h.logAudit(c.Context(), &claims.UserID, &claims.FullName, "deactivate", "cad_installations", &idStr, &desc, middleware.ClientIP(c))
 	return ok(c, fiber.Map{"ok": true})
 }
 
-// Telemetry ingests one anonymous event. NEVER stores URLs / download history / PII.
+// Telemetry ingests one pseudonymized event. NEVER stores URLs / download history / PII.
 func (h *CADHandler) Telemetry(c fiber.Ctx) error {
 	var req model.CADTelemetryRequest
 	if err := c.Bind().JSON(&req); err != nil {
@@ -563,8 +775,6 @@ func (h *CADHandler) Telemetry(c fiber.Ctx) error {
 	if !cadAllowedEvents[req.EventType] {
 		return errResponse(c, apperr.NewBadRequest("event_type tidak dikenal"))
 	}
-	// Geo kasar (negara) dari Cloudflare (api.coreasia.id di belakang CF). Hanya
-	// kode ISO-2 valid; "XX"/"T1" (tak diketahui/Tor) diabaikan → tetap NULL.
 	var country *string
 	if cc := c.Get("CF-IPCountry"); len(cc) == 2 && cc != "XX" && cc != "T1" {
 		country = &cc
@@ -576,37 +786,30 @@ func (h *CADHandler) Telemetry(c fiber.Ctx) error {
 	return ok(c, fiber.Map{"ok": true})
 }
 
-// ───────────────────────── Public (payment webhook) ─────────────────────────
+// ───────────────────────── Public (payment webhooks & dormant fallback) ─────────────────────────
 
 // MayarWebhookPayload mirrors Mayar's webhook body for payment events.
-// Docs: https://docs.mayar.id/integration/webhook
-// Mayar POSTs application/json with an "event" string and a "data" object.
 type MayarWebhookPayload struct {
 	Event string `json:"event"`
 	Data  struct {
-		ID            string          `json:"id"`            // transaction/order id
-		Status        json.RawMessage `json:"status"`        // string ("SUCCESS"/"paid") OR boolean — Mayar docs show a boolean; live payloads often a string
-		CustomerEmail string          `json:"customerEmail"` // buyer email
+		ID            string          `json:"id"`
+		Status        json.RawMessage `json:"status"`
+		CustomerEmail string          `json:"customerEmail"`
 		CustomerName  string          `json:"customerName"`
 		Amount        int64           `json:"amount"`
 		ProductName   string          `json:"productName"`
 	} `json:"data"`
 }
 
-// statusString normalizes data.status (which Mayar may send as a JSON string or
-// boolean) to a lowercase string for comparison.
 func (p *MayarWebhookPayload) statusString() string {
 	raw := strings.TrimSpace(string(p.Data.Status))
 	if raw == "" || raw == "null" {
 		return ""
 	}
-	// Strip surrounding quotes if it's a JSON string literal.
 	raw = strings.Trim(raw, `"`)
 	return strings.ToLower(strings.TrimSpace(raw))
 }
 
-// parseMayarWebhook decodes a Mayar webhook body. Exported-ish (package-level)
-// so it can be unit-tested without a live HTTP request.
 func parseMayarWebhook(body []byte) (*MayarWebhookPayload, error) {
 	var p MayarWebhookPayload
 	if err := json.Unmarshal(body, &p); err != nil {
@@ -615,7 +818,6 @@ func parseMayarWebhook(body []byte) (*MayarWebhookPayload, error) {
 	return &p, nil
 }
 
-// mayarIsPaid reports whether a Mayar event represents a completed payment.
 func mayarIsPaid(p *MayarWebhookPayload) bool {
 	if !strings.EqualFold(p.Event, "payment.received") {
 		return false
@@ -625,21 +827,12 @@ func mayarIsPaid(p *MayarWebhookPayload) bool {
 }
 
 // PurchaseWebhookMayar handles Mayar payment webhooks: on a verified "paid"
-// event it claims the next unsold license key and emails it to the buyer.
-// Public route (no admin auth) — secured by a shared-secret token instead.
-//
-// TODO(payments): Confirm Mayar's exact webhook authentication scheme. Mayar's
-// public docs (https://docs.mayar.id/integration/webhook) document the payload
-// but NOT a request-signature scheme; the only documented auth is the Bearer
-// API key used for OUTBOUND calls to Mayar. This handler therefore validates a
-// shared secret (MAYAR_WEBHOOK_TOKEN) supplied either as `Authorization: Bearer
-// <token>` or the `X-Webhook-Token` header. If Mayar later documents an HMAC
-// signature header, replace verifyMayar with constant-time HMAC verification of
-// the raw body. Also confirm the "status" field type (string vs boolean) and
-// the exact paid value ("SUCCESS"/"paid"); mayarIsPaid currently accepts both.
+// event it claims the next unsold CAD license key (falling back to on-demand
+// minting if the pool is exhausted and signer is active) and emails both Mac &
+// Windows download links.
 func (h *CADHandler) PurchaseWebhookMayar(c fiber.Ctx) error {
 	if !h.verifyMayar(c) {
-		slog.Warn("mayar webhook token tidak valid", "ip", c.IP())
+		slog.Warn("mayar webhook token tidak valid", "ip", middleware.ClientIP(c))
 		return errResponse(c, apperr.NewUnauthorized("Token webhook tidak valid"))
 	}
 
@@ -649,86 +842,121 @@ func (h *CADHandler) PurchaseWebhookMayar(c fiber.Ctx) error {
 		return errResponse(c, apperr.NewBadRequest("Payload webhook Mayar tidak valid"))
 	}
 
-	// Acknowledge non-payment / non-paid events quickly so Mayar stops retrying.
 	if !mayarIsPaid(payload) {
 		return ok(c, fiber.Map{"received": true, "ignored": true})
 	}
 
 	email := strings.TrimSpace(payload.Data.CustomerEmail)
-	orderRef := strings.TrimSpace(payload.Data.ID)
-	if email == "" || orderRef == "" {
-		slog.Error("mayar webhook paid tapi email/order id kosong", "order_ref", orderRef, "has_email", email != "")
-		// Nothing actionable; ack so Mayar doesn't retry forever.
+	txnID := strings.TrimSpace(payload.Data.ID)
+	holderName := strings.TrimSpace(payload.Data.CustomerName)
+	if email == "" || txnID == "" {
+		slog.Error("mayar webhook paid tapi email/order id kosong", "txn_id", txnID, "has_email", email != "")
 		return ok(c, fiber.Map{"received": true, "ignored": true})
 	}
 
-	// Callback-verification (defense against spoofed "paid" webhooks): when
-	// MAYAR_VERIFY=true, independently confirm with Mayar's API that this
-	// transaction is genuinely PAID before any key is minted. On false/error we
-	// REJECT (no key assigned) and ack with 200 so Mayar stops retrying.
-	// When MAYAR_VERIFY=false the path is unchanged (current prod behaviour).
-	if !h.callbackVerified(c.Context(), orderRef, email) {
+	// CRITICAL: callbackVerified MUST receive raw txnID (NO "mayar:" prefix),
+	// because Mayar's GET /transactions API matches against raw transaction IDs.
+	verified, transientErr := h.callbackVerifyStatus(c.Context(), txnID, email)
+	if transientErr {
+		return errResponse(c, apperr.NewServiceUnavailable("Verifikasi pembayaran sedang tidak tersedia, silakan coba lagi"))
+	}
+	if !verified {
 		return ok(c, fiber.Map{"received": true, "verified": false})
 	}
 
-	lic, created, err := h.repo.AssignNextUnsoldLicense(c.Context(), email, orderRef)
+	orderRef := "mayar:" + txnID
+	lic, created, err := h.repo.AssignNextUnsoldLicense(c.Context(), email, orderRef, txnID, holderName)
 	if err != nil {
 		slog.Error("gagal assign license CAD utk pembelian", "order_ref", orderRef, "error", err)
 		return errResponse(c, apperr.NewInternal(err))
 	}
+
+	// Pool-exhaustion fallback: mint a universal CAD key on-demand when signer is configured.
 	if lic == nil {
-		// Pool exhausted — needs a human to top up keys. Ack so Mayar stops retrying.
-		slog.Error("STOK LICENSE KEY CAD HABIS — pembelian tidak bisa dipenuhi otomatis, perlu tindakan manual",
-			"order_ref", orderRef, "email", email, "amount", payload.Data.Amount)
-		return ok(c, fiber.Map{"received": true, "fulfilled": false})
+		if h.signer == nil {
+			slog.Error("STOK LICENSE KEY CAD HABIS & signer nonaktif — pembelian tidak bisa dipenuhi otomatis",
+				"order_ref", orderRef, "email", email, "amount", payload.Data.Amount)
+			return ok(c, fiber.Map{"received": true, "fulfilled": false})
+		}
+		key, sErr := h.signer.Sign(email, "lifetime", 0)
+		if sErr != nil {
+			slog.Error("mayar fallback: gagal sign key", "order_ref", orderRef, "error", sErr)
+			return errResponse(c, apperr.NewInternal(sErr))
+		}
+		em, ref := email, orderRef
+		notes := "channel=mayar-id fallback=mint"
+		var holderPtr *string
+		if holderName != "" {
+			holderPtr = &holderName
+		}
+		candidate := &model.CADLicense{
+			LicenseKey:  key,
+			Email:       &em,
+			HolderName:  holderPtr,
+			Tier:        "lifetime",
+			Status:      "active",
+			Platform:    "universal",
+			Product:     productCAD,
+			OrderRef:    &ref,
+			DeviceLimit: 2,
+			Notes:       &notes,
+		}
+		lic, created, err = h.repo.CreateIfOrderRefAbsent(c.Context(), candidate)
+		if err != nil {
+			slog.Error("mayar fallback: gagal simpan license", "order_ref", orderRef, "error", err)
+			return errResponse(c, apperr.NewInternal(err))
+		}
+		if created {
+			slog.Warn("STOK POOL MAYAR HABIS — fallback mint key baru sukses", "order_ref", orderRef, "license_id", lic.ID)
+		}
 	}
 
-	// Idempotent hit (webhook retry / duplicate): key already issued+emailed on
-	// the first call — do NOT re-send the email.
 	if !created {
 		slog.Info("webhook Mayar duplikat — license sudah terbit sebelumnya, email tidak dikirim ulang",
 			"order_ref", orderRef, "license_id", lic.ID)
 		return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": false, "duplicate": true})
 	}
 
-	if err := h.email.SendLicenseKey(c.Context(), email, lic.LicenseKey, cadDownloadURL, cadProductName); err != nil {
+	prof, _ := h.productProfile(productCAD)
+	emailed, err := h.sendDelivery(c.Context(), email, prof.delivery(lic.LicenseKey, orderRef))
+	if err != nil {
 		slog.Error("gagal kirim email license key CAD", "order_ref", orderRef, "email", email, "error", err)
 		return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": false})
 	}
 
-	slog.Info("license key CAD terkirim", "order_ref", orderRef, "email", email, "license_id", lic.ID)
-	return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": true})
+	slog.Info("license key CAD terkirim", "order_ref", orderRef, "email", email, "license_id", lic.ID, "emailed", emailed)
+	return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": emailed})
 }
 
-// callbackVerified reports whether the order may proceed to key assignment.
-//
-//   - MAYAR_VERIFY off  → always true (behaviour unchanged; current prod path).
-//   - MAYAR_VERIFY on   → true only when Mayar's API independently confirms the
-//     transaction is genuinely PAID. Any false/error/missing-client → false
-//     (fail closed: no key minted). Pure enough to unit-test with a stub.
-func (h *CADHandler) callbackVerified(ctx context.Context, orderRef, email string) bool {
+// callbackVerified preserves the boolean helper tested by TestCallbackVerifiedGating.
+func (h *CADHandler) callbackVerified(ctx context.Context, txnID, email string) bool {
+	ok, _ := h.callbackVerifyStatus(ctx, txnID, email)
+	return ok
+}
+
+// callbackVerifyStatus distinguishes transient Mayar API errors (transient=true -> 503
+// so Mayar retries) from confirmed unpaid / missing-client failures (transient=false -> 200).
+func (h *CADHandler) callbackVerifyStatus(ctx context.Context, txnID, email string) (verified bool, transientErr bool) {
 	if !h.mayarVerify {
-		return true
+		return true, false
 	}
 	if h.mayar == nil {
-		slog.Error("MAYAR_VERIFY aktif tapi MayarClient tidak tersedia — tolak (fail closed)", "order_ref", orderRef)
-		return false
+		slog.Error("MAYAR_VERIFY aktif tapi MayarClient tidak tersedia — tolak (fail closed)", "txn_id", txnID)
+		return false, false
 	}
-	paid, err := h.mayar.VerifyTransactionPaid(ctx, orderRef)
+	paid, err := h.mayar.VerifyTransactionPaid(ctx, txnID)
 	if err != nil {
-		slog.Error("verifikasi callback Mayar gagal — tolak (tidak assign key)", "order_ref", orderRef, "error", err)
-		return false
+		slog.Error("verifikasi callback Mayar gagal (error sementara) — tolak (tidak assign key)", "txn_id", txnID, "error", err)
+		return false, true
 	}
 	if !paid {
-		slog.Warn("verifikasi callback Mayar: transaksi TIDAK lunas — tolak (kemungkinan webhook palsu)", "order_ref", orderRef, "email", email)
-		return false
+		slog.Warn("verifikasi callback Mayar: transaksi TIDAK lunas — tolak (kemungkinan webhook palsu)", "txn_id", txnID, "email", email)
+		return false, false
 	}
-	slog.Info("verifikasi callback Mayar lolos", "order_ref", orderRef)
-	return true
+	slog.Info("verifikasi callback Mayar lolos", "txn_id", txnID)
+	return true, false
 }
 
-// verifyMayar checks the shared-secret token (see TODO on PurchaseWebhookMayar).
-// If no secret is configured, the webhook is rejected (fail closed).
 func (h *CADHandler) verifyMayar(c fiber.Ctx) bool {
 	secret := strings.TrimSpace(h.mayarSecret)
 	if secret == "" {
@@ -742,14 +970,16 @@ func (h *CADHandler) verifyMayar(c fiber.Ctx) bool {
 	if got == "" {
 		return false
 	}
-	return subtle.ConstantTimeCompare([]byte(got), []byte(secret)) == 1
+	return len(got) == len(secret) && subtle.ConstantTimeCompare([]byte(got), []byte(secret)) == 1
 }
 
-// PurchaseWebhookGumroad menerima Gumroad "Ping" (form-urlencoded) tiap penjualan,
-// lalu OTOMATIS: generate license key (Ed25519) + simpan active + email ke pembeli.
-// Idempoten via sale_id (retry webhook tak menerbitkan/mengemail ulang).
-// Keamanan: shared token diselipkan di URL ping (?token=…) — Gumroad ping tak ber-HMAC.
-// Set di Gumroad: Settings → Advanced → Ping = https://api.coreasia.id/api/cad/purchase/gumroad?token=<GUMROAD_PING_TOKEN>
+// PurchaseWebhookGumroad handles BOTH Gumroad Settings Ping (initial `sale`) AND
+// Gumroad Resource Subscriptions (`refund`, `dispute`, `dispute_won`).
+//
+// Security: constant-time shared token (?token=) + optional seller_id check
+// enforced BEFORE any event branching.
+// Multi-product safe: isolates CAD (`coreasia-download-manager`) and Mounter
+// (`mounter`); unknown products are cleanly acked without DB writes.
 func (h *CADHandler) PurchaseWebhookGumroad(c fiber.Ctx) error {
 	want := strings.TrimSpace(h.gumroadToken)
 	if want == "" {
@@ -757,37 +987,53 @@ func (h *CADHandler) PurchaseWebhookGumroad(c fiber.Ctx) error {
 		return errResponse(c, apperr.NewUnauthorized("Webhook belum dikonfigurasi"))
 	}
 	got := strings.TrimSpace(c.Query("token"))
-	if subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-		slog.Warn("gumroad webhook token tidak valid", "ip", c.IP())
+	if len(got) != len(want) || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+		slog.Warn("gumroad webhook token tidak valid", "ip", middleware.ClientIP(c))
 		return errResponse(c, apperr.NewUnauthorized("Token webhook tidak valid"))
 	}
-	// Abaikan refund/dispute/test → ack supaya Gumroad berhenti retry.
-	if strings.EqualFold(strings.TrimSpace(c.FormValue("refunded")), "true") ||
-		strings.EqualFold(strings.TrimSpace(c.FormValue("disputed")), "true") ||
-		strings.EqualFold(strings.TrimSpace(c.FormValue("chargebacked")), "true") {
-		return ok(c, fiber.Map{"received": true, "ignored": "refund/dispute"})
-	}
-	// (Opsional) cocokkan seller_id bila dikonfigurasi.
+	// Verify seller_id BEFORE any refund/test/purchase branching.
 	if h.gumroadSeller != "" &&
 		!strings.EqualFold(strings.TrimSpace(c.FormValue("seller_id")), strings.TrimSpace(h.gumroadSeller)) {
-		slog.Warn("gumroad webhook seller_id tidak cocok", "ip", c.IP())
+		slog.Warn("gumroad webhook seller_id tidak cocok", "ip", middleware.ClientIP(c))
 		return errResponse(c, apperr.NewUnauthorized("seller_id tidak cocok"))
 	}
-	email := strings.TrimSpace(c.FormValue("email"))
-	saleID := strings.TrimSpace(c.FormValue("sale_id"))
-	if saleID == "" {
-		saleID = strings.TrimSpace(c.FormValue("order_number"))
+	// Ignore Gumroad "Send test ping" so test traffic never pollutes production DB.
+	if strings.EqualFold(strings.TrimSpace(c.FormValue("test")), "true") {
+		return ok(c, fiber.Map{"received": true, "ignored": "test"})
 	}
+
+	resourceName := strings.ToLower(strings.TrimSpace(c.FormValue("resource_name")))
+	isRefunded := strings.EqualFold(strings.TrimSpace(c.FormValue("refunded")), "true")
+	isDisputed := strings.EqualFold(strings.TrimSpace(c.FormValue("disputed")), "true")
+	isDisputeWon := strings.EqualFold(strings.TrimSpace(c.FormValue("dispute_won")), "true")
+	isChargebacked := strings.EqualFold(strings.TrimSpace(c.FormValue("chargebacked")), "true")
+
+	// 1) Dispute won: log for manual Console review; NEVER revoke and NEVER fall through to mint!
+	if resourceName == "dispute_won" || (isDisputed && isDisputeWon && !isRefunded && !isChargebacked) {
+		slog.Info("gumroad dispute won — tinjau re-aktivasi manual di console", "sale_id", gumroadSaleID(c))
+		return ok(c, fiber.Map{"received": true, "ignored": "dispute_won"})
+	}
+
+	// 2) Refund / dispute / chargeback auto-revoke (works via resource_name OR boolean flags; never requires email).
+	if resourceName == "refund" || resourceName == "dispute" || resourceName == "dispute_lost" ||
+		isRefunded || isDisputed || isChargebacked {
+		return h.handleGumroadRevoke(c, resourceName, isRefunded, isDisputed, isChargebacked)
+	}
+
+	// 3) Reject any other non-sale resource_name (e.g. cancellation, subscription_*) so it NEVER mints.
+	if resourceName != "" && resourceName != "sale" {
+		return ok(c, fiber.Map{"received": true, "ignored": "unsupported_resource", "resource_name": resourceName})
+	}
+
+	email := strings.TrimSpace(c.FormValue("email"))
+	saleID := gumroadSaleID(c)
 	if email == "" || saleID == "" {
 		slog.Error("gumroad webhook tanpa email/sale_id", "has_email", email != "", "sale_id", saleID)
 		return ok(c, fiber.Map{"received": true, "ignored": "no email/sale_id"})
 	}
 
-	// Gumroad Ping bersifat account-wide (fire untuk SEMUA produk di toko) —
-	// tentukan produk dari permalink. Produk tak dikenal WAJIB di-ack tanpa
-	// mint supaya pembeli produk lain tidak menerima key/link yang salah.
 	product := h.resolveGumroadProduct(c)
-	prodName, prodDownloadURL, signer, okProd := h.productProfile(product)
+	prof, okProd := h.productProfile(product)
 	if !okProd {
 		slog.Warn("gumroad webhook: produk tidak dikenal — di-ack tanpa terbit key",
 			"permalink", c.FormValue("permalink"), "product_permalink", c.FormValue("product_permalink"),
@@ -796,37 +1042,381 @@ func (h *CADHandler) PurchaseWebhookGumroad(c fiber.Ctx) error {
 	}
 	orderRef := "gumroad:" + saleID
 
-	// Idempotency: sudah terbit untuk sale ini? jangan terbit/email ulang.
 	if existing, err := h.repo.FindByOrderRef(c.Context(), orderRef); err == nil && existing != nil {
 		slog.Info("gumroad webhook duplikat — key sudah terbit", "order_ref", orderRef)
 		return ok(c, fiber.Map{"received": true, "fulfilled": true, "duplicate": true})
 	}
 
-	if signer == nil {
+	if prof.signer == nil {
 		slog.Error("gumroad webhook: signer nonaktif — perlu terbit manual",
 			"product", product, "order_ref", orderRef, "email", email)
 		return ok(c, fiber.Map{"received": true, "fulfilled": false, "reason": "signer disabled"})
 	}
-	key, err := signer.Sign(email, "lifetime", 0)
+	key, err := prof.signer.Sign(email, "lifetime", 0)
 	if err != nil {
 		slog.Error("gumroad webhook: gagal sign key", "product", product, "order_ref", orderRef, "error", err)
 		return errResponse(c, apperr.NewInternal(err))
 	}
 	em, ref := email, orderRef
-	lic := model.CADLicense{
-		LicenseKey: key, Email: &em, Tier: "lifetime", Status: "active", Product: product,
-		DeviceLimit: 1, OrderRef: &ref,
+	var holderPtr *string
+	if fn := strings.TrimSpace(c.FormValue("full_name")); fn != "" {
+		if len(fn) > 120 {
+			fn = fn[:120]
+		}
+		holderPtr = &fn
 	}
-	if err := h.repo.Create(c.Context(), &lic); err != nil {
+	lic := &model.CADLicense{
+		LicenseKey:  key,
+		Email:       &em,
+		HolderName:  holderPtr,
+		Tier:        "lifetime",
+		Status:      "active",
+		Platform:    prof.defaultPlatform,
+		Product:     product,
+		DeviceLimit: prof.defaultLimit,
+		OrderRef:    &ref,
+		Notes:       extractGumroadAttribution(c),
+	}
+	saved, created, err := h.repo.CreateIfOrderRefAbsent(c.Context(), lic)
+	if err != nil {
 		slog.Error("gumroad webhook: gagal simpan license", "product", product, "order_ref", orderRef, "error", err)
 		return errResponse(c, apperr.NewInternal(err))
 	}
-	if err := h.email.SendLicenseKey(c.Context(), email, key, prodDownloadURL, prodName); err != nil {
+	if !created {
+		slog.Info("gumroad webhook duplikat (race) — key sudah terbit", "order_ref", orderRef)
+		return ok(c, fiber.Map{"received": true, "fulfilled": true, "duplicate": true})
+	}
+
+	emailed, err := h.sendDelivery(c.Context(), email, prof.delivery(saved.LicenseKey, orderRef))
+	if err != nil {
 		slog.Error("gumroad webhook: key terbit tapi email GAGAL", "product", product, "order_ref", orderRef, "email", email, "error", err)
 		return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": false})
 	}
-	slog.Info("gumroad: license key terbit & terkirim", "product", product, "order_ref", orderRef, "email", email, "license_id", lic.ID)
-	return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": true})
+	slog.Info("gumroad: license key terbit & terkirim", "product", product, "order_ref", orderRef, "email", email, "license_id", saved.ID, "emailed", emailed)
+	return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": emailed})
+}
+
+func (h *CADHandler) handleGumroadRevoke(c fiber.Ctx, resourceName string, isRefunded, isDisputed, isChargebacked bool) error {
+	// Partial-refund guard: when Gumroad reports a pure refund with remaining
+	// refundable cents > 0 (goodwill discount, not full refund), do NOT kill a valid license.
+	isPureRefund := (resourceName == "refund" || isRefunded) &&
+		resourceName != "dispute" && resourceName != "dispute_lost" && !isDisputed && !isChargebacked
+	if isPureRefund {
+		if remStr := strings.TrimSpace(c.FormValue("amount_refundable_in_cents")); remStr != "" {
+			if rem, err := strconv.Atoi(remStr); err == nil && rem > 0 {
+				slog.Warn("gumroad partial refund — tidak auto-revoke; tinjau manual di console",
+					"sale_id", gumroadSaleID(c), "amount_refundable_in_cents", rem)
+				return ok(c, fiber.Map{"received": true, "ignored": "partial_refund"})
+			}
+		}
+	}
+
+	saleID := gumroadSaleID(c)
+	if saleID == "" {
+		slog.Warn("gumroad revoke webhook tanpa sale_id")
+		return ok(c, fiber.Map{"received": true, "revoked": false, "reason": "no sale_id"})
+	}
+
+	rawSlug := strings.TrimSpace(c.FormValue("permalink"))
+	if rawSlug == "" {
+		rawSlug = strings.TrimSpace(c.FormValue("product_permalink"))
+	}
+	product := h.resolveGumroadProduct(c)
+	if _, okProd := h.productProfile(product); !okProd {
+		slog.Warn("gumroad revoke webhook: produk tidak dikenal — di-ack tanpa ubah DB",
+			"permalink", rawSlug, "sale_id", saleID)
+		return ok(c, fiber.Map{"received": true, "ignored": "unknown product"})
+	}
+
+	orderRef := "gumroad:" + saleID
+	lic, err := h.repo.FindByOrderRef(c.Context(), orderRef)
+	if err != nil {
+		slog.Error("gumroad revoke: gagal cari license", "order_ref", orderRef, "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+	if lic == nil {
+		slog.Info("gumroad revoke: license tidak ditemukan untuk order_ref", "order_ref", orderRef)
+		return ok(c, fiber.Map{"received": true, "revoked": false, "reason": "not found"})
+	}
+	if rawSlug != "" && lic.Product != product {
+		slog.Warn("gumroad revoke: produk permalink tidak cocok dgn baris DB — diabaikan",
+			"order_ref", orderRef, "webhook_product", product, "db_product", lic.Product)
+		return ok(c, fiber.Map{"received": true, "ignored": "product mismatch"})
+	}
+
+	reason := "refund"
+	if isChargebacked || resourceName == "dispute_lost" {
+		reason = "chargeback"
+	} else if isDisputed || resourceName == "dispute" {
+		reason = "dispute"
+	}
+
+	alreadyRevoked, devCount, err := h.repo.RevokeLicenseAndInstallations(c.Context(), lic.ID, "auto_revoked="+reason)
+	if err != nil {
+		slog.Error("gumroad revoke: gagal cabut license", "order_ref", orderRef, "license_id", lic.ID, "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+	if alreadyRevoked && devCount == 0 {
+		return ok(c, fiber.Map{"received": true, "revoked": true, "already_revoked": true})
+	}
+
+	actor := "gumroad-webhook"
+	idStr := lic.ID.String()
+	desc := fmt.Sprintf("Auto-revoke %s (%s) karena Gumroad %s; %d perangkat dicabut", lic.Product, orderRef, reason, devCount)
+	h.logAudit(c.Context(), nil, &actor, "auto_revoke", "cad_licenses", &idStr, &desc, middleware.ClientIP(c))
+	slog.Info("gumroad auto-revoke selesai", "product", lic.Product, "order_ref", orderRef, "reason", reason, "devices_revoked", devCount)
+	return ok(c, fiber.Map{"received": true, "revoked": true, "devices_revoked": devCount})
+}
+
+// CreateMidtransCheckout creates a dormant fallback Midtrans Snap checkout session
+// for CoreAsia Download Manager (activated <1h if Gumroad restricts).
+func (h *CADHandler) CreateMidtransCheckout(c fiber.Ctx) error {
+	if h.midtrans == nil || !h.midtrans.IsConfigured() {
+		return errResponse(c, apperr.NewServiceUnavailable("Checkout Midtrans belum diaktifkan"))
+	}
+	if h.signer == nil {
+		return errResponse(c, apperr.NewServiceUnavailable("Penerbit lisensi sementara tidak tersedia"))
+	}
+	var req model.CADMidtransCheckoutRequest
+	if err := c.Bind().JSON(&req); err != nil {
+		return errResponse(c, apperr.NewBadRequest("Format request tidak valid"))
+	}
+	if appErr := validate.Struct(&req); appErr != nil {
+		return errResponse(c, appErr)
+	}
+	orderID := "cad-" + uuid.NewString()
+	res, err := h.midtrans.CreateCADSnapTransaction(c.Context(), service.CreateCADPaymentInput{
+		OrderID:       orderID,
+		CustomerName:  strings.TrimSpace(req.Name),
+		CustomerEmail: strings.TrimSpace(req.Email),
+		Amount:        cadMidtransFallbackPriceIDR,
+		Ref:           sanitizeAttrToken(req.Ref),
+		FinishURL:     cadMidtransFinishURL,
+		Notification:  h.midtransNotif,
+	})
+	if err != nil {
+		slog.Error("gagal buat checkout Midtrans CAD", "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+	return ok(c, fiber.Map{
+		"order_id":     res.Reference,
+		"token":        res.Token,
+		"checkout_url": res.CheckoutURL,
+		"amount_idr":   cadMidtransFallbackPriceIDR,
+	})
+}
+
+// PurchaseWebhookMidtrans handles Midtrans Snap payment notifications for the
+// dormant CAD fallback checkout. Verifies SHA-512 signature_key, handles settlement
+// (idempotent mint via order_ref="midtrans:<order_id>") and refund/chargeback auto-revoke.
+func (h *CADHandler) PurchaseWebhookMidtrans(c fiber.Ctx) error {
+	if h.midtrans == nil || !h.midtrans.IsConfigured() {
+		return errResponse(c, apperr.NewServiceUnavailable("Webhook Midtrans belum dikonfigurasi"))
+	}
+	var notif service.MidtransNotification
+	if err := c.Bind().JSON(&notif); err != nil {
+		return errResponse(c, apperr.NewBadRequest("Payload Midtrans tidak valid"))
+	}
+	if !h.midtrans.VerifySignature(notif) {
+		slog.Warn("midtrans cad webhook signature tidak valid", "order_id", notif.OrderID, "ip", middleware.ClientIP(c))
+		return errResponse(c, apperr.NewUnauthorized("Signature Midtrans tidak valid"))
+	}
+	orderID := strings.TrimSpace(notif.OrderID)
+	if orderID == "" {
+		return ok(c, fiber.Map{"received": true, "ignored": "empty order_id"})
+	}
+	orderRef := "midtrans:" + orderID
+
+	paymentStatus, shouldProvision := h.midtrans.MapPaymentStatus(&service.MidtransTransactionStatus{
+		OrderID:           notif.OrderID,
+		TransactionStatus: notif.TransactionStatus,
+		FraudStatus:       notif.FraudStatus,
+	})
+
+	if paymentStatus == "refunded" {
+		lic, err := h.repo.FindByOrderRef(c.Context(), orderRef)
+		if err != nil {
+			slog.Error("midtrans cad revoke: gagal cari license", "order_ref", orderRef, "error", err)
+			return errResponse(c, apperr.NewInternal(err))
+		}
+		if lic == nil {
+			return ok(c, fiber.Map{"received": true, "revoked": false, "reason": "not found"})
+		}
+		already, devCount, err := h.repo.RevokeLicenseAndInstallations(c.Context(), lic.ID, "auto_revoked=midtrans-"+strings.ToLower(strings.TrimSpace(notif.TransactionStatus)))
+		if err != nil {
+			slog.Error("midtrans cad revoke: gagal cabut license", "order_ref", orderRef, "error", err)
+			return errResponse(c, apperr.NewInternal(err))
+		}
+		if already && devCount == 0 {
+			return ok(c, fiber.Map{"received": true, "revoked": true, "already_revoked": true})
+		}
+		actor := "midtrans-webhook"
+		idStr := lic.ID.String()
+		desc := fmt.Sprintf("Auto-revoke CAD (%s) karena Midtrans %s; %d perangkat dicabut", orderRef, notif.TransactionStatus, devCount)
+		h.logAudit(c.Context(), nil, &actor, "auto_revoke", "cad_licenses", &idStr, &desc, middleware.ClientIP(c))
+		return ok(c, fiber.Map{"received": true, "revoked": true, "devices_revoked": devCount})
+	}
+
+	if !shouldProvision {
+		return ok(c, fiber.Map{"received": true, "ignored": paymentStatus})
+	}
+
+	email := strings.TrimSpace(notif.CustomField1)
+	if email == "" {
+		slog.Error("midtrans cad webhook paid tapi email (custom_field1) kosong", "order_ref", orderRef)
+		return ok(c, fiber.Map{"received": true, "ignored": "no email"})
+	}
+
+	if existing, err := h.repo.FindByOrderRef(c.Context(), orderRef); err == nil && existing != nil {
+		return ok(c, fiber.Map{"received": true, "fulfilled": true, "duplicate": true})
+	}
+
+	if h.signer == nil {
+		slog.Error("midtrans cad webhook: signer nonaktif", "order_ref", orderRef, "email", email)
+		return ok(c, fiber.Map{"received": true, "fulfilled": false, "reason": "signer disabled"})
+	}
+	key, err := h.signer.Sign(email, "lifetime", 0)
+	if err != nil {
+		slog.Error("midtrans cad webhook: gagal sign key", "order_ref", orderRef, "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+
+	em, ref := email, orderRef
+	var holderPtr *string
+	if hn := strings.TrimSpace(notif.CustomField2); hn != "" {
+		if len(hn) > 120 {
+			hn = hn[:120]
+		}
+		holderPtr = &hn
+	}
+	note := "channel=midtrans-fallback"
+	if refTok := sanitizeAttrToken(notif.CustomField3); refTok != "" {
+		note = "ref=" + refTok + " " + note
+	}
+	prof, _ := h.productProfile(productCAD)
+	saved, created, err := h.repo.CreateIfOrderRefAbsent(c.Context(), &model.CADLicense{
+		LicenseKey:  key,
+		Email:       &em,
+		HolderName:  holderPtr,
+		Tier:        "lifetime",
+		Status:      "active",
+		Platform:    prof.defaultPlatform,
+		Product:     productCAD,
+		OrderRef:    &ref,
+		DeviceLimit: prof.defaultLimit,
+		Notes:       &note,
+	})
+	if err != nil {
+		slog.Error("midtrans cad webhook: gagal simpan license", "order_ref", orderRef, "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+	if !created {
+		return ok(c, fiber.Map{"received": true, "fulfilled": true, "duplicate": true})
+	}
+
+	emailed, err := h.sendDelivery(c.Context(), email, prof.delivery(saved.LicenseKey, orderRef))
+	if err != nil {
+		slog.Error("midtrans cad webhook: key terbit tapi email GAGAL", "order_ref", orderRef, "email", email, "error", err)
+		return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": false})
+	}
+	return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": emailed})
+}
+
+func gumroadSaleID(c fiber.Ctx) string {
+	saleID := strings.TrimSpace(c.FormValue("sale_id"))
+	if saleID == "" {
+		saleID = strings.TrimSpace(c.FormValue("order_number"))
+	}
+	return saleID
+}
+
+// extractGumroadAttribution reads `?ref=` / UTM / host-only referrer from a Gumroad
+// Ping payload, sanitizing every token to [A-Za-z0-9._-] (max 64 chars/token, 255 total).
+func extractGumroadAttribution(c fiber.Ctx) *string {
+	var urlParamsJSON map[string]any
+	if rawJSON := strings.TrimSpace(c.FormValue("url_params")); strings.HasPrefix(rawJSON, "{") {
+		_ = json.Unmarshal([]byte(rawJSON), &urlParamsJSON)
+	}
+	fromParams := func(key string) string {
+		if v := strings.TrimSpace(c.FormValue("url_params[" + key + "]")); v != "" {
+			return v
+		}
+		if urlParamsJSON != nil {
+			if raw, ok := urlParamsJSON[key]; ok {
+				if s, ok := raw.(string); ok {
+					return strings.TrimSpace(s)
+				}
+			}
+		}
+		return ""
+	}
+
+	ref := sanitizeAttrToken(fromParams("ref"))
+	if ref == "" {
+		ref = sanitizeAttrToken(c.FormValue("custom_fields[ref]"))
+	}
+	utmSource := sanitizeAttrToken(fromParams("utm_source"))
+	utmMedium := sanitizeAttrToken(fromParams("utm_medium"))
+	utmCampaign := sanitizeAttrToken(fromParams("utm_campaign"))
+
+	parts := make([]string, 0, 5)
+	if ref != "" {
+		parts = append(parts, "ref="+ref)
+	}
+	if utmSource != "" {
+		parts = append(parts, "utm_source="+utmSource)
+	}
+	if utmMedium != "" {
+		parts = append(parts, "utm_medium="+utmMedium)
+	}
+	if utmCampaign != "" {
+		parts = append(parts, "utm_campaign="+utmCampaign)
+	}
+	if len(parts) == 0 {
+		if refHost := extractReferrerHost(c.FormValue("referrer")); refHost != "" {
+			parts = append(parts, "referrer="+refHost)
+		}
+	}
+	if len(parts) == 0 {
+		return nil
+	}
+	out := strings.Join(parts, " ")
+	if len(out) > 255 {
+		out = out[:255]
+	}
+	return &out
+}
+
+func sanitizeAttrToken(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	var b strings.Builder
+	b.Grow(min(len(raw), 64))
+	for i := 0; i < len(raw) && b.Len() < 64; i++ {
+		ch := raw[i]
+		if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+			(ch >= '0' && ch <= '9') || ch == '.' || ch == '_' || ch == '-' {
+			b.WriteByte(ch)
+		}
+	}
+	return b.String()
+}
+
+func extractReferrerHost(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return sanitizeAttrToken(strings.ToLower(u.Hostname()))
 }
 
 // resolveGumroadProduct menentukan kode produk dari field permalink pada Gumroad

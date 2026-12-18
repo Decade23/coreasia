@@ -35,6 +35,7 @@ type CADLicenseResponse struct {
 	ID             uuid.UUID  `json:"id"`
 	KeyMasked      string     `json:"key_masked"`
 	Email          *string    `json:"email"`
+	HolderName     *string    `json:"holder_name"`
 	Tier           string     `json:"tier"`
 	Status         string     `json:"status"`
 	Platform       string     `json:"platform"`
@@ -54,6 +55,7 @@ func (l *CADLicense) ToResponse() CADLicenseResponse {
 		ID:             l.ID,
 		KeyMasked:      maskKey(l.LicenseKey),
 		Email:          l.Email,
+		HolderName:     l.HolderName,
 		Tier:           l.Tier,
 		Status:         l.Status,
 		Platform:       l.Platform,
@@ -128,20 +130,34 @@ type CADInstallation struct {
 // dan menolak mereka berarti mematikan re-aktivasi pengguna berbayar yang sah.
 // Name opsional (catatan pemilik saja).
 type CADActivateRequest struct {
-	LicenseKey string  `json:"license_key" validate:"required"`
-	DeviceHash string  `json:"device_hash" validate:"required"`
-	Platform   string  `json:"platform" validate:"omitempty,oneof=macos windows"`
-	Email      string  `json:"email" validate:"omitempty,email"`
-	Name       string  `json:"name" validate:"omitempty,max=120"`
-	AppVersion *string `json:"app_version"`
-	OSVersion  *string `json:"os_version"`
+	LicenseKey         string  `json:"license_key" validate:"required"`
+	DeviceHash         string  `json:"device_hash" validate:"required"`
+	PreviousDeviceHash string  `json:"previous_device_hash" validate:"omitempty,max=128"`
+	InstallID          string  `json:"install_id" validate:"omitempty,max=64"`
+	Platform           string  `json:"platform" validate:"omitempty,oneof=macos windows"`
+	Email              string  `json:"email" validate:"omitempty,email"`
+	Name               string  `json:"name" validate:"omitempty,max=120"`
+	AppVersion         *string `json:"app_version"`
+	OSVersion          *string `json:"os_version"`
 }
 
 // CADDeactivateRequest is sent by the CAD app for self-service device transfer:
 // the user releases the current device so they can activate on another one.
+// Optional PreviousDeviceHash + InstallID allow Windows users upgrading from v1.9.1
+// to release their legacy MAC-derived binding before boot revalidation migrates it.
 type CADDeactivateRequest struct {
-	LicenseKey string `json:"license_key" validate:"required"`
-	DeviceHash string `json:"device_hash" validate:"required"`
+	LicenseKey         string `json:"license_key" validate:"required"`
+	DeviceHash         string `json:"device_hash" validate:"required"`
+	PreviousDeviceHash string `json:"previous_device_hash" validate:"omitempty,max=128"`
+	InstallID          string `json:"install_id" validate:"omitempty,max=64"`
+}
+
+// CADMidtransCheckoutRequest creates a dormant fallback Midtrans Snap checkout session
+// for a CAD Lifetime license (1 Mac + 1 Windows).
+type CADMidtransCheckoutRequest struct {
+	Email string `json:"email" validate:"required,email,max=255"`
+	Name  string `json:"name" validate:"omitempty,max=120"`
+	Ref   string `json:"ref" validate:"omitempty,max=64"`
 }
 
 // CADTelemetryRequest is an anonymous, privacy-first event. NO URLs / download history ever.
@@ -167,10 +183,13 @@ type CADTimePoint struct {
 type CADAnalyticsSummary struct {
 	TotalLicenses  int64          `json:"total_licenses"`
 	ActiveLicenses int64          `json:"active_licenses"`
+	UnsoldPool     int64          `json:"unsold_pool"`
 	TotalDevices   int64          `json:"total_devices"`
 	ActiveDevices  int64          `json:"active_devices"` // last 30 days
 	ByVersion      []CADCount     `json:"by_version"`
 	ByOS           []CADCount     `json:"by_os"`
 	ByCountry      []CADCount     `json:"by_country"` // unique installs per country (90d)
 	DailyActive    []CADTimePoint `json:"daily_active"` // last 14 days
+	Funnel30d      []CADCount     `json:"funnel_30d"`   // unique installs by funnel stage (30d)
+	SalesByRef     []CADCount     `json:"sales_by_ref"` // sold CAD licenses grouped by ref/channel
 }

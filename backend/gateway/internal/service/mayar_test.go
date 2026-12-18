@@ -54,6 +54,7 @@ func TestVerifyTransactionPaid(t *testing.T) {
 	defer srv.Close()
 
 	m := NewMayarClient(config.PaymentsConfig{MayarAPIKey: "test-key", MayarAPIBase: srv.URL})
+	m.retryDelay = 0
 
 	t.Run("found and paid", func(t *testing.T) {
 		paid, err := m.VerifyTransactionPaid(context.Background(), wantID)
@@ -96,7 +97,37 @@ func TestVerifyTransactionPaidNon200(t *testing.T) {
 	defer srv.Close()
 
 	m := NewMayarClient(config.PaymentsConfig{MayarAPIKey: "test-key", MayarAPIBase: srv.URL})
+	m.retryDelay = 0
 	if _, err := m.VerifyTransactionPaid(context.Background(), "x"); err == nil {
 		t.Fatal("expected error on non-200 response")
+	}
+}
+
+func TestVerifyTransactionPaid_RetriesOnceOnIndexingLag(t *testing.T) {
+	const wantID = "txn-lag-001"
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		if calls == 1 {
+			_, _ = w.Write([]byte(`{"statusCode":200,"messages":"success","hasMore":false,"data":[]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"statusCode":200,"messages":"success","hasMore":false,"data":[{"id":"` + wantID + `","status":"settled"}]}`))
+	}))
+	defer srv.Close()
+
+	m := NewMayarClient(config.PaymentsConfig{MayarAPIKey: "test-key", MayarAPIBase: srv.URL})
+	m.retryDelay = 0
+
+	paid, err := m.VerifyTransactionPaid(context.Background(), wantID)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !paid {
+		t.Fatal("expected paid=true after single retry")
+	}
+	if calls != 2 {
+		t.Fatalf("calls = %d, want 2", calls)
 	}
 }

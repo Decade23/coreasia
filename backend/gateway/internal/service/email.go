@@ -40,9 +40,65 @@ func (s *EmailService) IsConfigured() bool {
 type resendEmailRequest struct {
 	From    string   `json:"from"`
 	To      []string `json:"to"`
+	ReplyTo string   `json:"reply_to,omitempty"`
 	Subject string   `json:"subject"`
 	HTML    string   `json:"html"`
 	Text    string   `json:"text"`
+}
+
+// LicenseDelivery describes a transactional license delivery email.
+// WinDownloadURL is optional: when non-empty (CoreAsia Download Manager), the
+// email renders both macOS (.dmg) and Windows (.exe) download actions plus
+// dual-platform (1 Mac + 1 Windows) activation instructions. When empty
+// (e.g. CoreAsia Mounter), only the macOS download action is rendered.
+type LicenseDelivery struct {
+	ProductName    string
+	LicenseKey     string
+	MacDownloadURL string
+	WinDownloadURL string
+	SupportEmail   string
+	RecoverURL     string
+	FAQURL         string
+	IdempotencyKey string
+}
+
+// SendLicenseDelivery emails the buyer their license key + OS installer links +
+// activation steps, setting Reply-To to the support address so replies reach
+// support instead of noreply@.
+func (s *EmailService) SendLicenseDelivery(ctx context.Context, toEmail string, d LicenseDelivery) error {
+	if !s.IsConfigured() {
+		slog.Warn("email service tidak dikonfigurasi (RESEND_API_KEY kosong), lewati kirim license key", "to", toEmail)
+		return nil
+	}
+	d = normalizeLicenseDelivery(d, s.cfg.LeadNotificationEmail)
+	subject := fmt.Sprintf("Lisensi %s Anda / Your License Key", d.ProductName)
+
+	reqBody := resendEmailRequest{
+		From:    s.cfg.From,
+		To:      []string{toEmail},
+		ReplyTo: d.SupportEmail,
+		Subject: subject,
+		HTML:    licenseDeliveryHTML(d),
+		Text:    licenseDeliveryText(d),
+	}
+	if strings.TrimSpace(d.IdempotencyKey) != "" {
+		return s.send(ctx, reqBody, "cad-license/"+strings.TrimSpace(d.IdempotencyKey))
+	}
+	return s.send(ctx, reqBody)
+}
+
+func normalizeLicenseDelivery(d LicenseDelivery, fallbackSupport string) LicenseDelivery {
+	if strings.TrimSpace(d.ProductName) == "" {
+		d.ProductName = "CoreAsia Download Manager"
+	}
+	if strings.TrimSpace(d.SupportEmail) == "" {
+		if strings.TrimSpace(fallbackSupport) != "" {
+			d.SupportEmail = strings.TrimSpace(fallbackSupport)
+		} else {
+			d.SupportEmail = "hello@coreasia.id"
+		}
+	}
+	return d
 }
 
 type resendErrorResponse struct {
@@ -51,28 +107,13 @@ type resendErrorResponse struct {
 }
 
 // SendLicenseKey emails the buyer their license key + download link + activation
-// steps. productName is the display name shown in the subject/body (e.g.
-// "CoreAsia Download Manager", "CoreAsia Mounter"); empty falls back to CAD for
-// backward compatibility.
+// steps. Retained as a backward-compatible wrapper around SendLicenseDelivery.
 func (s *EmailService) SendLicenseKey(ctx context.Context, toEmail, licenseKey, downloadURL, productName string) error {
-	if !s.IsConfigured() {
-		slog.Warn("email service tidak dikonfigurasi (RESEND_API_KEY kosong), lewati kirim license key", "to", toEmail)
-		return nil
-	}
-	if productName == "" {
-		productName = "CoreAsia Download Manager"
-	}
-
-	subject := fmt.Sprintf("Lisensi %s Anda / Your License Key", productName)
-
-	reqBody := resendEmailRequest{
-		From:    s.cfg.From,
-		To:      []string{toEmail},
-		Subject: subject,
-		HTML:    licenseKeyHTML(licenseKey, downloadURL, productName),
-		Text:    licenseKeyText(licenseKey, downloadURL, productName),
-	}
-	return s.send(ctx, reqBody)
+	return s.SendLicenseDelivery(ctx, toEmail, LicenseDelivery{
+		ProductName:    productName,
+		LicenseKey:     licenseKey,
+		MacDownloadURL: downloadURL,
+	})
 }
 
 // SendContactLeadNotification alerts the configured sales inbox after a lead
@@ -267,50 +308,110 @@ Referrer: %s`,
 }
 
 func licenseKeyHTML(licenseKey, downloadURL, productName string) string {
+	return licenseDeliveryHTML(normalizeLicenseDelivery(LicenseDelivery{
+		ProductName:    productName,
+		LicenseKey:     licenseKey,
+		MacDownloadURL: downloadURL,
+	}, ""))
+}
+
+func licenseKeyText(licenseKey, downloadURL, productName string) string {
+	return licenseDeliveryText(normalizeLicenseDelivery(LicenseDelivery{
+		ProductName:    productName,
+		LicenseKey:     licenseKey,
+		MacDownloadURL: downloadURL,
+	}, ""))
+}
+
+func licenseDeliveryHTML(d LicenseDelivery) string {
+	d = normalizeLicenseDelivery(d, "")
+	escKey := html.EscapeString(d.LicenseKey)
+	escProd := html.EscapeString(d.ProductName)
+	escMac := html.EscapeString(d.MacDownloadURL)
+	escWin := html.EscapeString(d.WinDownloadURL)
+	escSupport := html.EscapeString(d.SupportEmail)
+
+	var downloadBlock string
+	var scopeNote string
+	var launchTip string
+	if d.WinDownloadURL != "" {
+		downloadBlock = fmt.Sprintf(`    <p style="margin:0 0 12px;">
+      <a href="%s" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 18px;border-radius:8px;margin:0 8px 8px 0;">Unduh macOS (.dmg)</a>
+      <a href="%s" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 18px;border-radius:8px;margin:0 0 8px 0;">Unduh Windows (.exe)</a>
+    </p>`, escMac, escWin)
+		scopeNote = `<p style="font-size:13px;color:#374151;background:#f8fafc;border-radius:8px;padding:12px 14px;line-height:1.6;margin:0 0 20px;"><strong>1 Lisensi = 1 Mac + 1 Windows PC.</strong> Saat aktivasi, masukkan <strong>email yang sama</strong> dengan email pembelian ini.<br /><em>1 license covers 1 Mac + 1 Windows PC. Enter the same email address used at checkout when activating.</em></p>`
+		launchTip = `<p style="font-size:12px;color:#6b7280;line-height:1.6;margin:0 0 20px;"><strong>Catatan buka pertama / First launch:</strong> macOS — klik kanan aplikasi lalu pilih <em>Open</em>. Windows — klik <em>More info → Run anyway</em> bila SmartScreen muncul.</p>`
+	} else {
+		downloadBlock = fmt.Sprintf(`    <p style="margin:0 0 24px;">
+      <a href="%s" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 20px;border-radius:8px;">Unduh %s</a>
+    </p>`, escMac, escProd)
+	}
+
+	var helpLinks string
+	if d.RecoverURL != "" || d.FAQURL != "" {
+		parts := make([]string, 0, 2)
+		if d.FAQURL != "" {
+			parts = append(parts, fmt.Sprintf(`<a href="%s" style="color:#2563eb;text-decoration:none;">FAQ &amp; Panduan</a>`, html.EscapeString(d.FAQURL)))
+		}
+		if d.RecoverURL != "" {
+			parts = append(parts, fmt.Sprintf(`<a href="%s" style="color:#2563eb;text-decoration:none;">Pemulihan Lisensi</a>`, html.EscapeString(d.RecoverURL)))
+		}
+		helpLinks = `<p style="font-size:12px;color:#6b7280;line-height:1.6;margin:0 0 12px;">` + strings.Join(parts, " &middot; ") + `</p>`
+	}
+
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html lang="id">
 <body style="margin:0;padding:24px;background:#f4f5f7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2329;">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;">
-    <h1 style="font-size:20px;margin:0 0 16px;">Terima kasih sudah membeli %[3]s</h1>
+    <h1 style="font-size:20px;margin:0 0 16px;">Terima kasih sudah membeli %s</h1>
     <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Berikut license key Anda. Simpan baik-baik.</p>
     <p style="font-size:13px;color:#6b7280;line-height:1.6;margin:0 0 16px;"><em>Thank you for your purchase. Below is your license key — please keep it safe.</em></p>
 
-    <div style="background:#0f172a;color:#e2e8f0;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:14px;padding:16px;border-radius:8px;word-break:break-all;margin:0 0 24px;">%[1]s</div>
-
+    <div style="background:#0f172a;color:#e2e8f0;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:14px;padding:16px;border-radius:8px;word-break:break-all;margin:0 0 20px;">%s</div>
+    %s
     <p style="font-size:14px;line-height:1.6;margin:0 0 8px;"><strong>Unduh aplikasi / Download the app:</strong></p>
-    <p style="margin:0 0 24px;">
-      <a href="%[2]s" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 20px;border-radius:8px;">Unduh %[3]s</a>
-    </p>
-
+%s
     <p style="font-size:14px;line-height:1.6;margin:0 0 4px;"><strong>Cara aktivasi / How to activate:</strong></p>
     <ol style="font-size:14px;line-height:1.7;margin:0 0 8px;padding-left:20px;">
-      <li>Buka aplikasi %[3]s.</li>
-      <li>Klik <strong>Activate</strong>, lalu tempel (paste) license key di atas.</li>
+      <li>Buka aplikasi %s.</li>
+      <li>Klik <strong>Activate</strong>, masukkan email pembelian dan tempel (paste) license key di atas.</li>
       <li>Selesai — aplikasi aktif di perangkat Anda.</li>
     </ol>
-    <p style="font-size:13px;color:#6b7280;line-height:1.6;margin:0 0 24px;"><em>Open the app, click Activate, paste the key above. Done.</em></p>
-
+    <p style="font-size:13px;color:#6b7280;line-height:1.6;margin:0 0 16px;"><em>Open the app, click Activate, enter your purchase email and paste the key above. Done.</em></p>
+    %s
     <hr style="border:none;border-top:1px solid #e5e7eb;margin:0 0 16px;" />
-    <p style="font-size:12px;color:#9ca3af;line-height:1.6;margin:0;">CoreAsia — PT Inti Asia Teknologi. Butuh bantuan? Balas email ini.</p>
+    %s
+    <p style="font-size:12px;color:#9ca3af;line-height:1.6;margin:0;">CoreAsia — PT Inti Asia Teknologi. Butuh bantuan? Balas email ini atau hubungi <a href="mailto:%s" style="color:#6b7280;">%s</a>.</p>
   </div>
 </body>
-</html>`, licenseKey, downloadURL, productName)
+</html>`, escProd, escKey, scopeNote, downloadBlock, escProd, launchTip, helpLinks, escSupport, escSupport)
 }
 
-func licenseKeyText(licenseKey, downloadURL, productName string) string {
-	return fmt.Sprintf(`Terima kasih sudah membeli %[3]s.
-(Thank you for your purchase.)
-
-License key Anda / Your license key:
-%[1]s
-
-Unduh aplikasi / Download the app:
-%[2]s
-
-Cara aktivasi / How to activate:
-1. Buka aplikasi %[3]s.
-2. Klik Activate, lalu tempel (paste) license key di atas.
-3. Selesai.
-
-CoreAsia — PT Inti Asia Teknologi. Butuh bantuan? Balas email ini.`, licenseKey, downloadURL, productName)
+func licenseDeliveryText(d LicenseDelivery) string {
+	d = normalizeLicenseDelivery(d, "")
+	var b strings.Builder
+	fmt.Fprintf(&b, "Terima kasih sudah membeli %s.\n(Thank you for your purchase.)\n\n", d.ProductName)
+	fmt.Fprintf(&b, "License key Anda / Your license key:\n%s\n\n", d.LicenseKey)
+	if d.WinDownloadURL != "" {
+		b.WriteString("1 Lisensi = 1 Mac + 1 Windows PC (gunakan email pembelian saat aktivasi).\n")
+		b.WriteString("(1 license covers 1 Mac + 1 Windows PC — enter your purchase email when activating.)\n\n")
+		fmt.Fprintf(&b, "Unduh aplikasi / Download the app:\n- macOS (.dmg): %s\n- Windows (.exe): %s\n\n", d.MacDownloadURL, d.WinDownloadURL)
+	} else {
+		fmt.Fprintf(&b, "Unduh aplikasi / Download the app:\n%s\n\n", d.MacDownloadURL)
+	}
+	fmt.Fprintf(&b, "Cara aktivasi / How to activate:\n1. Buka aplikasi %s.\n2. Klik Activate, masukkan email pembelian lalu tempel (paste) license key di atas.\n3. Selesai.\n", d.ProductName)
+	if d.WinDownloadURL != "" {
+		b.WriteString("\nCatatan buka pertama / First launch:\n- macOS: klik kanan aplikasi -> Open.\n- Windows: More info -> Run anyway bila SmartScreen muncul.\n")
+	}
+	if d.FAQURL != "" || d.RecoverURL != "" {
+		b.WriteString("\nPanduan / Help:\n")
+		if d.FAQURL != "" {
+			fmt.Fprintf(&b, "- FAQ: %s\n", d.FAQURL)
+		}
+		if d.RecoverURL != "" {
+			fmt.Fprintf(&b, "- Pemulihan lisensi / Key recovery: %s\n", d.RecoverURL)
+		}
+	}
+	fmt.Fprintf(&b, "\nCoreAsia — PT Inti Asia Teknologi. Butuh bantuan? Balas email ini atau hubungi %s.", d.SupportEmail)
+	return b.String()
 }
