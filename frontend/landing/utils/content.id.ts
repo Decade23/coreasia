@@ -215,14 +215,14 @@ const ID_CONTENT = {
         name: 'CoreAsia Download Manager',
         badge: 'Live',
         icon: 'lucide:download',
-        tagline: 'Download Manager macOS',
+        tagline: 'Download Manager macOS & Windows',
         description:
-          'Download manager premium untuk macOS: simpan video & file dari web dengan satu klik. Engine unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, antrean + riwayat, dan companion browser extension.',
+          'Download manager untuk macOS (Apple Silicon) dan Windows: simpan media & berkas dari web dengan satu klik. Unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, antrean + riwayat lokal, dan ekstensi untuk Chrome, Edge & Firefox. 1 lisensi mencakup 1 Mac + 1 PC Windows.',
         features: [
-          'Auto-capture media via browser extension',
-          'Pemilih kualitas & ekstraksi audio MP3',
-          'Engine cepat multi-koneksi',
-          'Antrean + riwayat tersimpan',
+          '1 lisensi mencakup 1 Mac + 1 PC Windows',
+          'Auto-capture via ekstensi Chrome, Edge & Firefox',
+          'Pemilih kualitas, ekstraksi audio MP3 & multi-koneksi',
+          'Antrean persisten + riwayat tersimpan lokal',
         ],
         ctaLabel: 'Pelajari Download Manager',
         to: '/products/downloader',
@@ -616,28 +616,28 @@ const ID_CONTENT = {
       },
     },
     downloader: {
-      title: 'CoreAsia Download Manager — Unduh Cepat Multi-Koneksi untuk macOS',
+      title: 'CoreAsia Download Manager — Unduh Cepat Multi-Koneksi untuk macOS & Windows',
       description:
-        'CoreAsia Download Manager (CAD) adalah download manager premium untuk macOS (Apple Silicon). Simpan video & file dari web dengan satu klik: engine unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, antrean + riwayat, dan companion browser extension.',
-      kicker: 'Download Manager Premium',
+        'CoreAsia Download Manager (CAD) untuk macOS (Apple Silicon) dan Windows 10/11. 1 lisensi mencakup 1 Mac + 1 PC Windows: unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, antrean + riwayat lokal, dan ekstensi Chrome, Edge & Firefox.',
+      kicker: 'Download Manager untuk macOS & Windows',
       hero: {
         title:
-          'Simpan video &amp; file dari web <span class="ca-gradient-text">dengan satu klik</span>.',
+          'Simpan media &amp; file dari web <span class="ca-gradient-text">dengan satu klik</span>.',
         subtitle:
-          'CoreAsia Download Manager (CAD) adalah download manager premium untuk macOS & Windows dengan engine unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, serta antrean dan riwayat tersimpan — dalam antarmuka yang bersih dan ringan.',
+          'CoreAsia Download Manager (CAD) untuk macOS (Apple Silicon) dan Windows dengan unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, serta antrean dan riwayat tersimpan lokal. Satu lisensi langsung mencakup 1 Mac dan 1 PC Windows.',
         ctaPrimary: 'Unduh untuk macOS',
         ctaSecondary: 'Lihat Harga',
         ctaMac: 'Unduh untuk macOS',
         ctaWin: 'Unduh untuk Windows',
         winBadge: 'Beta',
         alsoOther: 'Juga tersedia untuk',
-        chips: ['macOS · Windows', 'Multi-koneksi', 'MP3 Audio', 'Privasi-first'],
+        chips: ['macOS · Windows', '1 Mac + 1 Windows', 'Multi-koneksi', 'Privasi-first'],
       },
       workflowAside: {
-        label: 'How It Works',
+        label: 'Cara Kerja',
         title: 'Mulai mengunduh dalam 4 langkah',
         installWinDesc:
-          'Unduh installer .exe dari coreasia.id, jalankan, lalu ikuti wizard (per-user, tanpa admin) dan buka aplikasi. Coba gratis selama 3 hari.',
+          'Unduh installer .exe dari coreasia.id, jalankan wizard (per-user, tanpa hak admin), lalu buka aplikasi. Coba gratis selama 3 hari.',
         items: [
           {
             title: '1. Pasang & buka aplikasi',
@@ -645,19 +645,19 @@ const ID_CONTENT = {
               'Unduh file .dmg dari coreasia.id, seret ke folder Applications, lalu jalankan. Coba gratis selama 3 hari.',
           },
           {
-            title: '2. Pasang extension browser',
+            title: '2. Pasang ekstensi browser',
             description:
-              'Tambahkan companion extension untuk Chrome atau Edge agar media yang bisa diunduh terdeteksi langsung dari browser.',
+              'Tambahkan ekstensi pendamping untuk Chrome, Edge, atau Firefox agar media yang bisa diunduh terdeteksi langsung dari browser.',
           },
           {
-            title: '3. Tempel tautan atau pakai extension',
+            title: '3. Tempel tautan atau pakai ekstensi',
             description:
-              'Salin URL ke aplikasi, atau biarkan extension mendeteksi media dan mengirimkannya otomatis ke aplikasi.',
+              'Salin URL ke aplikasi, atau biarkan ekstensi mendeteksi media dan mengirimkannya secara lokal ke aplikasi di komputer Anda.',
           },
           {
             title: '4. Pilih kualitas & unduh',
             description:
-              'Pilih resolusi atau ekstrak audio MP3, lalu biarkan engine multi-koneksi menyelesaikan unduhan dengan cepat. Semua tersimpan rapi di antrean & riwayat.',
+              'Pilih resolusi atau ekstrak audio MP3, lalu biarkan unduhan multi-koneksi menyelesaikannya dengan cepat. Semua tersimpan rapi di antrean & riwayat.',
           },
         ],
       },
@@ -665,12 +665,12 @@ const ID_CONTENT = {
         label: 'Fitur Utama',
         title: 'Semua yang Anda butuhkan untuk mengunduh',
         subtitle:
-          'Dari deteksi media otomatis hingga ekstraksi audio — CoreAsia Download Manager dirancang agar menyimpan apa pun dari web terasa cepat dan rapi.',
+          'Dari deteksi media otomatis hingga ekstraksi audio — CoreAsia Download Manager dirancang agar menyimpan berkas dari web terasa cepat dan rapi di Mac maupun Windows.',
         items: [
           {
-            title: 'Auto-capture via Extension',
+            title: 'Auto-capture via Ekstensi',
             description:
-              'Companion browser extension untuk Chrome & Edge mendeteksi media yang bisa diunduh di halaman dan mengirimkannya langsung ke aplikasi CoreAsia Download Manager di komputer Anda.',
+              'Ekstensi pendamping untuk Chrome, Edge, dan Firefox mendeteksi media yang bisa diunduh di halaman dan mengirimkannya secara lokal ke aplikasi CoreAsia Download Manager di komputer Anda.',
             icon: 'lucide:wand-sparkles',
           },
           {
@@ -682,7 +682,7 @@ const ID_CONTENT = {
           {
             title: 'Unduhan Cepat Multi-koneksi',
             description:
-              'Engine unduhan membuka banyak koneksi sekaligus sehingga file selesai jauh lebih cepat dibanding unduhan satu jalur biasa.',
+              'Membuka beberapa koneksi paralel sehingga file besar selesai jauh lebih cepat dibanding unduhan satu jalur biasa, lengkap dengan resume otomatis saat koneksi terputus.',
             icon: 'lucide:zap',
           },
           {
@@ -694,14 +694,14 @@ const ID_CONTENT = {
           {
             title: 'Antrean & Riwayat Tersimpan',
             description:
-              'Susun banyak unduhan dalam antrean dan biarkan berjalan berurutan. Riwayat tersimpan sehingga Anda selalu bisa menemukan file lama.',
+              'Susun banyak unduhan dalam antrean berurutan yang tetap utuh saat aplikasi ditutup. Riwayat tersimpan lokal agar berkas lama mudah ditemukan.',
             icon: 'lucide:list-checks',
           },
           {
-            title: 'Antarmuka Bersih & Ringan',
+            title: '1 Lisensi = 1 Mac + 1 Windows',
             description:
-              'Tata letak yang rapi dan fokus membuat setiap unduhan mudah diatur. Ringan dijalankan dan langsung enak dipakai tanpa perlu belajar.',
-            icon: 'lucide:sparkles',
+              'Bekerja lintas sistem? Satu Lifetime License aktif bersamaan di 1 Mac (Apple Silicon) dan 1 PC Windows dengan slot perangkat terpisah.',
+            icon: 'lucide:laptop',
           },
         ],
       },
@@ -709,7 +709,9 @@ const ID_CONTENT = {
         label: 'Cara Pakai',
         title: 'Dari halaman web ke file tersimpan',
         subtitle:
-          'Empat langkah sederhana — pasang sekali, lalu simpan apa pun dari browser favorit Anda.',
+          'Empat langkah sederhana — pasang sekali di Mac atau Windows, lalu simpan berkas langsung dari browser favorit Anda.',
+        installWinDesc:
+          'Unduh installer .exe lalu ikuti wizard pemasangan (per-user, tanpa hak admin). Coba gratis 3 hari.',
         steps: [
           {
             title: 'Pasang aplikasi',
@@ -717,92 +719,89 @@ const ID_CONTENT = {
               'Unduh file .dmg lalu seret ke folder Applications. Coba gratis 3 hari.',
           },
           {
-            title: 'Pasang extension browser',
+            title: 'Pasang ekstensi browser',
             description:
-              'Tambahkan companion extension untuk Chrome atau Edge supaya media bisa ditangkap langsung dari halaman.',
+              'Tambahkan ekstensi pendamping untuk Chrome, Edge, atau Firefox supaya media bisa ditangkap langsung dari halaman.',
           },
           {
             title: 'Klik di browser',
             description:
-              'Buka situs apa pun, lalu klik tombol CA Download. Extension juga bisa menangkap media secara otomatis.',
+              'Buka halaman yang memiliki media, lalu klik tombol CA Download. Ekstensi juga dapat menangkap ekspor berkas secara otomatis.',
           },
           {
             title: 'Pilih kualitas & unduh',
             description:
-              'Atur nama file & kualitas (atau audio MP3), lalu tekan Download. Engine multi-koneksi menyelesaikannya dengan cepat.',
+              'Atur nama file & kualitas (atau audio MP3), lalu tekan Download. Unduhan multi-koneksi menyelesaikannya dengan cepat.',
           },
         ],
       },
       platforms: {
         label: 'Platform',
-        title: 'Tersedia di macOS, Windows menyusul',
+        title: 'Tersedia di macOS dan Windows',
         subtitle:
-          'CoreAsia Download Manager hadir lebih dulu untuk macOS (Apple Silicon). Versi Windows sedang disiapkan agar lebih banyak orang bisa menikmati pengalaman yang sama.',
+          'CoreAsia Download Manager tersedia untuk macOS (Apple Silicon) dan Windows 10/11 (64-bit). Satu lisensi berlaku serentak di kedua platform.',
         items: [
           {
             title: 'macOS (Apple Silicon)',
             description:
-              'Tersedia sekarang. Unduh file .dmg langsung dari coreasia.id dan mulai dalam hitungan menit.',
+              'Tersedia untuk Mac Apple Silicon (M1–M5, macOS 14+). Unduh file .dmg langsung dari coreasia.id dan mulai dalam hitungan menit.',
             icon: 'lucide:apple',
             badge: 'Tersedia',
             available: true,
           },
           {
-            title: 'Windows',
+            title: 'Windows 10 / 11 (64-bit)',
             description:
-              'Sedang disiapkan. Versi Windows akan menyusul untuk membawa pengalaman yang sama ke lebih banyak perangkat.',
+              'Tersedia dalam rilis Beta. Installer .exe per-user tanpa hak admin, mencakup fitur inti yang sama dan memakai kunci lisensi yang sama dengan macOS.',
             icon: 'lucide:monitor',
-            badge: 'Menyusul',
-            available: false,
+            badge: 'Beta · Tersedia',
+            available: true,
           },
         ],
       },
       pricing: {
-        label: 'Pricing',
+        label: 'Harga',
         title: 'Harga sederhana, tanpa langganan',
         subtitle:
-          'Coba gratis 3 hari. Setelah itu, beli Lifetime License untuk pemakaian selamanya atau ambil 1-Day Pass untuk kebutuhan sesekali.',
-        popularLabel: 'Paling Populer',
+          'Coba gratis 3 hari dengan seluruh fitur aktif. Setelah itu, beli Lifetime License sekali bayar yang mencakup 1 Mac + 1 PC Windows.',
+        popularLabel: '1 Mac + 1 Windows',
         soonLabel: 'Segera hadir',
+        refundNote: 'Jaminan uang kembali 14 hari · Dikelola oleh PT Inti Asia Teknologi.',
+        idrCheckout: {
+          badge: 'Harga Peluncuran Indonesia',
+          price: 'Rp249.000',
+          description:
+            'Harga peluncuran Indonesia untuk 50 lisensi pertama via QRIS, Virtual Account, & E-Wallet (Mayar). Harga normal Indonesia Rp299.000 · Harga global $29 di Gumroad.',
+          ctaPrimary: 'Beli Rp249.000 (QRIS / VA)',
+          ctaGlobal: 'Atau bayar USD ($29) via Gumroad',
+        },
         plans: [
           {
             name: 'Free Trial',
             action: 'download',
             price: '3 Hari',
-            description: 'Coba semua fitur tanpa biaya. Setelah masa coba berakhir, aplikasi perlu diaktivasi.',
+            description: 'Coba semua fitur di macOS maupun Windows tanpa biaya. Setelah masa coba berakhir, aktifkan lisensi.',
             features: [
               'Akses penuh selama 3 hari',
-              'Tanpa kartu kredit',
-              'Semua fitur inti aktif',
+              'Tanpa kartu kredit atau akun',
+              'Tersedia untuk macOS & Windows',
+              'Semua fitur inti & ekstensi aktif',
             ],
             cta: 'Mulai Coba Gratis',
           },
           {
             name: 'Lifetime License',
             action: 'buy',
-            fsPath: 'coreasia-download-manager',
             price: '$29',
-            description: 'Sekali bayar, pakai selamanya (≈ Rp500rb). Pilihan terbaik untuk pemakaian rutin.',
+            description: 'Sekali bayar, tanpa langganan bulanan. Berlaku untuk 1 Mac + 1 PC Windows.',
             popular: true,
             features: [
-              'Lisensi seumur hidup, sekali bayar',
-              'Semua fitur tanpa batas',
-              'Aktivasi mudah & cepat',
-              'Update untuk versi yang sama',
+              'Sekali bayar, tanpa biaya berlangganan',
+              '1 Mac (Apple Silicon) + 1 PC Windows',
+              'Pembaruan untuk lini versi mayor saat ini',
+              'Pindah perangkat mandiri & jaminan refund 14 hari',
             ],
-            cta: 'Beli Lifetime',
-          },
-          {
-            name: '1-Day Pass',
-            action: 'soon',
-            price: '$9.90',
-            description: 'Butuh sehari saja? Aktifkan akses penuh untuk satu hari pemakaian.',
-            features: [
-              'Akses penuh selama 1 hari',
-              'Cocok untuk kebutuhan sesekali',
-              'Tanpa langganan berulang',
-            ],
-            cta: 'Beli 1-Day Pass',
+            cta: 'Beli Lifetime ($29)',
           },
         ],
       },
@@ -811,21 +810,21 @@ const ID_CONTENT = {
         title: 'Dirancang untuk menghormati privasi Anda',
         items: [
           {
-            title: 'Aktivasi Mudah',
+            title: 'Aktivasi 1 Mac + 1 Windows',
             description:
-              'Aktivasi cukup sekali dan langsung jalan — masukkan lisensi Anda, lalu aplikasi siap dipakai dalam hitungan detik.',
+              'Aktifkan di Mac dan PC Windows Anda dengan kunci lisensi yang sama. Pindah perangkat dapat dilakukan mandiri dari Pengaturan.',
             icon: 'lucide:shield-check',
           },
           {
             title: 'Ramah Privasi',
             description:
-              'Aktivitas unduhan Anda tetap di komputer Anda. CoreAsia Download Manager dirancang untuk menghormati privasi sejak awal.',
+              'Riwayat, tautan, dan berkas unduhan tidak pernah dikirim ke server kami. Ekstensi browser hanya berkomunikasi ke aplikasi lokal di komputer Anda.',
             icon: 'lucide:lock',
           },
           {
-            title: 'Dibuat oleh CoreAsia',
+            title: 'Dibuat oleh PT Inti Asia Teknologi',
             description:
-              'Dikembangkan oleh PT Inti Asia Teknologi (brand CoreAsia). Butuh bantuan? Hubungi kami di hello@coreasia.id.',
+              'Dikembangkan oleh PT Inti Asia Teknologi (CoreAsia). Butuh bantuan pemulihan lisensi atau dukungan teknis? Hubungi hello@coreasia.id.',
             icon: 'lucide:badge-check',
           },
         ],
@@ -854,11 +853,14 @@ const ID_CONTENT = {
         ],
       },
       cta: {
-        title: 'Siap menyimpan apa pun dari web?',
+        title: 'Siap menyimpan media & file dari web lebih cepat?',
         subtitle:
-          'Unduh CoreAsia Download Manager untuk macOS dan coba gratis selama 3 hari. Pasang juga companion extension untuk auto-capture media dari browser.',
-        ctaPrimary: 'Unduh untuk macOS',
+          'Unduh CoreAsia Download Manager untuk macOS atau Windows dan coba gratis 3 hari. Pasang juga ekstensi Chrome, Edge, atau Firefox untuk deteksi otomatis.',
+        ctaPrimary: 'Unduh Gratis (3 Hari)',
         ctaSecondary: 'hello@coreasia.id',
+        faqLabel: 'FAQ & Panduan',
+        changelogLabel: 'Changelog',
+        recoverLabel: 'Pulihkan Lisensi',
         termsPrefix: 'Dengan mengunduh, Anda menyetujui',
         termsLabel: 'Terms',
         termsAnd: '&amp;',
@@ -1053,7 +1055,7 @@ const ID_CONTENT = {
         items: [
           {
             title: 'CoreAsia Download Manager',
-            description: 'Download manager premium untuk macOS',
+            description: 'Download manager untuk macOS & Windows (1 Mac + 1 Windows)',
             icon: 'lucide:download',
             to: '/products/downloader',
           },
@@ -2643,12 +2645,12 @@ const ID_CONTENT = {
         meta: ['Aktivitas pengembangan Maret sampai Agustus 2026', 'Dikerjakan satu pengembang', 'Bukti diperiksa ulang 7 September 2026'],
       },
       {
-        title: 'CoreAsia Downloader',
+        title: 'CoreAsia Download Manager',
         category: 'Aplikasi Desktop',
-        description: 'Aplikasi desktop untuk menyimpan video dan audio dari situs berbagi video. Tempel tautannya, atau biarkan pendamping peramban menemukan media di halaman yang sedang kamu buka. Pilih resolusinya atau ambil audionya saja, lalu unduhan berjalan di antrean yang boleh ditinggal.',
+        description: 'Aplikasi desktop untuk menyimpan media dan berkas dari web. Tempel tautannya, atau biarkan pendamping peramban menemukan media di halaman yang sedang dibuka. Pilih resolusinya atau ambil audionya saja, lalu unduhan berjalan di antrean yang tetap utuh saat ditinggal.',
         link: 'https://coreasia.id/products/downloader',
-        highlights: ['Antrean unduhan berjalan bersamaan dan tidak hilang saat aplikasi ditutup', 'Resolusi dan berkas terjemahan dipilih sebelum unduhan dimulai', 'Pendamping peramban mengirim media yang terdeteksi langsung ke aplikasi', 'Lisensi diperiksa di sisi server, bukan hanya di komputer pemakai'],
-        meta: ['Dipakai perorangan, dipasang sendiri di komputer', 'Tersedia untuk macOS, versi Windows berstatus beta', 'Bisa dicoba gratis tiga hari sebelum membeli'],
+        highlights: ['Antrean unduhan berjalan bersamaan dan tidak hilang saat aplikasi ditutup', 'Resolusi dan berkas teks terjemahan dipilih sebelum unduhan dimulai', 'Pendamping peramban (Chrome, Edge & Firefox) mengirim media secara lokal ke aplikasi', 'Satu lisensi mencakup 1 Mac + 1 PC Windows dengan aktivasi perangkat terverifikasi'],
+        meta: ['Dipakai perorangan, dipasang langsung di komputer', 'Tersedia untuk macOS (Apple Silicon) dan Windows (Beta)', 'Bisa dicoba gratis tiga hari sebelum membeli'],
       },
       {
         title: 'CoreAsia Mounter',
@@ -2790,49 +2792,50 @@ const ID_CONTENT = {
     },
     downloaderPrivacy: {
       title: 'Kebijakan Privasi CoreAsia Download Manager',
-      description: 'Kebijakan privasi CoreAsia Download Manager (aplikasi macOS & browser extension) — bagaimana data Anda diperlakukan. Ramah privasi: data diproses lokal di perangkat Anda.',
-      lastUpdated: 'Terakhir diperbarui: Juni 2026',
+      description: 'Kebijakan privasi CoreAsia Download Manager (aplikasi macOS & Windows beserta ekstensi Chrome, Edge & Firefox) — riwayat dan tautan tetap lokal di perangkat Anda.',
+      lastUpdated: 'Terakhir diperbarui: Desember 2026',
       sections: {
         intro: {
           title: '1. Ringkasan',
-          content: 'CoreAsia Download Manager (selanjutnya "CAD") adalah download manager untuk desktop beserta browser extension pendamping, dikelola oleh {company} (brand CoreAsia). Pemrosesan oleh aplikasi dan extension dilakukan secara lokal di perangkat Anda, dan untuk fungsi inti CAD kami tidak mengumpulkan data pribadi Anda ke server kami — KECUALI sebagaimana dijelaskan dalam Kebijakan ini, yaitu: (a) data pembelian yang diproses oleh penjual sah/Merchant of Record ({mor}) sesuai kebijakan privasi mereka; (b) data diagnostik teknis bila Anda mengaktifkannya (lihat Diagnostik); (c) data aktivasi/identifikasi lisensi bila validasi lisensi daring diaktifkan pada versi mendatang; dan (d) pengungkapan yang diwajibkan hukum atau perintah resmi yang sah. Selebihnya, kami tidak mengunggah riwayat, isi unduhan, atau URL Anda ke server kami, dan kami tidak menjual data pribadi Anda. Bila kami memperkenalkan fitur berbasis server di masa depan, kami akan memperbarui Kebijakan ini sebelum fitur tersebut aktif.',
+          content: 'CoreAsia Download Manager (selanjutnya "CAD") adalah aplikasi download manager untuk macOS dan Windows beserta ekstensi pendamping untuk Chrome, Edge, dan Firefox, dikelola oleh {company} (CoreAsia). Pemrosesan unduhan dilakukan sepenuhnya secara lokal di perangkat Anda. Kami tidak mengunggah riwayat unduhan, nama file, isi unduhan, maupun URL Anda ke server kami, dan kami tidak menjual data pribadi Anda. Data yang diproses secara daring terbatas pada: (a) data transaksi yang diproses oleh penyedia pembayaran ({mor} untuk checkout global USD, atau Mayar untuk checkout lokal IDR di Indonesia); (b) aktivasi & verifikasi lisensi berbasis perangkat; (c) diagnostik teknis ter-pseudonim yang dapat Anda matikan kapan saja di Pengaturan; dan (d) pengungkapan yang diwajibkan hukum yang berlaku.',
         },
         controller: {
           title: '2. Pengendali Data & Peran',
-          content: '{company} adalah pengendali data (data controller) untuk data yang diproses oleh aplikasi, diagnostik opsional, dan aktivasi lisensi. Untuk pembelian, {mor} bertindak sebagai penjual sah (Merchant of Record) dan pengendali/pemroses data pembayaran Anda (nama, email, alamat tagih, data kartu/pajak) sesuai kebijakan privasinya; {company} tidak menyimpan data kartu Anda. Pertanyaan privasi dapat dikirim ke {email}.',
+          content: '{company} adalah pengendali data (data controller) untuk aplikasi desktop, aktivasi lisensi, dan diagnostik teknis. Untuk transaksi global, {mor} bertindak sebagai Merchant of Record dan pemroses data pembayaran Anda sesuai kebijakan privasinya. Untuk transaksi lokal IDR di Indonesia melalui Mayar, {company} adalah penjual langsung dan Mayar memproses pembayaran (QRIS, Virtual Account, E-Wallet). {company} tidak pernah menyimpan data kartu pembayaran Anda. Pertanyaan privasi dapat dikirim ke {email}.',
         },
         extension: {
-          title: '3. Browser Extension (Chrome/Edge)',
-          content: 'Extension pendamping membantu mendeteksi media yang dapat diunduh di halaman yang sedang Anda buka. Untuk itu, extension dapat membaca:',
+          title: '3. Ekstensi Browser (Chrome, Edge & Firefox)',
+          content: 'Ekstensi pendamping membantu mendeteksi media dan berkas ekspor yang dapat diunduh di halaman yang sedang Anda buka. Untuk fungsi lokal tersebut, ekstensi menggunakan izin minimal berikut:',
           items: [
-            'URL tab aktif dan tautan media (mis. video/audio) yang ada di halaman yang Anda buka',
-            'HANYA saat Anda memulai unduhan yang memerlukannya: cookie untuk situs terkait, agar aplikasi dapat mengunduh konten yang membutuhkan sesi login Anda',
+            'URL tab aktif dan tautan media (video/audio/dokumen) yang muncul di halaman yang Anda buka',
+            'Izin webNavigation dan scripting hanya untuk mendeteksi pemutar media serta menangkap berkas ekspor (blob) di dalam halaman dan meneruskannya ke aplikasi lokal di komputer Anda',
+            'HANYA saat Anda memulai unduhan yang memerlukannya: cookie untuk situs terkait agar aplikasi lokal dapat mengunduh konten yang membutuhkan sesi login Anda',
           ],
         },
         extensionLocal: {
-          title: '4. Ke Mana Data Extension Dikirim',
-          content: 'Data di atas dikirim HANYA ke aplikasi CoreAsia Download Manager yang berjalan secara LOKAL di komputer Anda (alamat 127.0.0.1 / localhost). Data ini TIDAK dikirim ke server CoreAsia maupun pihak ketiga mana pun. Extension tidak menjual data, tidak menampilkan iklan, dan tidak melacak aktivitas browsing Anda untuk tujuan periklanan.',
+          title: '4. Ke Mana Data Ekstensi Dikirim',
+          content: 'Seluruh data dari ekstensi dikirim HANYA ke aplikasi CoreAsia Download Manager yang berjalan secara LOKAL di komputer Anda melalui alamat loopback 127.0.0.1:15151 (localhost). Data ini TIDAK pernah dikirim ke server CoreAsia maupun pihak ketiga mana pun. Ekstensi tidak menjual data, tidak menampilkan iklan, dan tidak melacak aktivitas penjelajahan Anda.',
         },
         desktop: {
-          title: '5. Aplikasi Desktop',
-          content: 'Aplikasi desktop berjalan di komputer Anda dan:',
+          title: '5. Aplikasi Desktop (macOS & Windows)',
+          content: 'Aplikasi desktop berjalan secara lokal di Mac atau PC Windows Anda dan:',
           items: [
-            'Mengunduh file yang Anda minta ke folder pilihan Anda',
-            'Menyimpan setelan, lisensi, dan riwayat unduhan secara LOKAL di perangkat Anda',
-            'Tidak mengunggah riwayat unduhan Anda ke server kami',
+            'Mengunduh file yang Anda minta langsung dari sumbernya ke folder pilihan Anda',
+            'Menyimpan setelan, antrean, dan riwayat unduhan secara LOKAL di perangkat Anda',
+            'Tidak pernah mengunggah riwayat, judul file, atau URL unduhan Anda ke server kami',
           ],
         },
         license: {
-          title: '6. Aktivasi Lisensi',
-          content: 'Aktivasi tidak memerlukan akun. Saat ini lisensi divalidasi secara lokal (offline, Ed25519) tanpa mengirim data pribadi ke server kami. Pada versi mendatang, kami dapat memperkenalkan validasi lisensi daring; jika diaktifkan, hanya pengenal lisensi/instalasi minimum yang dikirim untuk mencegah penyalahgunaan, dan Kebijakan ini akan diperbarui sebelum fitur tersebut aktif. Pembelian dan penerbitan lisensi diproses oleh penjual sah ({mor}) sesuai kebijakan privasi mereka.',
+          title: '6. Aktivasi Lisensi Berbasis Perangkat',
+          content: 'Aktivasi tidak memerlukan pembuatan akun. Saat Anda mengaktifkan lisensi (1 lisensi = 1 Mac + 1 PC Windows), aplikasi menghubungi server aktivasi kami untuk mengikat perangkat dan memverifikasi status lisensi. Data yang dikirim terbatas pada: kunci lisensi, email pembeli untuk verifikasi kepemilikan, nama opsional, hash perangkat satu-arah (bukan nomor seri mentah), jenis platform (macos/windows), versi aplikasi, dan versi sistem operasi. Sertifikat lisensi Ed25519 disimpan lokal agar aplikasi tetap berjalan mulus; pencabutan otomatis berlaku saat refund, sengketa, atau chargeback.',
         },
         trial: {
           title: '7. Masa Coba (Trial)',
-          content: 'Masa coba (trial) 3 hari dihitung menggunakan cap waktu lokal di perangkat Anda. Tidak ada data pribadi yang dikumpulkan untuk menjalankan trial.',
+          content: 'Masa coba (trial) gratis 3 hari dihitung menggunakan cap waktu lokal di perangkat Anda. Anda tidak perlu membuat akun atau memasukkan kartu kredit untuk menjalankan trial.',
         },
         diagnostics: {
-          title: '8. Diagnostik Opsional (Opt-In)',
-          content: 'Diagnostik teknis bersifat opsional dan MATI secara default; hanya aktif bila Anda mengaktifkannya sendiri, dan dapat Anda matikan kapan saja. Bila diaktifkan, kami mengirim data teknis terbatas berupa pengenal instalasi yang di-pseudonimkan (hash satu-arah yang tidak dapat dikembalikan ke identitas Anda) beserta versi aplikasi, versi sistem operasi, locale, dan zona waktu. Kami tidak mengirim riwayat, isi unduhan, atau URL Anda. Data ini hanya digunakan untuk diagnostik dan peningkatan kualitas produk.',
+          title: '8. Diagnostik Teknis Ter-pseudonim',
+          content: 'Untuk memantau keandalan rilis dan memperbaiki crash, CAD mengirimkan event teknis ringkas menggunakan pengenal instalasi acak yang di-pseudonimkan (install_id, bukan identitas pribadi Anda). Anda dapat mematikan diagnostik kapan saja melalui Settings → Diagnostics. Daftar lengkap event yang mungkin dikirim hanya terbatas pada 10 jenis: install, app_open, activate, download_started, download_completed, format_selected, update_applied, crash, paywall_shown, dan buy_click — disertai versi aplikasi, versi OS, dan kode negara tingkat jaringan (dari header Cloudflare, tanpa menyimpan alamat IP penuh di tabel event). Kami TIDAK pernah mengirim URL, nama file, isi unduhan, atau riwayat browsing. Data diagnostik disimpan maksimal 12 bulan, dan Anda dapat meminta penghapusan lewat {email}.',
         },
         legalBasis: {
           title: '9. Dasar Pemrosesan & Transfer Lintas Negara',
@@ -2883,32 +2886,32 @@ const ID_CONTENT = {
     },
     downloaderTerms: {
       title: 'Syarat dan Ketentuan CoreAsia Download Manager',
-      description: 'Syarat dan ketentuan penggunaan CoreAsia Download Manager (aplikasi macOS & browser extension). Harap baca dengan saksama sebelum menggunakan produk.',
-      lastUpdated: 'Terakhir diperbarui: Juni 2026',
+      description: 'Syarat dan ketentuan penggunaan CoreAsia Download Manager (aplikasi macOS & Windows beserta ekstensi Chrome, Edge & Firefox). Harap baca dengan saksama sebelum menggunakan produk.',
+      lastUpdated: 'Terakhir diperbarui: Desember 2026',
       sections: {
         intro: {
           title: '1. Ketentuan Umum',
-          content: 'CoreAsia Download Manager ("CAD") adalah download manager untuk macOS (Apple Silicon) beserta browser extension pendamping, dikelola oleh {company} (brand CoreAsia). Dengan mengunduh, memasang, atau menggunakan CAD, Anda menyetujui untuk terikat dengan syarat dan ketentuan ini.',
+          content: 'CoreAsia Download Manager ("CAD") adalah download manager untuk macOS (Apple Silicon) dan Windows (64-bit) beserta ekstensi pendamping untuk Chrome, Edge, dan Firefox, dikelola oleh {company} (CoreAsia). Dengan mengunduh, memasang, atau menggunakan CAD, Anda menyetujui untuk terikat dengan syarat dan ketentuan ini.',
         },
         natureRoles: {
           title: '2. Sifat Alat, Tanpa Hosting, & Peran Para Pihak',
-          content: 'CAD adalah alat berfungsi-ganda (general-purpose) yang dijalankan dan diproses sepenuhnya di perangkat Anda. {company} tidak meng-host, menyimpan ke server kami, menyalin, mengindeks, men-cache, mem-mirror/proxy, mengunggah ulang, maupun mendistribusikan konten apa pun yang Anda akses atau unduh melalui CAD. Seluruh konten ditransfer langsung dari sumber pihak ketiga ke perangkat Anda; kami bukan perantara, penyedia, atau penerbit konten tersebut. CAD memiliki kegunaan sah yang substansial, termasuk mengunduh konten milik Anda sendiri, konten berlisensi terbuka, atau konten yang telah Anda peroleh izinnya. Peran para pihak: {company} adalah pemberi lisensi (licensor) perangkat lunak CAD. {mor} adalah penjual sah (Merchant of Record / seller of record) atas transaksi pembelian Anda; {mor}—bukan {company}—yang berkontrak jual-beli dengan Anda, serta menangani pembayaran, faktur, pajak, dan kewajiban penjual menurut hukum yang berlaku. Ketentuan dan kebijakan {mor} mengatur transaksi jual-beli tersebut. Kebijakan refund {company} merupakan kebijakan tambahan (good-will) di atas hak statutori Anda yang dipenuhi melalui {mor}.',
+          content: 'CAD adalah alat berfungsi-ganda (general-purpose) yang dijalankan dan diproses sepenuhnya di perangkat Anda. {company} tidak meng-host, menyimpan ke server kami, menyalin, mengindeks, men-cache, mem-mirror/proxy, mengunggah ulang, maupun mendistribusikan konten apa pun yang Anda akses atau unduh melalui CAD. Seluruh konten ditransfer langsung dari sumber pihak ketiga ke perangkat Anda; kami bukan perantara, penyedia, atau penerbit konten tersebut. CAD memiliki kegunaan sah yang substansial, termasuk mengunduh konten milik Anda sendiri, konten berlisensi terbuka, atau konten yang telah Anda peroleh izinnya. Peran para pihak: {company} adalah pemberi lisensi (licensor) perangkat lunak CAD. Untuk pembelian global (USD), {mor} bertindak sebagai penjual sah (Merchant of Record) yang menangani pembayaran, faktur, pajak, dan kewajiban penjual. Untuk pembelian lokal Indonesia (IDR) melalui Mayar, {company} adalah penjual langsung. Kebijakan refund {company} berlaku bagi seluruh kanal pembelian sebagai tambahan atas hak statutori Anda.',
         },
         license: {
-          title: '3. Pemberian Lisensi',
-          content: 'Kami memberikan Anda lisensi yang terbatas, non-eksklusif, dan tidak dapat dipindahtangankan untuk menggunakan CoreAsia Download Manager sesuai dengan paket yang Anda beli, untuk penggunaan pribadi Anda. Anda tidak diperbolehkan menjual ulang, menyewakan, mendistribusikan, melakukan rekayasa balik, atau mendistribusikan ulang kunci lisensi tanpa izin tertulis dari kami. Lisensi berlaku selama hak Anda tidak berakhir berdasarkan Pasal 14 (Penghentian) atau karena refund/chargeback sebagaimana diatur dalam Kebijakan Refund. Pengalihan: Anda tidak dapat mengalihkan hak/kewajiban berdasarkan Ketentuan ini tanpa persetujuan tertulis kami. Kami dapat mengalihkan Ketentuan ini, seluruhnya atau sebagian, kepada afiliasi atau dalam rangka merger, akuisisi, reorganisasi, atau penjualan aset, dengan tetap menghormati hak Anda berdasarkan hukum konsumen wajib.',
+          title: '3. Pemberian Lisensi & Definisi Lifetime',
+          content: 'Kami memberikan Anda lisensi pribadi yang terbatas, non-eksklusif, dan tidak dapat dipindahtangankan untuk menggunakan CoreAsia Download Manager pada 1 (satu) perangkat macOS dan 1 (satu) perangkat Windows milik Anda secara bersamaan (slot platform terpisah). Anda dapat memindahkan lisensi ke perangkat baru secara mandiri (self-service Deactivate) maksimal 1 kali setiap 30 hari, atau menghubungi {email} bila perangkat lama rusak/hilang. "Lifetime License" berarti lisensi sekali bayar tanpa biaya berlangganan berulang yang berlaku untuk seluruh lini versi mayor saat pembelian (termasuk seluruh pembaruan minor dan perbaikan keamanan pada lini tersebut); peningkatan ke versi mayor mendatang (mis. v2.0) dapat ditawarkan terpisah. Jika produk dihentikan, versi terakhir yang dirilis tetap dapat digunakan sesuai lisensi Anda. Anda tidak diperbolehkan menjual ulang, menyewakan, mempublikasikan, atau membagikan kunci lisensi.',
         },
         trial: {
           title: '4. Masa Coba (Trial)',
-          content: 'CAD menyediakan masa coba (trial) gratis selama 3 hari. Setelah masa coba berakhir, Anda perlu mengaktifkan lisensi berbayar untuk terus menggunakan fitur yang memerlukan aktivasi. Masa coba dihitung menggunakan cap waktu lokal di perangkat Anda.',
+          content: 'CAD menyediakan masa coba (trial) gratis selama 3 hari dengan seluruh fitur aktif. Setelah masa coba berakhir, Anda perlu mengaktifkan Lifetime License untuk melanjutkan pemakaian. Masa coba dihitung menggunakan cap waktu lokal di perangkat Anda.',
         },
         pricing: {
           title: '5. Pembayaran dan Lisensi',
-          content: 'Harga dapat berubah sewaktu-waktu untuk pembelian baru; perubahan harga tidak memengaruhi lisensi yang telah Anda beli. Produk Lifetime adalah pembayaran satu kali tanpa biaya berlangganan berulang. Penjual sah (Merchant of Record / seller of record) untuk transaksi adalah {mor}, yang berkontrak jual-beli dengan Anda serta memproses pembayaran, faktur, dan pajak sesuai kebijakannya; pajak yang berlaku dapat ditampilkan atau ditambahkan sesuai yurisdiksi Anda saat checkout. Pilihan lisensi yang tersedia:',
+          content: 'Harga dapat berubah sewaktu-waktu untuk pembelian baru; perubahan harga tidak memengaruhi lisensi yang telah Anda beli. Lisensi yang ditawarkan:',
           items: [
-            'Lifetime License — sekali bayar, tanpa biaya berlangganan berulang',
-            '1-Day Pass — akses selama 1 hari',
-            'Pembelian dan penerbitan lisensi ditangani oleh {mor} sebagai penjual sah (Merchant of Record); pajak yang berlaku dapat ditambahkan sesuai yurisdiksi Anda saat checkout',
+            'Lifetime License — sekali bayar tanpa langganan, mencakup 1 Mac (Apple Silicon) + 1 PC Windows (64-bit)',
+            'Pembelian global (USD) diproses melalui {mor} sebagai Merchant of Record; pajak yang berlaku (VAT/GST) dapat ditambahkan sesuai yurisdiksi Anda saat checkout',
+            'Pembelian lokal Indonesia (IDR via QRIS, Virtual Account, atau E-Wallet) bila aktif diproses langsung oleh {company} melalui gerbang pembayaran Mayar',
           ],
         },
         refund: {
@@ -2949,8 +2952,8 @@ const ID_CONTENT = {
           content: '(1) Pengecualian kerugian (berlaku umum, dengan carve-out konsumen). Sejauh diizinkan hukum yang berlaku, {company} tidak bertanggung jawab atas kerugian tidak langsung, insidental, khusus, konsekuensial, atau punitif, termasuk kehilangan data, kehilangan keuntungan, atau gangguan usaha, yang timbul dari penggunaan atau ketidakmampuan menggunakan CAD. (2) Plafon agregat (cap) — hanya pengguna bisnis. Bagi pengguna bisnis/komersial, sejauh diizinkan hukum, tanggung jawab total dan agregat {company} yang timbul dari atau terkait CAD, lisensi, atau Ketentuan ini—dalam kontrak, perbuatan melawan hukum (termasuk kelalaian), maupun dasar lain—tidak melebihi jumlah biaya lisensi yang benar-benar diterima {company} atas produk terkait dalam 12 (dua belas) bulan sebelum peristiwa yang menimbulkan klaim. Batas ini bersifat akumulatif atas seluruh klaim dan tidak diperbarui per kejadian. (3) Konsumen (afirmatif). Plafon agregat pada ayat (2) tidak berlaku bagi konsumen. Tanggung jawab kami kepada konsumen ditentukan oleh hukum yang berlaku; tidak ada dalam Pasal ini yang membatasi tanggung jawab kepada konsumen di bawah batas yang dijamin hukum konsumen wajib (termasuk UU No. 8 Tahun 1999 dan, bila berlaku, hukum konsumen Uni Eropa/Inggris). (4) Carve-out non-derogable & keterpisahan. Tidak ada dalam Pasal 12 dan 13 yang mengecualikan atau membatasi tanggung jawab yang tidak dapat dikecualikan menurut hukum, termasuk atas: (i) kematian atau cedera badan akibat kelalaian kami; (ii) penipuan atau pernyataan keliru yang disengaja; (iii) kelalaian berat (gross negligence) atau kesalahan yang disengaja; dan (iv) hak statutori konsumen yang tidak dapat dikesampingkan. Apabila suatu pembatasan dinyatakan tidak berlaku, pembatasan tersebut dipisahkan (severable) dan sisanya tetap berlaku penuh.',
         },
         termination: {
-          title: '14. Penghentian',
-          content: 'Kami berhak menghentikan atau menangguhkan lisensi Anda apabila Anda melanggar syarat dan ketentuan ini. Anda juga dapat berhenti menggunakan CAD kapan saja dengan menghapus aplikasi dan extension dari perangkat Anda. Lisensi juga berakhir secara otomatis dan seketika apabila pembayaran Anda di-refund, dibatalkan, atau di-chargeback. Karena alasan teknis, kunci lisensi luring (offline) tidak selalu dapat dinonaktifkan dari jarak jauh; setiap penggunaan CAD setelah pengakhiran yang sah merupakan penggunaan tanpa lisensi dan melanggar Ketentuan ini. Pengecualian hak konsumen: Ketentuan ini tidak berlaku bagi—dan tidak menjadikan "pelanggaran"—penggunaan yang sah dalam rangka Anda menjalankan hak refund atau hak pembatalan (withdrawal) statutori Anda; selama dan sepanjang hak tersebut berlaku, penggunaan Anda tetap sah hingga refund/pembatalan tuntas diproses.',
+          title: '14. Penghentian & Pencabutan Otomatis',
+          content: 'Kami berhak menghentikan atau menangguhkan lisensi Anda apabila Anda melanggar syarat dan ketentuan ini. Anda juga dapat berhenti menggunakan CAD kapan saja dengan menghapus aplikasi dan ekstensi dari perangkat Anda. Lisensi berakhir secara otomatis dan dicabut di sisi server (beserta seluruh slot perangkat macOS dan Windows yang terikat) segera setelah pembayaran Anda di-refund penuh, dibatalkan, atau di-chargeback. Setiap penggunaan CAD setelah pengakhiran yang sah merupakan penggunaan tanpa lisensi dan melanggar Ketentuan ini. Pengecualian hak konsumen: ketentuan ini tidak menjadikan "pelanggaran" atas penggunaan yang sah selama Anda menjalankan hak refund atau pembatalan (withdrawal) statutori hingga prosesnya tuntas.',
         },
         disputeResolution: {
           title: '15. Hukum yang Berlaku & Penyelesaian Sengketa',
@@ -2976,47 +2979,47 @@ const ID_CONTENT = {
     },
     downloaderRecover: {
       title: 'Temukan License Key Anda',
-      description: 'Kehilangan license key CoreAsia Download Manager atau pindah Mac? Ikuti langkah pemulihan ini — cek email pembelian, Gumroad Library, atau hubungi kami.',
-      subtitle: 'Key hilang atau ganti Mac? Hampir semua kasus selesai dalam dua menit lewat langkah di bawah — tanpa perlu menunggu balasan support.',
+      description: 'Kehilangan license key CoreAsia Download Manager atau ganti Mac / PC Windows? Ikuti langkah pemulihan ini — cek email pembelian, Gumroad Library, bukti bayar Mayar, atau hubungi kami.',
+      subtitle: 'Key hilang atau ganti Mac / PC Windows? Hampir semua kasus selesai dalam dua menit lewat langkah di bawah — tanpa perlu menunggu balasan support.',
       cta: 'Email kami untuk pemulihan key',
       ctaSubject: 'Pemulihan license key CADM',
       sections: {
         email: {
           title: '1. Cek email pembelian Anda',
-          content: 'License key dikirim otomatis ke email Anda segera setelah pembelian — dari CoreAsia dan (untuk pembelian Gumroad) juga tercantum di receipt Gumroad. Coba langkah ini dulu:',
+          content: 'License key dikirim otomatis ke email Anda segera setelah pembayaran berhasil — baik untuk pembelian via Gumroad maupun Mayar (QRIS / VA). Coba langkah ini dulu:',
           items: [
-            'Cari di inbox dengan kata kunci "CoreAsia Download Manager" atau "license key".',
+            'Cari di kotak masuk dengan kata kunci "CoreAsia Download Manager" atau "license key".',
             'Periksa folder Spam / Junk / Promotions — email otomatis kadang tersaring ke sana.',
-            'Pastikan Anda mencari di alamat email yang dipakai saat checkout (bisa berbeda dari email utama Anda).',
+            'Pastikan Anda mencari di alamat email yang dipakai saat checkout (email yang sama juga wajib dipakai saat aktivasi di aplikasi).',
           ],
         },
         gumroad: {
-          title: '2. Beli lewat Gumroad? Buka Library Anda',
-          content: 'Semua pembelian Gumroad tersimpan permanen di akun Anda. Buka gumroad.com/library, masuk dengan email yang Anda pakai saat membeli, lalu buka produk "CoreAsia Download Manager" — receipt di dalamnya memuat license key Anda dan tombol kirim-ulang receipt ke email.',
+          title: '2. Beli lewat Gumroad atau Mayar?',
+          content: 'Untuk pembelian Gumroad: buka gumroad.com/library, masuk dengan email pembelian Anda, lalu buka "CoreAsia Download Manager" untuk melihat receipt dan tombol kirim-ulang. Untuk pembelian lokal via Mayar: siapkan ID transaksi dari email bukti bayar Mayar, lalu kirim ke {email} bila email lisensi tidak ditemukan.',
         },
         transfer: {
-          title: '3. Ganti Mac atau key tertolak "sudah aktif di perangkat lain"?',
-          content: 'Lisensi Anda berlaku untuk satu Mac pada satu waktu, dan Anda bisa memindahkannya sendiri:',
+          title: '3. Ganti Mac / PC Windows atau key tertolak "sudah aktif di perangkat lain"?',
+          content: 'Satu lisensi mencakup 1 Mac + 1 PC Windows sekaligus (slot terpisah — mengaktifkan di Windows tidak mengganggu Mac Anda, dan sebaliknya). Untuk pindah ke komputer baru di OS yang sama:',
           items: [
-            'Di Mac lama: buka CoreAsia Download Manager → Settings → License → "Deactivate this device".',
-            'Di Mac baru: buka aplikasi → Activate → masukkan license key yang sama.',
-            'Mac lama sudah tidak bisa diakses (rusak/terjual)? Hubungi kami — setelah verifikasi pembelian, kami lepaskan kunci perangkatnya dari server.',
+            'Di komputer lama: buka CoreAsia Download Manager → Settings → License → "Deactivate this device".',
+            'Di komputer baru: buka aplikasi → Activate → masukkan email pembelian dan license key yang sama (pindah mandiri tersedia 1× per 30 hari).',
+            'Komputer lama sudah tidak bisa diakses (rusak/terjual)? Hubungi {email} — setelah verifikasi pembelian, kami lepaskan slot perangkatnya dari server.',
           ],
         },
         contact: {
           title: '4. Masih belum ketemu? Kami bantu',
-          content: 'Kirim email ke {email} DARI alamat email yang Anda pakai saat membeli, dan sertakan: perkiraan tanggal pembelian serta nomor order (jika ada — tertera di receipt Gumroad). Kami balas maksimal 1×24 jam. Demi keamanan, jangan pernah membagikan license key Anda kepada siapa pun.',
+          content: 'Kirim email ke {email} DARI alamat email yang Anda pakai saat membeli, dan sertakan perkiraan tanggal pembelian serta nomor order (Gumroad atau Mayar). Kami balas maksimal 1×24 jam. Demi keamanan, jangan pernah membagikan license key Anda kepada siapa pun.',
         },
       },
     },
     downloaderRefund: {
       title: 'Kebijakan Pengembalian Dana CoreAsia Download Manager',
-      description: 'Kebijakan refund CoreAsia Download Manager — jaminan uang kembali 14 hari, hak konsumen, dan ketentuan Merchant of Record ({mor}).',
-      lastUpdated: 'Terakhir diperbarui: Juni 2026',
+      description: 'Kebijakan refund CoreAsia Download Manager — jaminan uang kembali 14 hari untuk Lifetime License (1 Mac + 1 Windows), hak konsumen, dan prosedur pengajuan.',
+      lastUpdated: 'Terakhir diperbarui: Desember 2026',
       sections: {
         intro: {
           title: '1. Ringkasan',
-          content: 'Kebijakan ini menjelaskan ketentuan pengembalian dana untuk pembelian lisensi CoreAsia Download Manager ("CAD") dari {company}. Kami menyediakan masa coba gratis 3 hari agar Anda dapat menilai kompatibilitas sebelum membeli, dan jaminan uang kembali 14 hari untuk lisensi Lifetime. Kebijakan ini diberikan sebagai tambahan atas, dan tidak mengurangi, hak konsumen wajib Anda menurut hukum yang berlaku. Pembelian Anda diproses oleh {mor} sebagai Merchant of Record.',
+          content: 'Kebijakan ini menjelaskan ketentuan pengembalian dana untuk pembelian Lifetime License CoreAsia Download Manager ("CAD", mencakup 1 Mac + 1 PC Windows) dari {company}. Kami menyediakan masa coba gratis 3 hari sebelum membeli dan jaminan uang kembali 14 hari untuk lisensi Lifetime. Kebijakan ini berlaku untuk pembelian global melalui {mor} (Merchant of Record) maupun pembelian lokal Indonesia melalui Mayar, tanpa mengurangi hak konsumen wajib Anda menurut hukum yang berlaku.',
         },
         trialFirst: {
           title: '2. Coba Gratis Dulu',
@@ -3047,16 +3050,16 @@ const ID_CONTENT = {
           content: 'Kebijakan dan jaminan ini diberikan sebagai tambahan atas, dan tidak mengurangi, hak konsumen wajib yang Anda miliki menurut hukum yang berlaku — termasuk hak pembatalan dan jaminan kesesuaian produk bagi konsumen di Uni Eropa, EEA, dan Inggris (kecuali bila hak tersebut telah berakhir secara sah karena Anda meminta dan menyetujui pelaksanaan segera saat checkout), serta hak menurut Undang-Undang No. 8 Tahun 1999 tentang Perlindungan Konsumen di Indonesia. Bila hak wajib memberi Anda perlindungan lebih luas, hak itulah yang berlaku.',
         },
         products: {
-          title: '9. Produk: Lifetime & 1-Day Pass',
-          content: '"Lifetime" berarti lisensi sekali bayar yang berlaku tanpa biaya berulang untuk lini versi mayor CoreAsia Download Manager yang berlaku saat pembelian, termasuk semua update dalam lini versi tersebut. Peningkatan ke versi mayor berikutnya dapat ditawarkan secara terpisah. Jika kami menghentikan produk, lisensi Anda tetap berfungsi pada versi terakhir yang dirilis. Jaminan uang kembali 14 hari berlaku untuk lisensi Lifetime. Untuk 1-Day Pass: masa berlaku dimulai sejak license key dikirim kepada Anda; karena layanan dilaksanakan segera setelah pengiriman, 1-Day Pass tidak dapat dikembalikan setelah key dikirim, kecuali hukum yang berlaku menentukan lain.',
+          title: '9. Lisensi Lifetime (1 Mac + 1 Windows)',
+          content: '"Lifetime License" berarti lisensi sekali bayar tanpa biaya berulang untuk lini versi mayor CoreAsia Download Manager saat pembelian, mencakup semua pembaruan dalam lini versi tersebut serta 1 slot macOS dan 1 slot Windows. Peningkatan ke versi mayor berikutnya dapat ditawarkan secara terpisah. Jika produk dihentikan, lisensi Anda tetap berfungsi pada versi terakhir yang dirilis. Jaminan uang kembali 14 hari berlaku penuh untuk Lifetime License; setelah refund disetujui, lisensi dan seluruh perangkat terikat dicabut otomatis di server.',
         },
         howTo: {
           title: '10. Cara Mengajukan',
-          content: 'Kirim email ke {email} dengan menyertakan nomor order / Order Reference dan email yang Anda pakai saat pembelian. Ceritakan kendala Anda dan kami bantu secepatnya.',
+          content: 'Kirim email ke {email} dengan menyertakan nomor order / ID transaksi (Gumroad atau Mayar) dan email yang Anda pakai saat pembelian. Untuk pembelian IDR via QRIS/VA di Mayar, sertakan juga informasi rekening tujuan bila diperlukan untuk pengembalian dana.',
         },
         processing: {
           title: '11. Proses & Waktu',
-          content: 'Setelah disetujui, pengembalian dana diproses melalui {mor} ke metode pembayaran asli Anda, dengan estimasi 5–10 hari kerja setelah persetujuan; waktu aktual bergantung pada penyedia pembayaran dan bank penerbit Anda. Refund diproses dalam mata uang transaksi asli. Jika pembayaran Anda dikonversi oleh bank atau penyedia kartu, jumlah yang Anda terima dapat sedikit berbeda akibat selisih kurs atau biaya konversi pihak ketiga, yang berada di luar kendali kami maupun {mor}.',
+          content: 'Setelah disetujui, refund pembelian global diproses melalui {mor} ke metode pembayaran asli dalam estimasi 5–10 hari kerja; refund pembelian lokal IDR (Mayar) diproses dalam 3–7 hari kerja. Waktu aktual bergantung pada bank atau penyedia pembayaran Anda. Refund diproses dalam mata uang transaksi asli.',
         },
         dispute: {
           title: '12. Sebelum Mengajukan Sengketa (Chargeback)',
@@ -3075,6 +3078,149 @@ const ID_CONTENT = {
           content: '{company}. Untuk pertanyaan tentang kebijakan ini atau pengajuan pengembalian dana, hubungi kami di {email}.',
         },
       },
+    },
+    downloaderFaq: {
+      title: 'FAQ & Panduan CoreAsia Download Manager',
+      description: 'Jawaban lengkap seputar pemasangan di macOS & Windows (Gatekeeper & SmartScreen), lisensi 1 Mac + 1 Windows, pindah perangkat, ekstensi browser, refund 14 hari, dan pemecahan masalah.',
+      kicker: 'Pusat Bantuan CADM',
+      subtitle: 'Semua yang perlu Anda tahu sebelum memasang, mengaktifkan lisensi di Mac & Windows, atau menghubungi tim dukungan kami.',
+      allCategories: 'Semua Topik',
+      stillNeedHelpTitle: 'Masih ada pertanyaan lain?',
+      stillNeedHelpDesc: 'Tim kami membalas email dukungan maksimal 1×24 jam di hari kerja.',
+      contactCta: 'Email hello@coreasia.id',
+      recoverCta: 'Pulihkan License Key',
+      categories: [
+        {
+          id: 'install',
+          label: 'Pemasangan & Peringatan OS',
+          items: [
+            {
+              q: 'Di macOS muncul peringatan "unidentified developer" / Gatekeeper. Apakah aman?',
+              a: 'Ya, aman selama Anda mengunduh langsung dari coreasia.id atau assets.coreasia.id. Sementara proses sertifikat Developer ID organisasi selesai, klik kanan pada aplikasi CoreAsia Download Manager di folder Applications → pilih Open → klik Open sekali. Setelah itu macOS akan mengingat pilihan Anda dan membukanya seperti biasa.',
+            },
+            {
+              q: 'Di Windows muncul layar biru Windows Defender SmartScreen ("Windows protected your PC"). Kenapa?',
+              a: 'Versi Windows saat ini berstatus Beta dan penandatanganan kode (code signing) resmi sedang disiapkan pada gelombang rilis berikutnya. Karena itu SmartScreen menampilkan peringatan untuk aplikasi baru. Pastikan berkas berasal dari assets.coreasia.id, lalu klik "More info" → "Run anyway". Installer berjalan per-user tanpa meminta hak administrator.',
+            },
+            {
+              q: 'Perangkat apa saja yang didukung?',
+              a: 'macOS 14+ pada Mac Apple Silicon (M1, M2, M3, M4, M5) dan Windows 10/11 (64-bit). Mac berbasis prosesor Intel belum didukung.',
+            },
+          ],
+        },
+        {
+          id: 'license',
+          label: 'Lisensi & Lintas Platform',
+          items: [
+            {
+              q: 'Apakah 1 lisensi benar-benar berlaku untuk Mac dan Windows sekaligus?',
+              a: 'Benar. Setiap Lifetime License otomatis menyediakan 1 slot macOS dan 1 slot Windows yang terpisah. Anda dapat memakai CADM bersamaan di MacBook dan PC Windows Anda tanpa membeli dua kali.',
+            },
+            {
+              q: 'Apa arti "Lifetime License"? Apakah ada biaya tahunan?',
+              a: 'Tidak ada langganan bulanan atau tahunan. Anda bayar sekali untuk seluruh lini versi mayor saat ini (v1.x) termasuk seluruh pembaruan fitur minor dan perbaikan bug. Versi mayor mendatang (jika suatu saat dirilis, mis. v2.0) bersifat opsional.',
+            },
+            {
+              q: 'Bagaimana cara kerja Free Trial 3 hari?',
+              a: 'Unduh dan jalankan aplikasi — seluruh fitur inti langsung aktif selama 3 hari tanpa membuat akun dan tanpa kartu kredit. Setelah 3 hari berakhir, Anda cukup memasukkan kunci lisensi di menu Settings → License.',
+            },
+            {
+              q: 'Kenapa email saat aktivasi harus sama dengan email pembelian?',
+              a: 'Pencocokan email melindungi lisensi Anda dari penyalahgunaan kunci yang bocor. Gunakan alamat email yang sama dengan yang tercantum di receipt pembelian Gumroad atau Mayar Anda.',
+            },
+          ],
+        },
+        {
+          id: 'transfer',
+          label: 'Pindah Perangkat & Pemulihan',
+          items: [
+            {
+              q: 'Bagaimana cara memindahkan lisensi ke Mac atau PC Windows baru?',
+              a: 'Di komputer lama, buka CoreAsia Download Manager → Settings → License → klik "Deactivate this device". Lalu buka aplikasi di komputer baru dan aktifkan dengan kunci yang sama. Pemindahan mandiri tersedia 1 kali setiap 30 hari.',
+            },
+            {
+              q: 'Bagaimana jika komputer lama rusak, hilang, atau sudah terformat?',
+              a: 'Kirim email ke hello@coreasia.id dari alamat email pembelian Anda (sertakan nomor order bila ada). Setelah verifikasi, kami akan melepaskan slot perangkat lama langsung dari server tanpa memotong masa pakai lisensi Anda.',
+            },
+            {
+              q: 'Saya kehilangan email berisi license key. Bagaimana cara menemukannya?',
+              a: 'Buka halaman Pemulihan Lisensi (/downloader/recover) untuk mengecek Gumroad Library atau meminta kirim ulang melalui hello@coreasia.id.',
+            },
+          ],
+        },
+        {
+          id: 'extension',
+          label: 'Ekstensi Browser & Privasi',
+          items: [
+            {
+              q: 'Browser apa saja yang didukung ekstensi pendamping?',
+              a: 'Google Chrome, Microsoft Edge (dan browser berbasis Chromium seperti Brave) melalui Chrome Web Store, serta Mozilla Firefox melalui Mozilla Add-ons.',
+            },
+            {
+              q: 'Mengapa ekstensi meminta izin halaman & cookie? Apakah riwayat saya dikirim ke server?',
+              a: 'Tidak pernah. Ekstensi hanya membaca tautan media pada tab aktif dan (jika situs memerlukan login) meneruskan cookie sesi langsung ke aplikasi desktop lokal Anda di 127.0.0.1:15151. Tidak ada riwayat, URL, atau file yang dikirim ke server CoreAsia.',
+            },
+          ],
+        },
+        {
+          id: 'billing',
+          label: 'Pembayaran, Refund & Uninstall',
+          items: [
+            {
+              q: 'Metode pembayaran apa saja yang tersedia?',
+              a: 'Pengguna di Indonesia dapat membayar dengan QRIS, Virtual Account, atau E-Wallet melalui Mayar saat checkout lokal aktif, atau kartu kredit/debit & PayPal dalam USD melalui Gumroad.',
+            },
+            {
+              q: 'Bagaimana kebijakan jaminan uang kembali 14 hari?',
+              a: 'Jika CADM tidak cocok untuk alur kerja Anda, kirim email ke hello@coreasia.id dalam 14 hari sejak pembelian beserta nomor order. Kami proses pengembalian dana penuh dan menonaktifkan lisensi terkait di server.',
+            },
+            {
+              q: 'Bagaimana cara uninstall bersih jika tidak lagi digunakan?',
+              a: 'Di macOS: tutup aplikasi, hapus CoreAsia Download Manager dari folder Applications (opsional: hapus ~/Library/Application Support/CoreAsia Download Manager). Di Windows: buka Settings → Apps → Installed apps → CoreAsia Download Manager → Uninstall. Jangan lupa hapus ekstensi dari menu Extensions browser Anda.',
+            },
+          ],
+        },
+        {
+          id: 'troubleshooting',
+          label: 'Pemecahan Masalah',
+          items: [
+            {
+              q: 'Ekstensi menampilkan status "App tidak berjalan" padahal aplikasi sudah terpasang.',
+              a: 'Pastikan aplikasi desktop CoreAsia Download Manager sedang terbuka (periksa menu bar macOS atau system tray Windows). Jika firewall lokal memblokir loopback 127.0.0.1 port 15151, izinkan akses lokal untuk CoreAsia Download Manager.',
+            },
+            {
+              q: 'Di Windows, ganti Wi-Fi atau nyalakan VPN apakah membuat lisensi terkunci?',
+              a: 'Mulai versi 1.9.2, identitas perangkat Windows tidak lagi bergantung pada alamat jaringan/MAC, melainkan pengenal mesin sistem yang stabil — sehingga ganti Wi-Fi, tethering, atau VPN tetap berjalan lancar tanpa konflik aktivasi.',
+            },
+          ],
+        },
+      ],
+    },
+    downloaderChangelog: {
+      title: 'Catatan Rilis CoreAsia Download Manager',
+      description: 'Riwayat pembaruan CoreAsia Download Manager untuk macOS, Windows, dan ekstensi browser — fitur baru, peningkatan stabilitas, dan perbaikan keamanan.',
+      kicker: 'Changelog Publik',
+      subtitle: 'Catatan pembaruan resmi untuk aplikasi macOS (Apple Silicon), Windows (Beta), dan ekstensi Chrome, Edge & Firefox.',
+      downloadCta: 'Unduh Versi Terbaru',
+      faqCta: 'Baca FAQ',
+      cadenceNote: 'Aplikasi memberi notifikasi saat rilis baru tersedia. Pembaruan dalam lini v1.x gratis bagi seluruh pemilik Lifetime License.',
+    },
+    downloaderCheckout: {
+      title: 'Checkout CoreAsia Download Manager',
+      description: 'Selesaikan pembelian Lifetime License CoreAsia Download Manager (1 Mac + 1 Windows).',
+      kicker: 'Pembelian Lisensi',
+      subtitle: 'Lifetime License — sekali bayar, berlaku untuk 1 Mac (Apple Silicon) + 1 PC Windows.',
+      dormantTitle: 'Checkout langsung tersedia via Gumroad',
+      dormantDesc: 'Halaman pembayaran alternatif sedang dalam mode siaga. Anda dapat langsung menyelesaikan pembelian lisensi melalui halaman checkout resmi kami.',
+      dormantCta: 'Lanjut ke Checkout Resmi',
+      emailLabel: 'Email pembeli (untuk pengiriman & aktivasi lisensi)',
+      emailPlaceholder: 'nama@email.com',
+      nameLabel: 'Nama lengkap (opsional)',
+      namePlaceholder: 'Nama Anda',
+      payButton: 'Lanjut ke Pembayaran',
+      processing: 'Menyiapkan pembayaran...',
+      finishBanner: 'Pembayaran diterima! Kunci lisensi beserta tautan unduhan macOS & Windows dikirim otomatis ke email Anda dalam 1–2 menit.',
+      errorFallback: 'Checkout tidak tersedia sementara. Silakan gunakan tombol checkout utama atau hubungi hello@coreasia.id.',
     },
   },
   // Error pages

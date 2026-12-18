@@ -20,6 +20,7 @@ const genProduct = ref('cad')
 const genResult = ref<string[]>([])
 const deleteTarget = ref<string | null>(null)
 const releaseTarget = ref<string | null>(null)
+const revokeTarget = ref<string | null>(null)
 
 // Filter produk untuk tab Lisensi ('' = semua). Label produk hardcoded — nama produk,
 // bukan teks yang diterjemahkan.
@@ -80,6 +81,13 @@ const confirmRelease = async () => {
   if (releaseTarget.value) {
     await cad.deactivateDevice(releaseTarget.value)
     releaseTarget.value = null
+  }
+}
+
+const confirmRevoke = async () => {
+  if (revokeTarget.value) {
+    await cad.setStatus(revokeTarget.value, 'revoked')
+    revokeTarget.value = null
   }
 }
 
@@ -177,7 +185,7 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
 
     <!-- ANALYTICS -->
     <div v-if="tab === 'analytics'" class="space-y-5">
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="ca-card p-5">
           <p class="text-xs uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.totalLicenses') }}</p>
           <p class="mt-2 text-2xl font-bold text-[var(--ca-text)]">{{ summary?.total_licenses ?? 0 }}</p>
@@ -185,6 +193,16 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
         <div class="ca-card p-5">
           <p class="text-xs uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.activeLicenses') }}</p>
           <p class="mt-2 text-2xl font-bold text-[var(--ca-text)]">{{ summary?.active_licenses ?? 0 }}</p>
+        </div>
+        <div class="ca-card p-5">
+          <p class="text-xs uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.unsoldPool') }}</p>
+          <p
+            class="mt-2 text-2xl font-bold"
+            :class="(summary?.unsold_pool ?? 0) < 20 ? 'text-amber-400' : 'text-[var(--ca-text)]'"
+          >{{ summary?.unsold_pool ?? 0 }}</p>
+          <p v-if="(summary?.unsold_pool ?? 0) < 20" class="mt-1 text-[0.7rem] font-medium text-amber-400">
+            {{ tc('cad.unsoldPoolLow') }}
+          </p>
         </div>
         <div class="ca-card p-5">
           <p class="text-xs uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.totalDevices') }}</p>
@@ -197,6 +215,42 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
       </div>
 
       <div class="grid gap-4 lg:grid-cols-2">
+        <div class="ca-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.funnel30d') }}</h3>
+          <p v-if="!summary?.funnel_30d?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
+          <div v-for="row in summary?.funnel_30d || []" :key="row.label" class="mb-2">
+            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
+              <span class="font-mono">{{ row.label }}</span><span>{{ row.count }}</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div class="h-2 rounded-full bg-emerald-400" :style="{ width: barWidth(row.count, summary?.funnel_30d || []) + '%' }" />
+            </div>
+          </div>
+        </div>
+        <div class="ca-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.salesByRef') }}</h3>
+          <p v-if="!summary?.sales_by_ref?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
+          <div v-for="row in summary?.sales_by_ref || []" :key="row.label" class="mb-2">
+            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
+              <span class="truncate pr-2 font-mono">{{ row.label }}</span><span>{{ row.count }}</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div class="h-2 rounded-full bg-amber-400" :style="{ width: barWidth(row.count, summary?.sales_by_ref || []) + '%' }" />
+            </div>
+          </div>
+        </div>
+        <div class="ca-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.dailyActive') }}</h3>
+          <p v-if="!summary?.daily_active?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
+          <div v-for="row in summary?.daily_active || []" :key="row.date" class="mb-2">
+            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
+              <span class="font-mono">{{ row.date }}</span><span>{{ row.count }}</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div class="h-2 rounded-full bg-[var(--ca-accent)]" :style="{ width: barWidth(row.count, summary?.daily_active || []) + '%' }" />
+            </div>
+          </div>
+        </div>
         <div class="ca-card p-5">
           <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.byVersion') }}</h3>
           <p v-if="!summary?.by_version?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
@@ -261,6 +315,7 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
               <th class="px-3 py-2">{{ tc('cad.colKey') }}</th>
               <th class="px-3 py-2">Product</th>
               <th class="px-3 py-2">{{ tc('cad.colEmail') }}</th>
+              <th class="px-3 py-2">{{ tc('cad.colChannel') }}</th>
               <th class="px-3 py-2">{{ tc('cad.colTier') }}</th>
               <th class="px-3 py-2">{{ tc('cad.platform') }}</th>
               <th class="px-3 py-2">{{ tc('cad.colStatus') }}</th>
@@ -276,7 +331,14 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
               <td class="px-3 py-2">
                 <span class="rounded-full px-2 py-0.5 text-xs font-semibold" :class="productClass(l.product)">{{ productLabel(l.product) }}</span>
               </td>
-              <td class="px-3 py-2 text-[var(--ca-muted)]">{{ l.email || '-' }}</td>
+              <td class="px-3 py-2 text-[var(--ca-muted)]">
+                <div>{{ l.email || '-' }}</div>
+                <div v-if="l.holder_name" class="text-[0.7rem] text-[var(--ca-subtle)]">{{ l.holder_name }}</div>
+              </td>
+              <td class="px-3 py-2 max-w-[180px] text-xs text-[var(--ca-muted)]">
+                <div class="truncate font-mono" :title="l.order_ref || ''">{{ l.order_ref || '-' }}</div>
+                <div v-if="l.notes" class="truncate text-[0.7rem] text-[var(--ca-subtle)]" :title="l.notes">{{ l.notes }}</div>
+              </td>
               <td class="px-3 py-2 text-[var(--ca-muted)]">{{ l.tier }}</td>
               <td class="px-3 py-2 text-[var(--ca-muted)]">{{ l.platform || '-' }}</td>
               <td class="px-3 py-2">
@@ -290,7 +352,7 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
                   <button v-if="can('cad:licenses:copy')" type="button" class="ca-header-btn !h-8 !min-w-8" :title="tc('cad.copy')" @click="cad.copyKey(l.id)">
                     <Icon name="lucide:copy" class="h-3.5 w-3.5" />
                   </button>
-                  <button v-if="can('cad:licenses:update') && l.status === 'active'" type="button" class="ca-header-btn !h-8 !min-w-8" :title="tc('cad.revoke')" :disabled="saving" @click="cad.setStatus(l.id, 'revoked')">
+                  <button v-if="can('cad:licenses:update') && l.status === 'active'" type="button" class="ca-header-btn !h-8 !min-w-8 text-amber-400" :title="tc('cad.revoke')" :disabled="saving" @click="revokeTarget = l.id">
                     <Icon name="lucide:ban" class="h-3.5 w-3.5" />
                   </button>
                   <button v-if="can('cad:licenses:update') && l.status !== 'active'" type="button" class="ca-header-btn !h-8 !min-w-8" :title="tc('cad.activate')" :disabled="saving" @click="cad.setStatus(l.id, 'active')">
@@ -451,6 +513,17 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
         <div class="mt-6 flex justify-center gap-3">
           <button type="button" class="ca-btn-secondary" @click="releaseTarget = null">{{ tc('common.cancel') }}</button>
           <button type="button" class="ca-btn-primary" :disabled="saving" @click="confirmRelease">{{ tc('cad.releaseDevice') }}</button>
+        </div>
+      </div>
+    </ConsoleModal>
+
+    <!-- Revoke license confirm -->
+    <ConsoleModal :show="!!revokeTarget" :title="tc('cad.revokeConfirmTitle')" size="sm" @close="revokeTarget = null">
+      <div class="text-center">
+        <p class="text-sm text-[var(--ca-muted)]">{{ tc('cad.revokeConfirmBody') }}</p>
+        <div class="mt-6 flex justify-center gap-3">
+          <button type="button" class="ca-btn-secondary" @click="revokeTarget = null">{{ tc('common.cancel') }}</button>
+          <button type="button" class="ca-btn-danger !px-4 !py-2.5" :disabled="saving" @click="confirmRevoke">{{ tc('cad.revoke') }}</button>
         </div>
       </div>
     </ConsoleModal>

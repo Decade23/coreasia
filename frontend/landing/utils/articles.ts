@@ -285,13 +285,13 @@ Tergantung aplikasinya, jadi ini layak diperiksa sebelum memilih. Perhatikan ter
 
 ### Apakah CADM bisa dipakai di Mac Intel atau Windows?
 
-Belum. CADM saat ini tersedia untuk macOS 11 ke atas dengan chip Apple Silicon (M1–M5). Versi untuk Mac Intel maupun Windows belum tersedia.
+CADM tersedia untuk **macOS (Apple Silicon M1–M5)** dan **Windows 10/11 (64-bit, rilis Beta)** — dan satu lisensi langsung mencakup **1 Mac + 1 PC Windows**. Mac berbasis prosesor Intel saat ini belum didukung.
 
 ## Coba Sendiri, Gratis
 
-Cara paling cepat menilai sebuah download manager adalah memakainya langsung. CADM gratis diunduh dengan trial 3 hari akses penuh — cukup untuk menguji resume, antrian, dan akselerasinya di koneksi Anda sendiri.
+Cara paling cepat menilai sebuah download manager adalah memakainya langsung. CADM gratis diunduh untuk macOS maupun Windows dengan trial 3 hari akses penuh — cukup untuk menguji resume, antrian, dan akselerasinya di koneksi Anda sendiri.
 
-[Unduh CoreAsia Download Manager untuk Mac →](/products/downloader)
+[Unduh CoreAsia Download Manager (macOS & Windows) →](/products/downloader) · [Baca FAQ & Panduan →](/downloader/faq)
     `.trim(),
   },
   {
@@ -399,7 +399,7 @@ Untuk koneksi rumahan, 2–3 unduhan aktif biasanya titik optimal. Lebih dari it
 
 Enam tips pertama gratis dan layak dicoba siapa pun. Kalau setelah itu unduhan Anda masih mentok — terutama dari server yang membatasi kecepatan per koneksi — download manager multi-koneksi adalah lompatan berikutnya.
 
-[Coba CoreAsia Download Manager gratis — trial penuh 3 hari →](/products/downloader)
+[Coba CoreAsia Download Manager gratis (macOS & Windows) — trial penuh 3 hari →](/products/downloader) · [Lihat FAQ →](/downloader/faq)
     `.trim(),
   },
   {
@@ -476,17 +476,17 @@ Dengan download manager, satu unduhan gagal tidak menggagalkan antrian — file 
 
 ### Apakah batch download harus pakai aplikasi berbayar?
 
-Tidak harus untuk mencoba. CADM misalnya gratis diunduh dengan trial 3 hari akses penuh; setelah itu lisensinya bayar sekali untuk selamanya (lifetime, tanpa langganan) untuk 1 Mac. Prinsip batch download di artikel ini pun tetap berguna apa pun tool yang Anda pilih.
+Tidak harus untuk mencoba. CADM misalnya gratis diunduh dengan trial 3 hari akses penuh; setelah itu lisensinya bayar sekali untuk selamanya (lifetime, tanpa langganan) yang mencakup 1 Mac + 1 PC Windows. Prinsip batch download di artikel ini pun tetap berguna apa pun tool yang Anda pilih.
 
-### Apakah CADM bisa dipakai di semua Mac?
+### Apakah CADM bisa dipakai di semua Mac dan Windows?
 
-CADM membutuhkan macOS 11 atau lebih baru dan Mac dengan chip Apple Silicon (M1 hingga M5). Mac berbasis Intel belum didukung.
+CADM mendukung macOS dengan chip Apple Silicon (M1 hingga M5) serta Windows 10/11 64-bit (Beta) dalam satu lisensi yang sama. Mac berbasis Intel belum didukung.
 
-## Coba Sendiri di Mac Anda
+## Coba Sendiri di Perangkat Anda
 
 Daftar 50 link tidak harus berarti 50 kali klik. Kumpulkan URL-nya, tempel sekali, biarkan antrian yang bekerja — Anda tinggal memeriksa hasilnya yang sudah rapi di folder masing-masing.
 
-[Download CoreAsia Download Manager gratis — trial 3 hari akses penuh →](/products/downloader)
+[Download CoreAsia Download Manager gratis (macOS & Windows) — trial 3 hari →](/products/downloader) · [Baca FAQ →](/downloader/faq)
     `.trim(),
   },
   {
@@ -552,7 +552,7 @@ Bonusnya, karena ini download manager penuh, Anda juga mendapat:
 - **Batch download** — tempel banyak URL sekaligus atau impor daftar dari file .txt. Kalau Anda sering mengunduh banyak file kerja sekaligus, artikel [cara download banyak file sekaligus di Mac](/artikel/cara-download-banyak-file-sekaligus-di-mac) membahasnya lebih dalam.
 - **Browser extension** (Chrome/Edge/Brave di Chrome Web Store, tersedia juga untuk Firefox) yang menangkap unduhan dari browser dalam satu klik — 100% berjalan lokal, tanpa mengirim data keluar.
 
-CADM gratis diunduh dengan trial 3 hari akses penuh, lalu lisensi lifetime bayar sekali tanpa langganan (1 Mac per lisensi). Syaratnya: macOS 11 ke atas dengan chip Apple Silicon (M1–M5).
+CADM gratis diunduh dengan trial 3 hari akses penuh, lalu lisensi lifetime bayar sekali tanpa langganan (mencakup 1 Mac + 1 PC Windows). Tersedia untuk macOS Apple Silicon (M1–M5) dan Windows 10/11 64-bit (Beta).
 
 ## FAQ
 
@@ -576,7 +576,7 @@ Saat ini belum. CADM membutuhkan macOS 11 atau lebih baru dengan chip Apple Sili
 
 Membereskan folder Downloads yang telanjur penuh memang butuh satu sesi bersih-bersih. Tapi menjaganya tetap rapi ke depan tidak harus mengandalkan disiplin — biarkan file terorganisir otomatis sejak detik pertama selesai diunduh.
 
-[Coba CoreAsia Download Manager gratis — trial 3 hari akses penuh →](/products/downloader)
+[Coba CoreAsia Download Manager gratis (macOS & Windows) — trial 3 hari →](/products/downloader) · [Lihat FAQ →](/downloader/faq)
     `.trim(),
   },
   {
@@ -660,7 +660,7 @@ Untuk unduhan kecil dan sesekali, browser sudah cukup. Download manager baru ter
 
 ## Unduh Tanpa Takut Terputus
 
-Download gagal memang tidak bisa dihilangkan sepenuhnya — kondisi jaringan dan server di luar kendali Anda. Tapi dengan pencegahan yang tepat plus aplikasi yang mendukung resume, unduhan terputus tinggal dilanjutkan, bukan diulang dari nol. [Coba CoreAsia Download Manager gratis →](/products/downloader)
+Download gagal memang tidak bisa dihilangkan sepenuhnya — kondisi jaringan dan server di luar kendali Anda. Tapi dengan pencegahan yang tepat plus aplikasi yang mendukung resume, unduhan terputus tinggal dilanjutkan, bukan diulang dari nol. [Coba CoreAsia Download Manager gratis untuk macOS & Windows →](/products/downloader) · [Lihat FAQ →](/downloader/faq)
     `.trim(),
   },
   {

@@ -7,6 +7,7 @@ export interface CadLicense {
   id: string
   key_masked: string
   email: string | null
+  holder_name?: string | null
   tier: string
   /** "cad" | "mounter" — baris lama tanpa field ini dianggap "cad". */
   product?: string
@@ -47,12 +48,15 @@ export interface CadTimePoint {
 export interface CadSummary {
   total_licenses: number
   active_licenses: number
+  unsold_pool: number
   total_devices: number
   active_devices: number
   by_version: CadCount[]
   by_os: CadCount[]
   by_country: CadCount[]
   daily_active: CadTimePoint[]
+  funnel_30d: CadCount[]
+  sales_by_ref: CadCount[]
 }
 
 export const useCadConsole = () => {

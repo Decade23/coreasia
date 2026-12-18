@@ -85,21 +85,35 @@ export const LEADKU = {
 } as const
 
 // Unduhan installer CoreAsia Download Manager per-OS (di-host di R2/assets.coreasia.id).
-// Halaman produk memilih otomatis via useOS(); Windows masih BETA (belum ter-sign).
+// Halaman produk memilih otomatis via useOS(); Windows masih BETA sampai code-signing aktif.
 export const DOWNLOADS = {
     mac: 'https://assets.coreasia.id/CoreAsia-Download-Manager.dmg',
     windows: 'https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe',
     windowsBeta: true,
 } as const
 
-// ──────────────────────────────────────
-// FastSpring (Merchant of Record) — popup checkout (SBL)
-// ──────────────────────────────────────
-export const FASTSPRING = {
-    sbl: 'https://sbl.onfastspring.com/sbl/1.0.7/fastspring-builder.min.js',
-    // TEST storefront; ganti ke 'coreasia.onfastspring.com/popup-coreasia' saat Live Mode aktif
-    storefront: 'coreasia.test.onfastspring.com/popup-coreasia',
-    productPath: 'coreasia-download-manager',
+// Harga lokal Indonesia (Mayar: QRIS, VA, E-Wallet) untuk CoreAsia Download Manager.
+// Hanya ditampilkan pada locale Bahasa Indonesia saat NUXT_PUBLIC_CAD_MAYAR_BUY_URL aktif.
+export const CAD_CHECKOUT_ID = {
+    launchPriceIdr: 249_000,
+    launchPriceDisplay: 'Rp249.000',
+    launchQuota: 50,
+    normalPriceIdr: 299_000,
+    normalPriceDisplay: 'Rp299.000',
+    globalPriceUsd: 29,
+    globalPriceDisplay: '$29',
+} as const
+
+// Tautan halaman pendukung CoreAsia Download Manager.
+export const CAD_LINKS = {
+    product: '/products/downloader',
+    faq: '/downloader/faq',
+    changelog: '/downloader/changelog',
+    recover: '/downloader/recover',
+    checkout: '/downloader/checkout',
+    privacy: '/downloader/privacy',
+    terms: '/downloader/terms',
+    refund: '/downloader/refund',
 } as const
 
 export const BRAND_ASSETS = {

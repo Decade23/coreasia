@@ -32,6 +32,11 @@ const actionOptions = computed(() => [
   { label: tc('audit.actions.totp_enable'), value: 'totp_enable', class: 'ca-pill-emerald' },
   { label: tc('audit.actions.totp_disable'), value: 'totp_disable', class: 'ca-pill-danger' },
   { label: tc('audit.actions.totp_reset'), value: 'totp_reset', class: 'ca-pill-danger' },
+  { label: tc('audit.actions.auto_revoke'), value: 'auto_revoke', class: 'ca-pill-danger' },
+  { label: tc('audit.actions.migrate_device_hash'), value: 'migrate_device_hash', class: 'ca-pill-info' },
+  { label: tc('audit.actions.generate'), value: 'generate', class: 'ca-pill-emerald' },
+  { label: tc('audit.actions.import'), value: 'import', class: 'ca-pill-info' },
+  { label: tc('audit.actions.deactivate'), value: 'deactivate', class: 'ca-pill-gold' },
 ])
 
 const columns = computed(() => [
@@ -49,6 +54,8 @@ const resourceOptions = computed(() => [
   { label: tc('audit.filters.adminUsers'), value: 'admin_users' },
   { label: tc('audit.filters.botSchedules'), value: 'bot_schedules' },
   { label: tc('audit.filters.files'), value: 'files' },
+  { label: tc('audit.filters.cadLicenses'), value: 'cad_licenses' },
+  { label: tc('audit.filters.cadInstallations'), value: 'cad_installations' },
 ])
 
 const tableData = computed(() =>

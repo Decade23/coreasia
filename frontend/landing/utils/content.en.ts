@@ -242,14 +242,14 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         name: 'CoreAsia Download Manager',
         badge: 'Live',
         icon: 'lucide:download',
-        tagline: 'macOS Download Manager',
+        tagline: 'macOS & Windows Download Manager',
         description:
-          'A premium download manager for macOS: save videos & files from the web in one click. Fast multi-connection download engine, quality picker, MP3 audio extraction, queue + history, and a companion browser extension.',
+          'A desktop download manager for macOS (Apple Silicon) and Windows: save media & files from the web in one click. Fast multi-connection downloads, quality picker, MP3 audio extraction, local queue + history, and a companion extension for Chrome, Edge & Firefox. 1 license covers 1 Mac + 1 Windows PC.',
         features: [
-          'Auto-capture media via the browser extension',
-          'Quality picker & MP3 audio extraction',
-          'Fast multi-connection engine',
-          'Queue + saved history',
+          '1 license covers 1 Mac + 1 Windows PC',
+          'Auto-capture via Chrome, Edge & Firefox extension',
+          'Quality picker, MP3 audio extraction & multi-connection speed',
+          'Persistent queue + local download history',
         ],
         ctaLabel: 'Explore Download Manager',
         to: '/products/downloader',
@@ -808,28 +808,28 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       },
     },
     downloader: {
-      title: 'CoreAsia Download Manager — Fast Multi-Connection Downloads for macOS',
+      title: 'CoreAsia Download Manager — Fast Multi-Connection Downloads for macOS & Windows',
       description:
-        'CoreAsia Download Manager (CAD) is a premium download manager for macOS (Apple Silicon). Save videos & files from the web in one click: a fast multi-connection engine, quality picker, MP3 audio extraction, queue + history, and a companion browser extension.',
-      kicker: 'Premium Download Manager',
+        'CoreAsia Download Manager (CAD) for macOS (Apple Silicon) and Windows 10/11. 1 license covers 1 Mac + 1 Windows PC: fast multi-connection downloads, quality picker, MP3 audio extraction, local queue + history, and Chrome, Edge & Firefox extension.',
+      kicker: 'Download Manager for macOS & Windows',
       hero: {
         title:
-          'Save videos &amp; files from the web <span class="ca-gradient-text">in one click</span>.',
+          'Save media &amp; files from the web <span class="ca-gradient-text">in one click</span>.',
         subtitle:
-          'CoreAsia Download Manager (CAD) is a premium download manager for macOS & Windows with a fast multi-connection engine, quality picker, MP3 audio extraction, plus a saved queue and history — all in a clean, lightweight interface.',
+          'CoreAsia Download Manager (CAD) for macOS (Apple Silicon) and Windows with fast multi-connection downloads, a quality picker, MP3 audio extraction, plus a persistent local queue and history. One license covers both 1 Mac and 1 Windows PC.',
         ctaPrimary: 'Download for macOS',
         ctaSecondary: 'See Pricing',
         ctaMac: 'Download for macOS',
         ctaWin: 'Download for Windows',
         winBadge: 'Beta',
         alsoOther: 'Also available for',
-        chips: ['macOS · Windows', 'Multi-connection', 'MP3 Audio', 'Privacy-first'],
+        chips: ['macOS · Windows', '1 Mac + 1 Windows', 'Multi-connection', 'Privacy-first'],
       },
       workflowAside: {
         label: 'How It Works',
         title: 'Start downloading in 4 steps',
         installWinDesc:
-          'Download the .exe installer from coreasia.id, run it, then follow the wizard (per-user, no admin) and open the app. Try it free for 3 days.',
+          'Download the .exe installer from coreasia.id, run the setup wizard (per-user, no admin required), and launch the app. Try it free for 3 days.',
         items: [
           {
             title: '1. Install & open the app',
@@ -839,17 +839,17 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           {
             title: '2. Install the browser extension',
             description:
-              'Add the companion extension for Chrome or Edge so downloadable media is detected right inside your browser.',
+              'Add the companion extension for Chrome, Edge, or Firefox so downloadable media is detected right inside your browser.',
           },
           {
             title: '3. Paste a link or use the extension',
             description:
-              'Copy a URL into the app, or let the extension detect media and send it to the app automatically.',
+              'Copy a URL into the app, or let the extension detect media and send it locally to the app on your computer.',
           },
           {
             title: '4. Pick a quality & download',
             description:
-              'Choose a resolution or extract MP3 audio, then let the multi-connection engine finish the download fast. Everything stays organized in your queue & history.',
+              'Choose a resolution or extract MP3 audio, then let multi-connection acceleration finish the download fast. Everything stays organized in your queue & history.',
           },
         ],
       },
@@ -857,12 +857,12 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         label: 'Key Features',
         title: 'Everything you need to download',
         subtitle:
-          'From automatic media detection to audio extraction — CoreAsia Download Manager is built to make saving anything from the web feel fast and tidy.',
+          'From automatic media detection to audio extraction — CoreAsia Download Manager is built to make saving files from the web fast and tidy on both Mac and Windows.',
         items: [
           {
             title: 'Auto-capture via Extension',
             description:
-              'A companion browser extension for Chrome & Edge detects downloadable media on the page and sends it straight to the CoreAsia Download Manager app on your computer.',
+              'A companion browser extension for Chrome, Edge, and Firefox detects downloadable media on the page and sends it locally to CoreAsia Download Manager on your computer.',
             icon: 'lucide:wand-sparkles',
           },
           {
@@ -874,26 +874,26 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           {
             title: 'Fast Multi-connection Downloads',
             description:
-              'The download engine opens many connections at once, so files finish far faster than an ordinary single-stream download.',
+              'Opens parallel connections so large files finish significantly faster than single-stream browser downloads, with automatic resume when interrupted.',
             icon: 'lucide:zap',
           },
           {
             title: 'MP3 Audio Extraction',
             description:
-              'Grab just the audio and save it as MP3 — perfect for music, podcasts, or study material without the video.',
+              'Grab just the audio and save it as MP3 — ideal for podcasts, lectures, or study material without the video.',
             icon: 'lucide:music',
           },
           {
             title: 'Saved Queue & History',
             description:
-              'Line up multiple downloads in a queue and let them run in order. Your history is saved so you can always find older files.',
+              'Line up multiple downloads in a persistent queue that survives app restarts. History stays local on your machine so past files are always easy to find.',
             icon: 'lucide:list-checks',
           },
           {
-            title: 'Clean, Lightweight Interface',
+            title: '1 License = 1 Mac + 1 Windows',
             description:
-              'A tidy, focused layout makes every download easy to manage. It runs light and feels intuitive from the first use.',
-            icon: 'lucide:sparkles',
+              'Work across platforms? A single Lifetime License activates simultaneously on 1 Mac (Apple Silicon) and 1 Windows PC with independent device slots.',
+            icon: 'lucide:laptop',
           },
         ],
       },
@@ -901,7 +901,9 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         label: 'How to Use',
         title: 'From a web page to a saved file',
         subtitle:
-          'Four simple steps — set it up once, then save anything from your favorite browser.',
+          'Four simple steps — set it up once on Mac or Windows, then save files straight from your favorite browser.',
+        installWinDesc:
+          'Download the .exe installer and follow the setup wizard (per-user, no admin). Try it free for 3 days.',
         steps: [
           {
             title: 'Install the app',
@@ -911,41 +913,41 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           {
             title: 'Install the browser extension',
             description:
-              'Add the companion extension for Chrome or Edge so media can be captured right from the page.',
+              'Add the companion extension for Chrome, Edge, or Firefox so media can be captured straight from the page.',
           },
           {
             title: 'Click in your browser',
             description:
-              'Open any site, then click the CA Download button. The extension can also capture media automatically.',
+              'Open any page with downloadable media and click CA Download. The extension can also capture in-browser file exports automatically.',
           },
           {
             title: 'Pick a quality & download',
             description:
-              'Set the file name & quality (or MP3 audio), then hit Download. The multi-connection engine finishes it fast.',
+              'Set the file name & quality (or MP3 audio), then hit Download. Multi-connection acceleration finishes it fast.',
           },
         ],
       },
       platforms: {
         label: 'Platform',
-        title: 'Available on macOS, Windows coming soon',
+        title: 'Available on macOS and Windows',
         subtitle:
-          'CoreAsia Download Manager arrives first for macOS (Apple Silicon). A Windows version is in the works so more people can enjoy the same experience.',
+          'CoreAsia Download Manager runs on macOS (Apple Silicon) and Windows 10/11 (64-bit). One license covers both platforms simultaneously.',
         items: [
           {
             title: 'macOS (Apple Silicon)',
             description:
-              'Available now. Download the .dmg directly from coreasia.id and get started in minutes.',
+              'Available now for Apple Silicon Macs (M1–M5, macOS 14+). Download the .dmg directly from coreasia.id and get started in minutes.',
             icon: 'lucide:apple',
             badge: 'Available',
             available: true,
           },
           {
-            title: 'Windows',
+            title: 'Windows 10 / 11 (64-bit)',
             description:
-              'In the works. A Windows version is coming to bring the same experience to more devices.',
+              'Available now in Beta. Per-user .exe installer requiring no admin rights, with the same core experience and shared license key as macOS.',
             icon: 'lucide:monitor',
-            badge: 'Coming soon',
-            available: false,
+            badge: 'Beta · Available',
+            available: true,
           },
         ],
       },
@@ -953,48 +955,38 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         label: 'Pricing',
         title: 'Simple pricing, no subscription',
         subtitle:
-          'Try it free for 3 days. After that, buy a Lifetime License for unlimited use or grab a 1-Day Pass for occasional needs.',
-        popularLabel: 'Most Popular',
+          'Try every feature free for 3 days. Then unlock a one-time Lifetime License covering 1 Mac + 1 Windows PC.',
+        popularLabel: '1 Mac + 1 Windows',
         soonLabel: 'Coming soon',
+        refundNote: '14-day money-back guarantee · Built by PT Inti Asia Teknologi.',
+        idrCheckout: null,
         plans: [
           {
             name: 'Free Trial',
             action: 'download',
             price: '3 Days',
-            description: 'Try every feature at no cost. After the trial ends, the app needs activation.',
+            description: 'Try every feature on macOS or Windows at no cost. Activate a license when the trial ends.',
             features: [
               'Full access for 3 days',
-              'No credit card',
-              'All core features active',
+              'No credit card or account required',
+              'Available for macOS & Windows',
+              'All core features & browser extension included',
             ],
             cta: 'Start Free Trial',
           },
           {
             name: 'Lifetime License',
             action: 'buy',
-            fsPath: 'coreasia-download-manager',
             price: '$29',
-            description: 'Pay once, use forever (≈ Rp500k). The best choice for regular use.',
+            description: 'One-time payment, no recurring subscription. Covers 1 Mac + 1 Windows PC.',
             popular: true,
             features: [
-              'Lifetime license, one-time payment',
-              'All features, unlimited',
-              'Quick, easy activation',
-              'Updates for the same version',
+              'One-time payment, no subscription',
+              '1 Mac (Apple Silicon) + 1 Windows PC',
+              'All updates within the current major version line',
+              'Self-service device transfer & 14-day refund guarantee',
             ],
-            cta: 'Buy Lifetime',
-          },
-          {
-            name: '1-Day Pass',
-            action: 'soon',
-            price: '$9.90',
-            description: 'Just need a day? Activate full access for a single day of use.',
-            features: [
-              'Full access for 1 day',
-              'Great for occasional needs',
-              'No recurring subscription',
-            ],
-            cta: 'Buy 1-Day Pass',
+            cta: 'Buy Lifetime ($29)',
           },
         ],
       },
@@ -1003,21 +995,21 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         title: 'Built to respect your privacy',
         items: [
           {
-            title: 'Easy Activation',
+            title: '1 Mac + 1 Windows Activation',
             description:
-              'Activate once and you are ready to go — enter your license and the app is up and running in seconds.',
+              'Activate on both your Mac and Windows PC with the same key. Move your license to a new machine anytime from Settings.',
             icon: 'lucide:shield-check',
           },
           {
             title: 'Privacy-friendly',
             description:
-              'Your download activity stays on your computer. CoreAsia Download Manager is designed to respect your privacy from the start.',
+              'Your download history, URLs, and files stay strictly on your computer. The browser extension communicates only with your local desktop app.',
             icon: 'lucide:lock',
           },
           {
-            title: 'Made by CoreAsia',
+            title: 'Made by PT Inti Asia Teknologi',
             description:
-              'Built by PT Inti Asia Teknologi (the CoreAsia brand). Need help? Reach us at hello@coreasia.id.',
+              'Built by PT Inti Asia Teknologi (CoreAsia). Need license recovery or technical help? Email hello@coreasia.id.',
             icon: 'lucide:badge-check',
           },
         ],
@@ -1046,11 +1038,14 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         ],
       },
       cta: {
-        title: 'Ready to save anything from the web?',
+        title: 'Ready to save media & files from the web faster?',
         subtitle:
-          'Download CoreAsia Download Manager for macOS and try it free for 3 days. Install the companion extension too to auto-capture media from your browser.',
-        ctaPrimary: 'Download for macOS',
+          'Download CoreAsia Download Manager for macOS or Windows and try it free for 3 days. Add the Chrome, Edge, or Firefox extension for one-click capture.',
+        ctaPrimary: 'Download Free (3-Day Trial)',
         ctaSecondary: 'hello@coreasia.id',
+        faqLabel: 'FAQ & Guide',
+        changelogLabel: 'Changelog',
+        recoverLabel: 'Recover License',
         termsPrefix: 'By downloading, you agree to the CoreAsia Download Manager',
         termsLabel: 'Terms',
         termsAnd: '&amp;',
@@ -1245,7 +1240,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         items: [
           {
             title: 'CoreAsia Download Manager',
-            description: 'Premium download manager for macOS',
+            description: 'Download manager for macOS & Windows (1 Mac + 1 Windows)',
             icon: 'lucide:download',
             to: '/products/downloader',
           },
@@ -2547,12 +2542,12 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         meta: ['Development activity March to August 2026', 'Built by one developer', 'Evidence re-checked 7 September 2026'],
       },
       {
-        title: 'CoreAsia Downloader',
+        title: 'CoreAsia Download Manager',
         category: 'Desktop App',
-        description: 'A desktop app for saving video and audio from video sharing sites. Paste the link, or let the browser companion find the media on the page you have open. Pick the resolution or take the audio alone, then the download runs in a queue you can walk away from.',
+        description: 'A desktop app for saving files and media from the web. Paste a link, or let the browser companion detect downloadable items on your open page. Pick the resolution or extract audio alone, then let the persistent queue finish in the background.',
         link: 'https://coreasia.id/products/downloader',
-        highlights: ['Downloads run side by side and survive closing the app', 'Resolution and subtitle files are chosen before the download starts', 'The browser companion sends detected media straight to the app', 'Licences are checked on the server, not only on the buyer machine'],
-        meta: ['Used by individuals, installed on their own computer', 'Available for macOS, the Windows build is in beta', 'Free to try for three days before buying'],
+        highlights: ['Downloads run side by side and survive closing the app', 'Resolution and subtitle files are chosen before the download starts', 'The Chrome, Edge & Firefox companion sends detected media locally to the app', 'One license covers 1 Mac + 1 Windows PC with verified device activation'],
+        meta: ['Used by individuals, installed directly on their computer', 'Available for macOS (Apple Silicon) and Windows (Beta)', 'Free to try for three days before buying'],
       },
       {
         title: 'CoreAsia Mounter',
@@ -2696,49 +2691,50 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     downloaderPrivacy: {
       title: 'CoreAsia Download Manager Privacy Policy',
       description:
-        'CoreAsia Download Manager privacy policy (macOS app & browser extension) — how your data is handled. Privacy-friendly: data is processed locally on your device.',
-      lastUpdated: 'Last updated: June 2026',
+        'CoreAsia Download Manager privacy policy (macOS & Windows desktop app plus Chrome, Edge & Firefox extension) — download history and URLs stay locally on your device.',
+      lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
           title: '1. Summary',
-          content: 'CoreAsia Download Manager ("CAD") is a desktop download manager with a companion browser extension, operated by {company} (the CoreAsia brand). Processing by the app and extension happens locally on your device, and for the core functions of CAD we do not collect your personal data to our servers — EXCEPT as described in this Policy: (a) purchase data processed by the seller of record / Merchant of Record ({mor}) per their privacy policy; (b) technical diagnostics if you enable them (see Diagnostics); (c) license activation/identification data if online license validation is introduced in a future version; and (d) disclosures required by law or valid legal process. Otherwise, we do not upload your history, download contents, or URLs to our servers, and we do not sell your personal data. If we introduce server-based features in the future, we will update this Policy before such features become active.',
+          content: 'CoreAsia Download Manager ("CAD") is a desktop download manager for macOS and Windows with a companion browser extension for Chrome, Edge, and Firefox, operated by {company} (CoreAsia). Download processing happens locally on your computer. We never upload your download history, file names, downloaded contents, or URLs to our servers, and we never sell personal data. Network processing is strictly limited to: (a) purchase transactions processed by the seller of record ({mor}) under its privacy policy; (b) online device-locked license activation and verification; (c) pseudonymized technical diagnostics that you can switch off anytime in Settings; and (d) disclosures required by applicable law.',
         },
         controller: {
           title: '2. Data Controller & Roles',
-          content: '{company} is the data controller for data processed by the app, optional diagnostics, and license activation. For purchases, {mor} acts as seller of record (Merchant of Record) and controller/processor of your payment data (name, email, billing address, card/tax data) per its privacy policy; {company} does not store your card data. Privacy questions may be sent to {email}.',
+          content: '{company} is the data controller for the desktop application, license activation, and technical diagnostics. For purchases, {mor} acts as Merchant of Record and controller/processor of your payment data (name, email, billing address, card/tax data) per its privacy policy; {company} never stores your payment card data. Privacy requests may be sent to {email}.',
         },
         extension: {
-          title: '3. Browser Extension (Chrome/Edge)',
-          content: 'The companion extension helps detect downloadable media on the page you are viewing. To do this, the extension may read:',
+          title: '3. Browser Extension (Chrome, Edge & Firefox)',
+          content: 'The companion extension detects downloadable media and in-browser file exports on the page you are viewing. To perform this locally, the extension requests only these permissions:',
           items: [
-            'The active tab URL and media links (e.g. video/audio) present on the page you open',
-            'ONLY when you start a download that requires it: cookies for the relevant site, so the app can download content that needs your logged-in session',
+            'The active tab URL and media links (video, audio, or document files) present on the page you open',
+            'webNavigation and scripting permissions solely to detect embedded media players and capture in-browser blob exports locally for forwarding to your desktop app',
+            'ONLY when you initiate a download that requires it: cookies for the relevant site so the local desktop app can save content that requires your logged-in session',
           ],
         },
         extensionLocal: {
           title: '4. Where Extension Data Is Sent',
-          content: 'The data above is sent ONLY to the CoreAsia Download Manager application running LOCALLY on your computer (address 127.0.0.1 / localhost). This data is NOT sent to CoreAsia servers or any third party. The extension does not sell data, does not show ads, and does not track your browsing activity for advertising purposes.',
+          content: 'All extension data is sent ONLY to the CoreAsia Download Manager desktop app running LOCALLY on your computer at loopback address 127.0.0.1:15151 (localhost). It is NEVER sent to CoreAsia servers or any third party. The extension shows no ads, sells no data, and never tracks browsing history.',
         },
         desktop: {
-          title: '5. Desktop Application',
-          content: 'The desktop application runs on your computer and:',
+          title: '5. Desktop Application (macOS & Windows)',
+          content: 'The desktop application runs locally on your Mac or Windows PC and:',
           items: [
-            'Downloads the files you request to the folder you choose',
-            'Stores settings, license, and download history LOCALLY on your device',
-            'Does not upload your download history to our servers',
+            'Downloads the files you request directly from their source to your chosen folder',
+            'Stores settings, queue state, and download history LOCALLY on your device',
+            'Never uploads your download history, file titles, or URLs to our servers',
           ],
         },
         license: {
-          title: '6. License Activation',
-          content: 'Activation requires no account. Currently licenses are validated locally (offline, Ed25519) without sending personal data to our servers. In a future version, we may introduce online license validation; if enabled, only minimal license/installation identifiers are sent to prevent abuse, and this Policy will be updated before that feature is active. Purchase and license issuance are handled by the seller of record ({mor}) per their privacy policy.',
+          title: '6. Online Device-Locked License Activation',
+          content: 'Activation requires no user account. When you activate a license (1 license = 1 Mac + 1 Windows PC), the app contacts our activation server to bind the device slot and verify license status. The payload is limited to: your license key, purchase email for ownership verification, an optional holder name, a one-way hashed device identifier (never raw hardware serials), platform (macos/windows), app version, and OS version. A signed Ed25519 license state is cached locally for smooth operation; refunds, disputes, or chargebacks trigger automatic server-side revocation.',
         },
         trial: {
           title: '7. Trial Period',
-          content: 'The 3-day free trial is tracked using a local timestamp on your device. No personal data is collected to run the trial.',
+          content: 'The 3-day free trial is tracked using a local timestamp on your device. No account or payment method is required to use the trial.',
         },
         diagnostics: {
-          title: '8. Optional Diagnostics (Opt-In)',
-          content: 'Technical diagnostics are optional and OFF by default; they are active only if you turn them on yourself, and you can turn them off at any time. When enabled, we send limited technical data: a pseudonymized installation identifier (a one-way hash that cannot be reversed to your identity), plus app version, operating-system version, locale, and time zone. We do not send your history, download contents, or URLs. This data is used solely for diagnostics and product-quality improvement.',
+          title: '8. Pseudonymized Technical Diagnostics',
+          content: 'To monitor release reliability and fix crashes, CAD sends minimal technical events using a random pseudonymized installation identifier (install_id — not linked to your personal identity). You can disable diagnostics at any time under Settings → Diagnostics. Events are strictly limited to 10 event types: install, app_open, activate, download_started, download_completed, format_selected, update_applied, crash, paywall_shown, and buy_click — along with app version, OS version, and coarse country code (derived at the network edge without storing raw IP addresses in the event table). We NEVER send URLs, filenames, download contents, or browsing history. Diagnostic records are retained for at most 12 months, and deletion may be requested via {email}.',
         },
         legalBasis: {
           title: '9. Legal Bases & Cross-Border Transfers',
@@ -2790,32 +2786,31 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     downloaderTerms: {
       title: 'CoreAsia Download Manager Terms and Conditions',
       description:
-        'Terms and conditions for using CoreAsia Download Manager (macOS app & browser extension). Please review them carefully before using the product.',
-      lastUpdated: 'Last updated: June 2026',
+        'Terms and conditions for using CoreAsia Download Manager (macOS & Windows app plus Chrome, Edge & Firefox extension). Please review them carefully before using the product.',
+      lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
           title: '1. General Terms',
-          content: 'CoreAsia Download Manager ("CAD") is a download manager for macOS (Apple Silicon) with a companion browser extension, operated by {company} (the CoreAsia brand). By downloading, installing, or using CAD, you agree to be bound by these terms and conditions.',
+          content: 'CoreAsia Download Manager ("CAD") is a download manager for macOS (Apple Silicon) and Windows (64-bit) with a companion browser extension for Chrome, Edge, and Firefox, operated by {company} (CoreAsia). By downloading, installing, or using CAD, you agree to be bound by these terms and conditions.',
         },
         natureRoles: {
           title: '2. Nature of the Tool, No Hosting, & Roles of the Parties',
-          content: 'CAD is a general-purpose, dual-use tool that runs and processes entirely on your device. {company} does not host, store on our servers, copy, index, cache, mirror/proxy, re-upload, or distribute any content you access or download through CAD. All content is transferred directly from third-party sources to your device; we are not an intermediary, provider, or publisher of that content. CAD has substantial lawful uses, including downloading content you own, openly licensed content, or content for which you have obtained permission. Roles of the parties: {company} is the licensor of the CAD software. {mor} is the seller of record (Merchant of Record) for your purchase; {mor}—not {company}—is your counterparty to the sale and handles payment, invoicing, taxes, and seller obligations under applicable law. The {mor} terms and policies govern that sale. The {company} refund policy is an additional good-will policy layered on top of your statutory rights, which are fulfilled through {mor}.',
+          content: 'CAD is a general-purpose, dual-use tool that runs and processes entirely on your device. {company} does not host, store on our servers, copy, index, cache, mirror/proxy, re-upload, or distribute any content you access or download through CAD. All content is transferred directly from third-party sources to your device; we are not an intermediary, provider, or publisher of that content. CAD has substantial lawful uses, including downloading content you own, openly licensed content, or content for which you have obtained permission. Roles of the parties: {company} is the licensor of the CAD software. {mor} is the seller of record (Merchant of Record) for your purchase; {mor}—not {company}—is your counterparty to the sale and handles payment, invoicing, taxes, and seller obligations under applicable law. The {mor} terms and policies govern that sale. The {company} refund policy is an additional goodwill policy layered on top of your statutory rights, which are fulfilled through {mor}.',
         },
         license: {
-          title: '3. License Grant',
-          content: 'We grant you a limited, non-exclusive, non-transferable license to use CoreAsia Download Manager in accordance with the plan you purchased, for your personal use. You may not resell, rent, distribute, reverse engineer, or redistribute license keys without our written permission. The license remains valid for as long as your rights are not terminated under Section 14 (Termination) or by refund/chargeback as set out in the Refund Policy. Assignment: You may not assign your rights or obligations under these Terms without our written consent. We may assign these Terms, in whole or in part, to an affiliate or in connection with a merger, acquisition, reorganization, or sale of assets, while respecting your rights under mandatory consumer law.',
+          title: '3. License Grant & Lifetime Definition',
+          content: 'We grant you a limited, non-exclusive, non-transferable personal license to use CoreAsia Download Manager simultaneously on 1 (one) macOS computer and 1 (one) Windows PC that you own (separate platform slots). You may self-transfer a device slot once every 30 days via Settings → License → Deactivate, or contact {email} if an older machine is lost or broken. "Lifetime License" means a one-time payment with no recurring subscription covering the current major version line (including all minor updates and fixes in that line); optional upgrades to a future major version (e.g., v2.0) may be offered separately. If the product is ever discontinued, your license continues working on the last released version. You may not resell, rent, publish, or share license keys.',
         },
         trial: {
           title: '4. Trial Period',
-          content: 'CAD offers a free 3-day trial. After the trial ends, you need to activate a paid license to keep using features that require activation. The trial is tracked using a local timestamp on your device.',
+          content: 'CAD offers a free 3-day trial with all core features enabled. After the trial ends, you need to activate a Lifetime License to continue using the app. The trial is tracked using a local timestamp on your device.',
         },
         pricing: {
           title: '5. Payment and Licensing',
-          content: 'Prices may change at any time for new purchases; price changes do not affect a license you have already bought. The Lifetime product is a one-time payment with no recurring subscription fees. The seller of record (Merchant of Record) for the transaction is {mor}, which is your counterparty to the sale and processes payment, invoicing, and taxes per its policies; applicable taxes may be shown or added based on your jurisdiction at checkout. Available license options:',
+          content: 'Prices may change at any time for new purchases; price changes do not affect a license you have already bought. The seller of record (Merchant of Record) for the transaction is {mor}, which processes payment, invoicing, and applicable taxes per its policies. Available license:',
           items: [
-            'Lifetime License — one-time payment, no recurring subscription fees',
-            '1-Day Pass — 1-day access',
-            'License purchase and issuance are handled by {mor} as seller of record (Merchant of Record); applicable taxes may be added based on your jurisdiction at checkout',
+            'Lifetime License — one-time payment with no recurring fees, covering 1 Mac (Apple Silicon) + 1 Windows PC (64-bit)',
+            'Purchase, invoicing, and applicable VAT/GST are handled by {mor} as Merchant of Record at checkout',
           ],
         },
         refund: {
@@ -2856,8 +2851,8 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           content: '(1) Exclusion of damages (general, with consumer carve-out). To the extent permitted by applicable law, {company} is not liable for indirect, incidental, special, consequential, or punitive damages, including loss of data, loss of profits, or business interruption, arising from use of or inability to use CAD. (2) Aggregate cap — business users only. For business/commercial users, to the extent permitted by law, total aggregate liability of {company} arising out of or relating to CAD, the license, or these Terms—whether in contract, tort (including negligence), or otherwise—shall not exceed the license fees actually received by {company} for the relevant product in the 12 (twelve) months preceding the event giving rise to the claim. This cap is cumulative across all claims and does not reset per event. (3) Consumers (affirmative). The aggregate cap in (2) does not apply to consumers. Our liability to consumers is determined by applicable law; nothing in this Section limits liability to consumers below the levels guaranteed by mandatory consumer law (including the Indonesian Law No. 8 of 1999 and, where applicable, EU/UK consumer law). (4) Non-derogable carve-out & severability. Nothing in Sections 12 and 13 excludes or limits liability that cannot be excluded under law, including for: (i) death or personal injury caused by our negligence; (ii) fraud or fraudulent misrepresentation; (iii) gross negligence or willful misconduct; and (iv) non-waivable consumer statutory rights. If any limitation is held unenforceable, it is severable and the remainder stays in full force.',
         },
         termination: {
-          title: '14. Termination',
-          content: 'We reserve the right to terminate or suspend your license if you violate these terms and conditions. You may also stop using CAD at any time by removing the app and extension from your device. The license also terminates automatically and immediately if your payment is refunded, reversed, or charged back. For technical reasons, offline license keys cannot always be deactivated remotely; any use of CAD after valid termination is unlicensed use and breaches these Terms. Consumer-rights exception: This does not apply to—and does not render a "breach"—lawful use in the course of exercising your statutory refund or withdrawal rights; while and to the extent those rights apply, your use remains licensed until the refund/withdrawal is fully processed.',
+          title: '14. Termination & Automatic Revocation',
+          content: 'We reserve the right to terminate or suspend your license if you violate these terms and conditions. You may also stop using CAD at any time by removing the app and extension from your device. The license terminates automatically and is revoked server-side (along with all bound macOS and Windows device slots) immediately when your payment is fully refunded, reversed, or charged back. Any use of CAD after valid termination is unlicensed use and breaches these Terms. Consumer-rights exception: lawful use while exercising your statutory refund or withdrawal rights is not treated as a breach until the refund/withdrawal is finalized.',
         },
         disputeResolution: {
           title: '15. Governing Law & Dispute Resolution',
@@ -2883,47 +2878,47 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderRecover: {
       title: 'Find Your License Key',
-      description: 'Lost your CoreAsia Download Manager license key or switching Macs? Follow these recovery steps — check your purchase email, Gumroad Library, or contact us.',
-      subtitle: 'Lost your key or moving to a new Mac? Most cases are solved in two minutes with the steps below — no need to wait for support.',
+      description: 'Lost your CoreAsia Download Manager license key or switching Mac / Windows PC? Follow these recovery steps — check your purchase email, Gumroad Library, or contact us.',
+      subtitle: 'Lost your key or moving to a new Mac or Windows PC? Most cases are solved in two minutes with the steps below — no waiting for support.',
       cta: 'Email us for key recovery',
       ctaSubject: 'CADM license key recovery',
       sections: {
         email: {
           title: '1. Check your purchase email',
-          content: 'Your license key is emailed automatically right after purchase — from CoreAsia, and (for Gumroad purchases) it also appears on your Gumroad receipt. Try this first:',
+          content: 'Your license key is emailed automatically right after purchase — from CoreAsia, and it also appears on your Gumroad receipt. Try this first:',
           items: [
             'Search your inbox for "CoreAsia Download Manager" or "license key".',
             'Check your Spam / Junk / Promotions folders — automated emails sometimes land there.',
-            'Make sure you are searching the email address you used at checkout (it may differ from your main address).',
+            'Make sure you check the exact email address used at checkout (the same email is used to verify ownership during activation).',
           ],
         },
         gumroad: {
-          title: '2. Bought on Gumroad? Open your Library',
-          content: 'Every Gumroad purchase is stored permanently in your account. Go to gumroad.com/library, sign in with the email you used to buy, and open "CoreAsia Download Manager" — the receipt inside contains your license key and a button to resend it to your email.',
+          title: '2. Open your Gumroad Library',
+          content: 'Every Gumroad purchase is stored permanently in your account. Go to gumroad.com/library, sign in with the email you used to buy, and open "CoreAsia Download Manager" — the receipt inside contains your license key and a button to resend it.',
         },
         transfer: {
-          title: '3. New Mac, or key rejected as "already active on another device"?',
-          content: 'Your license works on one Mac at a time, and you can move it yourself:',
+          title: '3. New Mac / Windows PC, or key rejected as "already active on another device"?',
+          content: 'One license covers 1 Mac + 1 Windows PC simultaneously (separate slots — activating on Windows will never affect your Mac, and vice versa). To move to a new machine on the same OS:',
           items: [
-            'On your old Mac: open CoreAsia Download Manager → Settings → License → "Deactivate this device".',
-            'On your new Mac: open the app → Activate → enter the same license key.',
-            'Old Mac no longer accessible (broken/sold)? Contact us — after verifying your purchase, we will release the device lock from our server.',
+            'On your old machine: open CoreAsia Download Manager → Settings → License → "Deactivate this device".',
+            'On your new machine: open the app → Activate → enter your purchase email and the same license key (self-service transfer is allowed once every 30 days).',
+            'Old machine no longer accessible (broken/sold)? Email {email} — after verifying your purchase, we will release that device slot from our server.',
           ],
         },
         contact: {
           title: '4. Still stuck? We will help',
-          content: 'Email {email} FROM the address you used to purchase, and include: your approximate purchase date and order number (if available — shown on your Gumroad receipt). We reply within 24 hours. For your security, never share your license key with anyone.',
+          content: 'Email {email} FROM the address you used to purchase, and include your approximate purchase date and order number (shown on your Gumroad receipt). We reply within 24 hours. For your security, never share your license key with anyone.',
         },
       },
     },
     downloaderRefund: {
       title: 'CoreAsia Download Manager Refund Policy',
-      description: 'Refund policy for CoreAsia Download Manager — 14-day money-back guarantee, consumer rights, and Merchant of Record ({mor}) terms.',
-      lastUpdated: 'Last updated: June 2026',
+      description: 'Refund policy for CoreAsia Download Manager — 14-day money-back guarantee for Lifetime Licenses (1 Mac + 1 Windows), consumer rights, and Merchant of Record ({mor}) terms.',
+      lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
           title: '1. Overview',
-          content: 'This policy explains the refund terms for purchases of CoreAsia Download Manager ("CAD") licenses from {company}. We provide a free 3-day trial so you can assess compatibility before you buy, and a 14-day money-back guarantee for Lifetime licenses. This policy is offered in addition to, and does not limit, your mandatory consumer rights under applicable law. Your purchase is processed by {mor} as Merchant of Record.',
+          content: 'This policy explains the refund terms for Lifetime License purchases of CoreAsia Download Manager ("CAD", covering 1 Mac + 1 Windows PC) from {company}. We provide a free 3-day trial before you buy and a 14-day money-back guarantee for Lifetime Licenses. This policy is offered in addition to, and does not limit, your mandatory consumer rights under applicable law. Your purchase is processed by {mor} as Merchant of Record.',
         },
         trialFirst: {
           title: '2. Try It Free First',
@@ -2954,8 +2949,8 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           content: 'This policy and guarantee are offered in addition to, and do not limit, the mandatory consumer rights you have under applicable law — including cancellation and conformity rights for consumers in the EU, EEA, and the UK (except where that right has validly ended because you requested and consented to immediate performance at checkout), and rights under Indonesia Law No. 8 of 1999 on Consumer Protection. Where mandatory rights give you broader protection, those rights prevail.',
         },
         products: {
-          title: '9. Products: Lifetime & 1-Day Pass',
-          content: '"Lifetime" means a one-time license valid with no recurring fees for the major version line of CoreAsia Download Manager current at purchase, including all updates within that line. Upgrades to a future major version may be offered separately. If we discontinue the product, your license continues to work on the last released version. The 14-day money-back guarantee applies to Lifetime licenses. For the 1-Day Pass: the validity period begins when the license key is delivered to you; because the service is performed immediately upon delivery, the 1-Day Pass is non-refundable once the key has been delivered, unless applicable law provides otherwise.',
+          title: '9. Lifetime License (1 Mac + 1 Windows)',
+          content: '"Lifetime License" means a one-time license with no recurring fees for the major version line of CoreAsia Download Manager current at purchase, including all updates within that line and 1 macOS + 1 Windows device slot. Upgrades to a future major version may be offered separately. If we ever discontinue the product, your license continues working on the last released version. The 14-day money-back guarantee applies in full to Lifetime Licenses; upon approval, the license and all bound devices are automatically revoked server-side.',
         },
         howTo: {
           title: '10. How to Request',
@@ -2982,6 +2977,145 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           content: '{company}. For questions about this policy or to request a refund, contact us at {email}.',
         },
       },
+    },
+    downloaderFaq: {
+      title: 'CoreAsia Download Manager FAQ & Guide',
+      description: 'Answers on installing on macOS & Windows (Gatekeeper & SmartScreen), 1 Mac + 1 Windows licensing, device transfer, browser extensions, 14-day refund policy, and troubleshooting.',
+      kicker: 'CADM Help Center',
+      subtitle: 'Everything you need to know about installing on macOS & Windows, activating your dual-platform license, or getting support.',
+      allCategories: 'All Topics',
+      stillNeedHelpTitle: 'Still have a question?',
+      stillNeedHelpDesc: 'We reply to support emails within 24 hours on business days.',
+      contactCta: 'Email hello@coreasia.id',
+      recoverCta: 'Recover License Key',
+      categories: [
+        {
+          id: 'install',
+          label: 'Installation & OS Warnings',
+          items: [
+            {
+              q: 'macOS says the app is from an "unidentified developer" (Gatekeeper). Is it safe?',
+              a: 'Yes, as long as you downloaded directly from coreasia.id or assets.coreasia.id. While our organization Developer ID notarization is being finalized, right-click CoreAsia Download Manager in your Applications folder → choose Open → click Open once. macOS will remember your choice for future launches.',
+            },
+            {
+              q: 'Windows shows a blue SmartScreen warning ("Windows protected your PC"). Why?',
+              a: 'The Windows build is currently in Beta while official code signing is being rolled out in the next milestone. SmartScreen warns by default on unsigned new apps. Confirm the download came from assets.coreasia.id, then click "More info" → "Run anyway". The installer runs per-user and never requests admin privileges.',
+            },
+            {
+              q: 'Which operating systems and chips are supported?',
+              a: 'macOS 14+ on Apple Silicon Macs (M1, M2, M3, M4, M5) and Windows 10/11 (64-bit). Intel Macs are not currently supported.',
+            },
+          ],
+        },
+        {
+          id: 'license',
+          label: 'Licensing & Dual-Platform',
+          items: [
+            {
+              q: 'Does 1 license really cover both a Mac and a Windows PC?',
+              a: 'Yes. Every Lifetime License includes 1 macOS slot and 1 Windows slot independently. You can stay activated on both your MacBook and Windows PC at the same time with a single purchase.',
+            },
+            {
+              q: 'What does "Lifetime License" include? Are there annual fees?',
+              a: 'No subscriptions or annual renewals. You pay once for the current major version line (v1.x), including all minor features and bug-fix updates. Optional upgrades to a future major version (e.g., v2.0) may be offered separately.',
+            },
+            {
+              q: 'How does the 3-day Free Trial work?',
+              a: 'Download and open the app — every core feature works immediately for 3 days with no account and no credit card. When the trial ends, enter your license key under Settings → License.',
+            },
+            {
+              q: 'Why must the activation email match my purchase email?',
+              a: 'Email verification protects your license if a key is ever exposed. Enter the same email address shown on your Gumroad receipt.',
+            },
+          ],
+        },
+        {
+          id: 'transfer',
+          label: 'Device Transfer & Recovery',
+          items: [
+            {
+              q: 'How do I move my license to a new Mac or Windows PC?',
+              a: 'On your old machine, open CoreAsia Download Manager → Settings → License → click "Deactivate this device". Then open the app on your new machine and activate with the same email and key. Self-service transfers are available once every 30 days.',
+            },
+            {
+              q: 'What if my old computer is broken, lost, or wiped?',
+              a: 'Email hello@coreasia.id from your purchase email address (include your order number if handy). Once verified, we will release the old device slot server-side.',
+            },
+            {
+              q: 'I lost the email containing my license key. How can I recover it?',
+              a: 'Visit our License Recovery guide (/downloader/recover) to retrieve it from your Gumroad Library or contact hello@coreasia.id.',
+            },
+          ],
+        },
+        {
+          id: 'extension',
+          label: 'Browser Extension & Privacy',
+          items: [
+            {
+              q: 'Which browsers are supported by the companion extension?',
+              a: 'Google Chrome, Microsoft Edge (and Chromium browsers like Brave) via the Chrome Web Store, plus Mozilla Firefox via Mozilla Add-ons.',
+            },
+            {
+              q: 'Why does the extension request page and cookie permissions? Is my browsing sent to a server?',
+              a: 'Never. The extension reads media links on your active tab and (only when a download needs your logged-in session) passes site cookies strictly to your local desktop app at 127.0.0.1:15151. Zero URLs, history, or files ever leave your computer.',
+            },
+          ],
+        },
+        {
+          id: 'billing',
+          label: 'Billing, Refund & Uninstall',
+          items: [
+            {
+              q: 'How does the 14-day money-back guarantee work?',
+              a: 'If CADM is not the right fit, email hello@coreasia.id within 14 days of purchase with your order number. We issue a full refund through Gumroad and automatically deactivate the license.',
+            },
+            {
+              q: 'How do I completely uninstall the app?',
+              a: 'On macOS: quit the app and move CoreAsia Download Manager from Applications to Trash (optionally remove ~/Library/Application Support/CoreAsia Download Manager). On Windows: open Settings → Apps → Installed apps → CoreAsia Download Manager → Uninstall. Remove the companion extension from your browser Extensions menu.',
+            },
+          ],
+        },
+        {
+          id: 'troubleshooting',
+          label: 'Troubleshooting',
+          items: [
+            {
+              q: 'The browser extension says "App not running" even though it is installed.',
+              a: 'Make sure the CoreAsia Download Manager desktop app is open (check the macOS menu bar or Windows system tray). If a local firewall restricts loopback 127.0.0.1 port 15151, allow local connections for CoreAsia Download Manager.',
+            },
+            {
+              q: 'Will switching Wi-Fi or turning on a VPN on Windows break my activation?',
+              a: 'Starting with v1.9.2, Windows device binding uses a stable system identifier rather than network adapter addresses, so switching Wi-Fi, tethering, or VPNs never triggers false device conflicts.',
+            },
+          ],
+        },
+      ],
+    },
+    downloaderChangelog: {
+      title: 'CoreAsia Download Manager Changelog',
+      description: 'Official release notes for CoreAsia Download Manager on macOS, Windows, and Chrome/Edge/Firefox extensions — new features, stability fixes, and security updates.',
+      kicker: 'Public Changelog',
+      subtitle: 'Release history for macOS (Apple Silicon), Windows (Beta), and our companion browser extensions.',
+      downloadCta: 'Download Latest',
+      faqCta: 'Read FAQ',
+      cadenceNote: 'The desktop app notifies you whenever a new release is available. All v1.x updates are included with your Lifetime License.',
+    },
+    downloaderCheckout: {
+      title: 'CoreAsia Download Manager Checkout',
+      description: 'Complete your CoreAsia Download Manager Lifetime License purchase (1 Mac + 1 Windows).',
+      kicker: 'License Checkout',
+      subtitle: 'Lifetime License — one-time payment covering 1 Mac (Apple Silicon) + 1 Windows PC.',
+      dormantTitle: 'Checkout is available directly on Gumroad',
+      dormantDesc: 'This backup checkout page is currently in standby mode. Complete your purchase securely on our primary checkout page.',
+      dormantCta: 'Continue to Official Checkout',
+      emailLabel: 'Purchase email (used for license delivery & activation)',
+      emailPlaceholder: 'you@example.com',
+      nameLabel: 'Full name (optional)',
+      namePlaceholder: 'Your name',
+      payButton: 'Continue to Payment',
+      processing: 'Preparing checkout...',
+      finishBanner: 'Payment received! Your license key and macOS + Windows download links are sent automatically to your email within 1–2 minutes.',
+      errorFallback: 'Backup checkout is temporarily unavailable. Please use our primary checkout button or contact hello@coreasia.id.',
     },
   },
   errors: {

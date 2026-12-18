@@ -64,10 +64,11 @@ export default defineNuxtConfig({
             '/artikel/',
             '/layanan/',
             '/products/',
+            '/downloader/',
         ],
     },
     sitemap: {
-        exclude: ['/console', '/console/**', '/blog', '/blog/**', '/404', '/500', '/maintenance', '/register', '/preview', '/preview/**', '/downloader/recover'],
+        exclude: ['/console', '/console/**', '/blog', '/blog/**', '/404', '/500', '/maintenance', '/register', '/preview', '/preview/**', '/downloader/recover', '/downloader/checkout'],
         defaults: {
             changefreq: 'weekly' as const,
             priority: 0.7,
@@ -86,6 +87,8 @@ export default defineNuxtConfig({
             { loc: '/products/pantau', changefreq: 'weekly', priority: 0.82 },
             { loc: '/products/leadku', changefreq: 'weekly', priority: 0.82 },
             { loc: '/products/downloader', changefreq: 'weekly', priority: 0.85 },
+            { loc: '/downloader/faq', changefreq: 'monthly', priority: 0.72 },
+            { loc: '/downloader/changelog', changefreq: 'weekly', priority: 0.68 },
             { loc: '/products/mounter', changefreq: 'weekly', priority: 0.85 },
             { loc: '/products/lms', changefreq: 'monthly', priority: 0.72 },
             { loc: '/products/build', changefreq: 'monthly', priority: 0.72 },
@@ -280,6 +283,10 @@ export default defineNuxtConfig({
             chatwootBaseUrl: process.env.NUXT_PUBLIC_CHATWOOT_BASE_URL || '',
             chatwootWebsiteToken: process.env.NUXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN || '',
             chatwootAllowLocal: process.env.NUXT_PUBLIC_CHATWOOT_ALLOW_LOCAL === 'true',
+            /* Checkout lokal IDR (Mayar) & fallback Midtrans untuk CoreAsia Download Manager.
+               Kosong/false = tetap dormant dan memakai checkout global Gumroad. */
+            cadMayarBuyUrl: process.env.NUXT_PUBLIC_CAD_MAYAR_BUY_URL || '',
+            cadMidtransEnabled: process.env.NUXT_PUBLIC_CAD_MIDTRANS_ENABLED === 'true',
             /* Modul CashFlow di /console/cashflow berbicara LANGSUNG ke Supabase
                CashFlow dari peramban, bukan lewat gateway — datanya dijaga RPC
                ber-penjaga is_platform_admin() dan RLS. Sesinya dibuatkan server
@@ -491,6 +498,13 @@ export default defineNuxtConfig({
         '/layanan/**': { ssr: true },
         '/downloader': { redirect: { to: '/products/downloader', statusCode: 301 } },
         '/downloader/': { redirect: { to: '/products/downloader', statusCode: 301 } },
+        '/downloader/faq': { ssr: true },
+        '/downloader/changelog': { ssr: true },
+        '/downloader/privacy': { ssr: true },
+        '/downloader/terms': { ssr: true },
+        '/downloader/refund': { ssr: true },
+        '/downloader/recover': { ssr: true },
+        '/downloader/checkout': { ssr: true },
         '/blog': { redirect: { to: '/artikel', statusCode: 301 } },
         '/artikel': { ssr: true },
         '/artikel/**': { ssr: true },

@@ -1,67 +1,78 @@
 <script setup lang="ts">
-import { LINKS, MERCHANT, DOWNLOADS } from '~/utils/constants'
+import { LINKS, MERCHANT, CAD_LINKS } from '~/utils/constants'
+import {
+  buildCheckoutUrl,
+  isIdrCheckoutEnabled,
+  resolveOtherDownload,
+  resolvePrimaryDownload,
+} from '~/utils/cadCheckout'
 
-const { t } = useCoreI18n()
+const { t, locale } = useCoreI18n()
+const route = useRoute()
+const config = useRuntimeConfig()
+const analytics = useAnalytics()
 
 // Unduhan otomatis sesuai OS pengunjung (Windows/macOS); keduanya tetap bisa dipilih manual.
 const os = useOS()
 const primaryDl = computed(() =>
-  os.value === 'windows'
-    ? { url: DOWNLOADS.windows, label: t('solutions.downloader.hero.ctaWin') as string, beta: DOWNLOADS.windowsBeta }
-    : { url: DOWNLOADS.mac, label: t('solutions.downloader.hero.ctaMac') as string, beta: false },
+  resolvePrimaryDownload(os.value, {
+    mac: t('solutions.downloader.hero.ctaMac') as string,
+    win: t('solutions.downloader.hero.ctaWin') as string,
+  }),
 )
-const otherDl = computed(() =>
-  os.value === 'windows'
-    ? { url: DOWNLOADS.mac, label: 'macOS', beta: false }
-    : { url: DOWNLOADS.windows, label: 'Windows', beta: DOWNLOADS.windowsBeta },
-)
+const otherDl = computed(() => resolveOtherDownload(os.value))
 
-const PAGE_DESCRIPTION = t('solutions.downloader.description') as string
+const pageTitle = computed(() => t('solutions.downloader.title') as string)
+const pageDescription = computed(() => t('solutions.downloader.description') as string)
 const PAGE_URL = 'https://coreasia.id/products/downloader'
 
 useCoreSeo({
-  title: t('solutions.downloader.title') as string,
-  description: PAGE_DESCRIPTION,
+  title: pageTitle.value,
+  description: pageDescription.value,
   path: '/products/downloader',
 })
 
 useSchemaOrg([
   defineWebPage({
     name: 'CoreAsia Download Manager',
-    description: PAGE_DESCRIPTION,
+    description: pageDescription.value,
   }),
 ])
 
-// Software application schema for rich snippets
-useHead({
+// Single Offer schema for Lifetime License ($29 USD).
+const softwareJsonLd = computed(() =>
+  JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'CoreAsia Download Manager',
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'macOS (Apple Silicon), Windows 10/11',
+    description: pageDescription.value,
+    url: PAGE_URL,
+    provider: {
+      '@type': 'Organization',
+      name: 'PT Inti Asia Teknologi',
+      url: 'https://coreasia.id',
+    },
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'USD',
+      price: '29',
+      availability: 'https://schema.org/InStock',
+      url: MERCHANT.buyUrl,
+    },
+  }),
+)
+
+useHead(() => ({
   script: [
     {
+      key: 'cad-software-ld',
       type: 'application/ld+json',
-      innerHTML: JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareApplication',
-        name: 'CoreAsia Download Manager',
-        applicationCategory: 'UtilitiesApplication',
-        operatingSystem: 'macOS, Windows',
-        description: PAGE_DESCRIPTION,
-        url: PAGE_URL,
-        provider: {
-          '@type': 'Organization',
-          name: 'PT Inti Asia Teknologi',
-          url: 'https://coreasia.id',
-        },
-        offers: {
-          '@type': 'AggregateOffer',
-          priceCurrency: 'USD',
-          lowPrice: '9.90',
-          highPrice: '29',
-          offerCount: 2,
-          availability: 'https://schema.org/InStock',
-        },
-      }),
+      innerHTML: softwareJsonLd.value,
     },
   ],
-})
+}))
 
 const { useReveal, revealRef } = useScrollReveal()
 
@@ -86,20 +97,53 @@ const workflowAsideItems = computed(() => {
 const features = computed(
   () => (t('solutions.downloader.features.items') as Array<Record<string, string>>) || [],
 )
-const workflowSteps = computed(
-  () => (t('solutions.downloader.workflow.steps') as Array<Record<string, string>>) || [],
-)
+const workflowSteps = computed(() => {
+  const items = ((t('solutions.downloader.workflow.steps') as Array<Record<string, string>>) || []).map(
+    (x) => ({ ...x }),
+  )
+  if (os.value === 'windows' && items[0]) {
+    items[0].description = t('solutions.downloader.workflow.installWinDesc') as string
+  }
+  return items
+})
 const platforms = computed(
   () => (t('solutions.downloader.platforms.items') as Array<Record<string, any>>) || [],
 )
 const pricingPlans = computed(
   () => (t('solutions.downloader.pricing.plans') as Array<Record<string, any>>) || [],
 )
+const idrCheckoutCopy = computed(
+  () => (t('solutions.downloader.pricing.idrCheckout') as Record<string, string> | undefined) || null,
+)
+const mayarBaseUrl = computed(() => String(config.public.cadMayarBuyUrl || '').trim())
+const showIdrCheckout = computed(
+  () => Boolean(idrCheckoutCopy.value) && isIdrCheckoutEnabled(locale.value, mayarBaseUrl.value),
+)
 
-// Buka halaman checkout Gumroad (Merchant of Record) untuk membeli lisensi.
-function buyNow(_path?: string) {
-  window.open(MERCHANT.buyUrl, '_blank', 'noopener')
+const checkoutQuery = computed(() => route.query as Record<string, string | null | undefined | Array<string | null | undefined>>)
+const gumroadBuyHref = computed(() =>
+  buildCheckoutUrl(MERCHANT.buyUrl, `landing-${locale.value}`, checkoutQuery.value),
+)
+const mayarBuyHref = computed(() =>
+  buildCheckoutUrl(mayarBaseUrl.value, 'landing-id-mayar', checkoutQuery.value),
+)
+
+function trackDownload(placement: string, targetOs: string, url: string) {
+  analytics.trackCTAClick(`cad_download_${placement}`, url, {
+    product: 'cad',
+    target_os: targetOs,
+    locale: locale.value,
+  })
 }
+
+function trackCheckout(channel: 'gumroad_usd' | 'mayar_idr', url: string) {
+  analytics.trackCTAClick(`cad_buy_${channel}`, url, {
+    product: 'cad',
+    channel,
+    locale: locale.value,
+  })
+}
+
 const privacyPoints = computed(
   () => (t('solutions.downloader.privacy.items') as Array<Record<string, string>>) || [],
 )
@@ -136,7 +180,11 @@ const relatedItems = computed(
             </p>
 
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a :href="primaryDl.url" class="ca-btn-primary">
+              <a
+                :href="primaryDl.url"
+                class="ca-btn-primary"
+                @click="trackDownload('hero', primaryDl.os, primaryDl.url)"
+              >
                 {{ primaryDl.label }}
                 <span
                   v-if="primaryDl.beta"
@@ -153,6 +201,7 @@ const relatedItems = computed(
               <a
                 :href="otherDl.url"
                 class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
+                @click="trackDownload('hero_other', otherDl.os, otherDl.url)"
               >{{ otherDl.label }}<template v-if="otherDl.beta"> ({{ t('solutions.downloader.hero.winBadge') }})</template></a>
             </p>
 
@@ -236,10 +285,34 @@ const relatedItems = computed(
 
         <!-- selalu 1 baris; di layar sempit horizontal-scroll (kartu tak menyusut) -->
         <div class="flex gap-5 overflow-x-auto pb-3 snap-x [scrollbar-width:thin]">
-          <!-- Langkah 1 -->
+          <!-- Langkah 1 (OS-aware: Windows Setup Wizard vs macOS Applications) -->
           <article :ref="revealRef('fadeUp', 0)" class="ca-card overflow-hidden p-0 shrink-0 grow basis-[260px] snap-start">
             <div class="border-b border-[color:var(--ca-border)]">
-              <svg viewBox="0 0 320 200" class="block w-full" xmlns="http://www.w3.org/2000/svg">
+              <svg
+                v-if="os === 'windows'"
+                viewBox="0 0 320 200"
+                class="block w-full"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect width="320" height="200" fill="#F6F3EC" />
+                <rect x="38" y="26" width="244" height="148" rx="12" fill="#ffffff" stroke="#E4DECF" />
+                <path d="M38 38a12 12 0 0 1 12-12h220a12 12 0 0 1 12 12v14H38z" fill="#14213D" />
+                <text x="54" y="42" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">CoreAsia Setup (.exe)</text>
+                <rect x="60" y="72" width="44" height="44" rx="11" fill="#F59E0B" />
+                <path d="M82 83v20m0 0l-7.5-7.5m7.5 7.5l7.5-7.5" stroke="#14213D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+                <text x="118" y="88" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.5" font-weight="800" fill="#14213D">Install for current user</text>
+                <text x="118" y="104" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8.5" fill="#5B5848">Windows 10 / 11 · No admin required</text>
+                <rect x="60" y="128" width="200" height="7" rx="3.5" fill="#ECE7DC" />
+                <rect x="60" y="128" width="144" height="7" rx="3.5" fill="#F59E0B" />
+                <rect x="192" y="145" width="68" height="20" rx="10" fill="#F4B431" />
+                <text x="226" y="158" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#14213D">Install</text>
+              </svg>
+              <svg
+                v-else
+                viewBox="0 0 320 200"
+                class="block w-full"
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <rect width="320" height="200" fill="#F6F3EC" />
                 <rect x="52" y="66" width="64" height="64" rx="16" fill="#F59E0B" />
                 <path d="M84 82v30m0 0l-11-11m11 11l11-11" stroke="#14213D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
@@ -278,8 +351,8 @@ const relatedItems = computed(
                 <path d="M115 96a14 14 0 0 1 14 14v6h-12a8 8 0 0 0-8 8v6h-6a14 14 0 0 1-14-14h6a6 6 0 0 0 6-6v-4a14 14 0 0 1 14-14z" fill="#F59E0B" />
                 <circle cx="115" cy="100" r="7" fill="#F4B431" stroke="#E1962A" />
                 <rect x="196" y="82" width="78" height="64" rx="10" fill="#14213D" />
-                <text x="235" y="106" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="700" fill="#F4B431">Add to</text>
-                <text x="235" y="120" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="700" fill="#ffffff">Chrome / Edge</text>
+                <text x="235" y="104" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="700" fill="#F4B431">Chrome · Edge</text>
+                <text x="235" y="118" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">&amp; Firefox</text>
                 <rect x="210" y="128" width="50" height="10" rx="5" fill="#F4B431" />
               </svg>
             </div>
@@ -408,31 +481,39 @@ const relatedItems = computed(
           </p>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
           <article
             v-for="(plan, index) in pricingPlans"
             :key="plan.name"
             :ref="revealRef('fadeUp', index * 100)"
-            class="ca-card flex flex-col p-5 transition"
+            class="ca-card flex flex-col p-6 transition"
             :class="plan.popular ? 'ring-2 ring-[color:var(--ca-gold-border)]' : ''"
           >
-            <div v-if="plan.popular" class="mb-3">
+            <div v-if="plan.popular" class="mb-3 flex flex-wrap items-center gap-2">
               <span
                 class="ca-pill-gold px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em]"
               >
                 {{ t('solutions.downloader.pricing.popularLabel') }}
               </span>
+              <span
+                v-if="showIdrCheckout && idrCheckoutCopy"
+                class="ca-pill-emerald px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em]"
+              >
+                {{ idrCheckoutCopy.badge }}
+              </span>
             </div>
+
             <h3 class="text-lg font-display font-bold text-[var(--ca-text)]">
               {{ plan.name }}
             </h3>
-            <p class="mt-1 text-2xl font-bold text-[var(--ca-text)]">
-              {{ plan.price }}
+            <p class="mt-1 text-3xl font-bold text-[var(--ca-text)]">
+              {{ plan.action === 'buy' && showIdrCheckout && idrCheckoutCopy ? idrCheckoutCopy.price : plan.price }}
             </p>
             <p class="mt-2 text-sm text-[var(--ca-muted)]">
-              {{ plan.description }}
+              {{ plan.action === 'buy' && showIdrCheckout && idrCheckoutCopy ? idrCheckoutCopy.description : plan.description }}
             </p>
-            <ul class="mt-4 flex-1 space-y-2">
+
+            <ul class="mt-5 flex-1 space-y-2.5">
               <li
                 v-for="feature in plan.features"
                 :key="feature"
@@ -442,33 +523,55 @@ const relatedItems = computed(
                 <span>{{ feature }}</span>
               </li>
             </ul>
+
             <a
               v-if="plan.action === 'download'"
-              href="https://assets.coreasia.id/CoreAsia-Download-Manager.dmg"
-              class="mt-5"
+              :href="primaryDl.url"
+              class="mt-6"
               :class="plan.popular ? 'ca-btn-primary' : 'ca-btn-secondary'"
+              @click="trackDownload('pricing', primaryDl.os, primaryDl.url)"
             >
               {{ plan.cta }}
             </a>
-            <button
-              v-else-if="plan.action === 'buy'"
-              type="button"
-              class="mt-5"
-              :class="plan.popular ? 'ca-btn-primary' : 'ca-btn-secondary'"
-              @click="buyNow(plan.fsPath)"
-            >
-              {{ plan.cta }}
-            </button>
-            <button
-              v-else
-              type="button"
-              disabled
-              class="mt-5 ca-btn-secondary opacity-50 cursor-not-allowed"
-            >
-              {{ t('solutions.downloader.pricing.soonLabel') }}
-            </button>
+            <template v-else-if="plan.action === 'buy'">
+              <template v-if="showIdrCheckout && idrCheckoutCopy">
+                <a
+                  :href="mayarBuyHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-6 ca-btn-primary"
+                  @click="trackCheckout('mayar_idr', mayarBuyHref)"
+                >
+                  {{ idrCheckoutCopy.ctaPrimary }}
+                </a>
+                <a
+                  :href="gumroadBuyHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-3 text-center text-xs font-medium text-[var(--ca-subtle)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-text)]"
+                  @click="trackCheckout('gumroad_usd', gumroadBuyHref)"
+                >
+                  {{ idrCheckoutCopy.ctaGlobal }}
+                </a>
+              </template>
+              <a
+                v-else
+                :href="gumroadBuyHref"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-6"
+                :class="plan.popular ? 'ca-btn-primary' : 'ca-btn-secondary'"
+                @click="trackCheckout('gumroad_usd', gumroadBuyHref)"
+              >
+                {{ plan.cta }}
+              </a>
+            </template>
           </article>
         </div>
+
+        <p class="mt-5 text-center text-xs text-[var(--ca-subtle)]">
+          {{ t('solutions.downloader.pricing.refundNote') }}
+        </p>
       </div>
     </section>
 
@@ -534,22 +637,28 @@ const relatedItems = computed(
           </p>
           <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <a
-              href="https://assets.coreasia.id/CoreAsia-Download-Manager.dmg"
+              :href="primaryDl.url"
               class="ca-btn-primary"
+              @click="trackDownload('footer', primaryDl.os, primaryDl.url)"
             >
-              {{ t('solutions.downloader.cta.ctaPrimary') }}
+              {{ primaryDl.label }}
               <Icon name="lucide:arrow-down-to-line" class="h-4 w-4" />
             </a>
             <a :href="LINKS.email" class="ca-btn-secondary">
               {{ t('solutions.downloader.cta.ctaSecondary') }}
             </a>
           </div>
-          <p class="mt-6 text-xs text-[var(--ca-muted)]">
+          <div class="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--ca-muted)]">
+            <NuxtLink :to="CAD_LINKS.faq" class="ca-link-accent">{{ t('solutions.downloader.cta.faqLabel') }}</NuxtLink>
+            <NuxtLink :to="CAD_LINKS.changelog" class="ca-link-accent">{{ t('solutions.downloader.cta.changelogLabel') }}</NuxtLink>
+            <NuxtLink :to="CAD_LINKS.recover" class="ca-link-accent">{{ t('solutions.downloader.cta.recoverLabel') }}</NuxtLink>
+          </div>
+          <p class="mt-4 text-xs text-[var(--ca-muted)]">
             {{ t('solutions.downloader.cta.termsPrefix') }}
-            <NuxtLink to="/downloader/terms" class="ca-link-accent">{{ t('solutions.downloader.cta.termsLabel') }}</NuxtLink>,
-            <NuxtLink to="/downloader/privacy" class="ca-link-accent">{{ t('solutions.downloader.cta.privacyLabel') }}</NuxtLink>
+            <NuxtLink :to="CAD_LINKS.terms" class="ca-link-accent">{{ t('solutions.downloader.cta.termsLabel') }}</NuxtLink>,
+            <NuxtLink :to="CAD_LINKS.privacy" class="ca-link-accent">{{ t('solutions.downloader.cta.privacyLabel') }}</NuxtLink>
             <span v-html="t('solutions.downloader.cta.termsAnd')" />
-            <NuxtLink to="/downloader/refund" class="ca-link-accent">{{ t('solutions.downloader.cta.refundLabel') }}</NuxtLink>
+            <NuxtLink :to="CAD_LINKS.refund" class="ca-link-accent">{{ t('solutions.downloader.cta.refundLabel') }}</NuxtLink>
             {{ t('solutions.downloader.cta.termsSuffix') }}
           </p>
         </div>
