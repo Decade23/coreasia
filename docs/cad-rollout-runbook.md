@@ -68,8 +68,9 @@ Pastikan variabel berikut terisi di `.env` produksi VPS (nilai rahasia tidak dic
 - `MAYAR_WEBHOOK_TOKEN`
 - `MAYAR_API_KEY`
 - `MAYAR_VERIFY=true` (wajib aktif begitu `MAYAR_API_KEY` terisi; verifier kini otomatis retry 1× setelah 2 detik untuk lag read-replica Mayar dan mengembalikan 503 pada error sementara agar Mayar melakukan retry).
-- `CAD_SIGNING_KEY` (dipakai untuk mint Gumroad, fallback pool-empty Mayar, dan Midtrans fallback)
-- `MOUNTER_SIGNING_KEY` (keypair terpisah untuk CoreAsia Mounter)
+- `CAD_LICENSE_SIGNING_KEY` (dipakai untuk mint Gumroad, fallback pool-empty Mayar, dan Midtrans fallback)
+- `MOUNTER_LICENSE_SIGNING_KEY` (keypair terpisah untuk CoreAsia Mounter)
+- `CAD_MIDTRANS_NOTIFICATION_URL` (opsional — jika kosong, otomatis diturunkan ke `https://<host>/api/cad/purchase/midtrans` sehingga tidak pernah menimpa webhook SaaS onboarding)
 - `RESEND_API_KEY` (mengirim email dual-platform macOS + Windows dengan `Reply-To: hello@coreasia.id`)
 
 ### Smoke Test Pasca-Deploy Gateway
@@ -191,10 +192,10 @@ CF_API_TOKEN="<token>" CF_ZONE_ID="<zone_id>" DRY_RUN=1 \
 ## 8. Runbook Failover Pembayaran (< 1 Jam Jika Gumroad Dibatasi)
 
 Jika akun Gumroad mengalami pembatasan mendadak:
-1. **Gateway VPS**: pastikan `MIDTRANS_SERVER_KEY` & `MIDTRANS_CLIENT_KEY` aktif di `.env` gateway, dan set Notification URL di Midtrans Dashboard ke `https://api.coreasia.id/api/cad/purchase/midtrans`.
+1. **Gateway VPS**: pastikan `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `CAD_LICENSE_SIGNING_KEY` aktif di `.env` gateway. **JANGAN mengubah global Payment Notification URL di Midtrans Dashboard** karena URL global tersebut dipakai oleh SaaS onboarding (`/api/onboarding/webhook`). Checkout CAD otomatis mengirim header `X-Override-Notification: https://api.coreasia.id/api/cad/purchase/midtrans` per transaksi (atau mengikuti `CAD_MIDTRANS_NOTIFICATION_URL` bila di-set eksplisit), dan endpoint `/api/cad/purchase/midtrans` otomatis mengabaikan order non-`cad-` (`reg-*`) untuk isolasi lintas produk.
 2. **Vercel Landing**: set `NUXT_PUBLIC_CAD_MIDTRANS_ENABLED=true` lalu redeploy landing (`< 3 menit`).
 3. **Cloudflare Redirect**: arahkan `getcadm.coreasia.id/*` → `302 Temporary Redirect` ke `https://coreasia.id/downloader/checkout` (agar tombol `BUY_URL` di dalam aplikasi desktop v1.9.x yang sudah terpasang langsung mendarat di checkout aktif tanpa perlu rilis ulang aplikasi).
-4. **Verifikasi**: lakukan 1 transaksi uji QRIS/VA → pastikan webhook `midtrans:<order_id>` menerbitkan lisensi `universal/2`, mengirim email dual-platform, dan refund uji mencabut lisensi secara otomatis.
+4. **Verifikasi**: lakukan 1 transaksi uji QRIS/VA → pastikan webhook `midtrans:cad-<uuid>` menerbitkan lisensi `universal/2`, mengirim email dual-platform, tidak mengganggu SaaS onboarding, dan refund uji mencabut lisensi secara otomatis.
 
 ---
 

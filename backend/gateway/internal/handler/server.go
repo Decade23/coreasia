@@ -183,7 +183,14 @@ func (s *Server) setupRoutes() {
 		mounterSigner = nil
 	}
 	cadHandler := NewCADHandler(cadRepo, auditLogRepo, emailService, cadSigner, mounterSigner, s.cfg.Payments, mayarClient)
-	cadHandler.SetMidtrans(midtransService, s.cfg.Midtrans.NotificationURL)
+	cadHandler.SetMidtrans(
+		midtransService,
+		resolveCADMidtransNotificationURL(
+			s.cfg.CAD.MidtransNotificationURL,
+			s.cfg.Midtrans.NotificationURL,
+			s.cfg.Midtrans.IsProduction,
+		),
+	)
 
 	// Auth middleware
 	authMiddleware := mw.AuthMiddleware(jwtProvider, deviceRepo)

@@ -29,6 +29,10 @@ type CADConfig struct {
 	// server-side (admin "Generate"). HARUS berpasangan dgn LICENSE_PUBKEY di app.
 	// Kosong = fitur generate nonaktif (import tetap jalan). RAHASIA — jangan commit.
 	SigningKey string `yaml:"signing_key" env:"CAD_LICENSE_SIGNING_KEY"`
+	// MidtransNotificationURL (opsional) — override eksplisit untuk header
+	// X-Override-Notification khusus checkout fallback CAD agar tidak memakai
+	// URL webhook SaaS onboarding (/api/onboarding/webhook).
+	MidtransNotificationURL string `yaml:"midtrans_notification_url" env:"CAD_MIDTRANS_NOTIFICATION_URL"`
 }
 
 // MounterConfig — penerbitan license key CoreAsia Mounter (format & alur identik

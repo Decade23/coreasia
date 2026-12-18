@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/coreasia/gateway/internal/config"
 	"github.com/coreasia/gateway/internal/model"
@@ -182,5 +183,114 @@ func TestPurchaseWebhookMidtrans_SignatureSettlementAndRefundRevoke(t *testing.T
 	}
 	if audit.calls != 1 || audit.entries[0].action != "auto_revoke" {
 		t.Fatalf("expected 1 auto_revoke audit entry, got %+v", audit.entries)
+	}
+}
+
+func TestPurchaseWebhookMidtrans_IgnoresNonCADAndInvalidEmail(t *testing.T) {
+	const serverKey = "SB-Mid-server-shared-key"
+	store := newFakeCADStore()
+	mailer := &stubMailer{}
+	stub := &stubMidtrans{
+		configured: true,
+		real:       service.NewMidtransService(config.MidtransConfig{ServerKey: serverKey}),
+	}
+	h := &CADHandler{
+		repo:   store,
+		email:  mailer,
+		signer: newTestSigner(t, 0x66),
+	}
+	h.SetMidtrans(stub, "")
+	app := newMidtransTestApp(h)
+
+	// 1. Signed SaaS onboarding order ("reg-<uuid>") with UUID in CustomField1 must be ignored.
+	regOrderID := "reg-550e8400-e29b-41d4-a716-446655440000"
+	respReg, parsedReg := doJSON(t, app, "/api/cad/purchase/midtrans", service.MidtransNotification{
+		OrderID:           regOrderID,
+		StatusCode:        "200",
+		GrossAmount:       "499000.00",
+		SignatureKey:      signMidtrans(regOrderID, "200", "499000.00", serverKey),
+		TransactionStatus: "settlement",
+		CustomField1:      "550e8400-e29b-41d4-a716-446655440000",
+	})
+	if respReg.StatusCode != http.StatusOK || dataField(parsedReg, "ignored") != "non_cad_order" {
+		t.Fatalf("SaaS reg-* order not ignored: status=%d body=%+v", respReg.StatusCode, parsedReg)
+	}
+	if len(store.licenses) != 0 || len(mailer.sent) != 0 {
+		t.Fatalf("SaaS order must NEVER mint a CAD license or send email: licenses=%d emails=%d", len(store.licenses), len(mailer.sent))
+	}
+
+	// 2. Signed cad-* order with malformed non-email CustomField1 must be ignored.
+	badOrderID := "cad-bad-email-01"
+	respBad, parsedBad := doJSON(t, app, "/api/cad/purchase/midtrans", service.MidtransNotification{
+		OrderID:           badOrderID,
+		StatusCode:        "200",
+		GrossAmount:       "299000.00",
+		SignatureKey:      signMidtrans(badOrderID, "200", "299000.00", serverKey),
+		TransactionStatus: "settlement",
+		CustomField1:      "not-an-email-uuid",
+	})
+	if respBad.StatusCode != http.StatusOK || dataField(parsedBad, "ignored") != "invalid email" {
+		t.Fatalf("invalid email not ignored: status=%d body=%+v", respBad.StatusCode, parsedBad)
+	}
+	if len(store.licenses) != 0 {
+		t.Fatalf("invalid email must not mint license; got %d", len(store.licenses))
+	}
+}
+
+func TestResolveCADMidtransNotificationURL(t *testing.T) {
+	cases := []struct {
+		name     string
+		explicit string
+		shared   string
+		isProd   bool
+		want     string
+	}{
+		{
+			name:     "explicit CAD URL wins",
+			explicit: "https://custom.coreasia.id/api/cad/purchase/midtrans",
+			shared:   "https://api.coreasia.id/api/onboarding/webhook",
+			isProd:   true,
+			want:     "https://custom.coreasia.id/api/cad/purchase/midtrans",
+		},
+		{
+			name:   "derives CAD webhook path from SaaS onboarding URL",
+			shared: "https://api.coreasia.id/api/onboarding/webhook",
+			isProd: true,
+			want:   "https://api.coreasia.id/api/cad/purchase/midtrans",
+		},
+		{
+			name:   "preserves staging host from SaaS URL without leaking /onboarding/webhook",
+			shared: "https://staging-api.coreasia.id:8443/api/onboarding/webhook",
+			isProd: false,
+			want:   "https://staging-api.coreasia.id:8443/api/cad/purchase/midtrans",
+		},
+		{
+			name:   "defaults to production CAD webhook URL when isProd=true and unset",
+			isProd: true,
+			want:   "https://api.coreasia.id/api/cad/purchase/midtrans",
+		},
+		{
+			name:   "empty in sandbox/dev when both unset",
+			isProd: false,
+			want:   "",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := resolveCADMidtransNotificationURL(tc.explicit, tc.shared, tc.isProd); got != tc.want {
+				t.Fatalf("resolveCADMidtransNotificationURL = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestTruncateRunes_UTF8Safe(t *testing.T) {
+	in := strings.Repeat("あ", 130)
+	out := truncateRunes(in, 120)
+	if !utf8.ValidString(out) {
+		t.Fatal("truncateRunes produced invalid UTF-8")
+	}
+	if utf8.RuneCountInString(out) != 120 {
+		t.Fatalf("rune count = %d, want 120", utf8.RuneCountInString(out))
 	}
 }

@@ -34,6 +34,8 @@ const (
 	// Dormant Midtrans fallback checkout price (IDR normal price; 0 or unconfigured Midtrans = disabled).
 	cadMidtransFallbackPriceIDR int64 = 299000
 	cadMidtransFinishURL              = "https://coreasia.id/downloader/checkout?status=finish"
+	cadMidtransWebhookPath            = "/api/cad/purchase/midtrans"
+	cadMidtransProdWebhookURL         = "https://api.coreasia.id" + cadMidtransWebhookPath
 )
 
 // mounterDownloadURL — link unduhan yang diemail ke pembeli CoreAsia Mounter.
@@ -170,6 +172,38 @@ func NewCADHandler(repo *repository.CADRepo, auditLog *repository.AuditLogRepo, 
 func (h *CADHandler) SetMidtrans(m cadMidtransClient, notificationURL string) {
 	h.midtrans = m
 	h.midtransNotif = strings.TrimSpace(notificationURL)
+}
+
+// resolveCADMidtransNotificationURL ensures CAD Snap transactions NEVER send the
+// shared SaaS onboarding webhook (/api/onboarding/webhook) as X-Override-Notification.
+// Precedence: explicit CAD_MIDTRANS_NOTIFICATION_URL → scheme+host derived from
+// MIDTRANS_NOTIFICATION_URL + "/api/cad/purchase/midtrans" → prod default when
+// isProduction=true → empty string in dev/sandbox.
+func resolveCADMidtransNotificationURL(explicit, sharedMidtransNotif string, isProduction bool) string {
+	if v := strings.TrimSpace(explicit); v != "" {
+		return v
+	}
+	if shared := strings.TrimSpace(sharedMidtransNotif); shared != "" {
+		if u, err := url.Parse(shared); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" {
+			return u.Scheme + "://" + u.Host + cadMidtransWebhookPath
+		}
+	}
+	if isProduction {
+		return cadMidtransProdWebhookURL
+	}
+	return ""
+}
+
+// truncateRunes safely trims s to at most max Unicode runes without splitting multi-byte UTF-8 sequences.
+func truncateRunes(s string, max int) string {
+	if max <= 0 || len(s) <= max {
+		return s
+	}
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	return string(runes[:max])
 }
 
 func (h *CADHandler) logAudit(ctx context.Context, userID *uuid.UUID, userName *string, action, resource string, resourceID, description *string, ip string) {
@@ -1059,10 +1093,7 @@ func (h *CADHandler) PurchaseWebhookGumroad(c fiber.Ctx) error {
 	}
 	em, ref := email, orderRef
 	var holderPtr *string
-	if fn := strings.TrimSpace(c.FormValue("full_name")); fn != "" {
-		if len(fn) > 120 {
-			fn = fn[:120]
-		}
+	if fn := truncateRunes(strings.TrimSpace(c.FormValue("full_name")), 120); fn != "" {
 		holderPtr = &fn
 	}
 	lic := &model.CADLicense{
@@ -1225,6 +1256,12 @@ func (h *CADHandler) PurchaseWebhookMidtrans(c fiber.Ctx) error {
 	if orderID == "" {
 		return ok(c, fiber.Map{"received": true, "ignored": "empty order_id"})
 	}
+	// Cross-product isolation: shared MIDTRANS_SERVER_KEY also signs SaaS onboarding
+	// orders ("reg-<uuid>"). Only "cad-" orders belong to this webhook.
+	if !strings.HasPrefix(orderID, "cad-") {
+		slog.Info("midtrans cad webhook: order_id bukan prefix cad- — diabaikan", "order_id", orderID)
+		return ok(c, fiber.Map{"received": true, "ignored": "non_cad_order"})
+	}
 	orderRef := "midtrans:" + orderID
 
 	paymentStatus, shouldProvision := h.midtrans.MapPaymentStatus(&service.MidtransTransactionStatus{
@@ -1262,9 +1299,9 @@ func (h *CADHandler) PurchaseWebhookMidtrans(c fiber.Ctx) error {
 	}
 
 	email := strings.TrimSpace(notif.CustomField1)
-	if email == "" {
-		slog.Error("midtrans cad webhook paid tapi email (custom_field1) kosong", "order_ref", orderRef)
-		return ok(c, fiber.Map{"received": true, "ignored": "no email"})
+	if email == "" || !strings.Contains(email, "@") {
+		slog.Error("midtrans cad webhook paid tapi email (custom_field1) kosong/tidak valid", "order_ref", orderRef)
+		return ok(c, fiber.Map{"received": true, "ignored": "invalid email"})
 	}
 
 	if existing, err := h.repo.FindByOrderRef(c.Context(), orderRef); err == nil && existing != nil {
@@ -1283,10 +1320,7 @@ func (h *CADHandler) PurchaseWebhookMidtrans(c fiber.Ctx) error {
 
 	em, ref := email, orderRef
 	var holderPtr *string
-	if hn := strings.TrimSpace(notif.CustomField2); hn != "" {
-		if len(hn) > 120 {
-			hn = hn[:120]
-		}
+	if hn := truncateRunes(strings.TrimSpace(notif.CustomField2), 120); hn != "" {
 		holderPtr = &hn
 	}
 	note := "channel=midtrans-fallback"
