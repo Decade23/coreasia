@@ -1584,7 +1584,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             name: 'Starter',
             price: 'Rp 450,000/mo',
             listPrice: 'Rp 750,000',
-            promo: 'Launch price until 31 Oct 2026',
+            promo: 'Launch price',
             description: 'For teams just starting to organise sales.',
             features: ['3 users', '2,500 contacts', '100 AI credits/month', 'Visual pipeline', 'Activities & tasks', 'Quotations and invoices'],
           },

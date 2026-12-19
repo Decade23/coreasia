@@ -1403,7 +1403,7 @@ const ID_CONTENT = {
             name: 'Starter',
             price: 'Rp 450.000/bln',
             listPrice: 'Rp 750.000',
-            promo: 'Harga perdana sampai 31 Okt 2026',
+            promo: 'Harga perdana',
             description: 'Untuk yang baru mulai merapikan penjualan.',
             features: ['3 pengguna', '2.500 kontak', '100 kredit AI/bulan', 'Pipeline visual', 'Aktivitas & task', 'Quotation dan invoice'],
           },

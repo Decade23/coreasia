@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="description" content="Pratinjau khusus desain website bisnis dan form tangkap prospek dari CoreAsia (PT Inti Asia Teknologi).">
+  <link rel="icon" href="/favicon.ico">
+  <title>Pratinjau Website Bisnis | [NAMA_BISNIS] x CoreAsia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <style>
+    :root {
+      --s0: #FFFFFF;
+      --s1: #F3F6FA;
+      --s2: #EBF1F8;
+      --s3: #FFFFFF;
+      --t1: #111827;
+      --t2: #4B5563;
+      --t3: #6B7280;
+      --brand: #1E3A8A;
+      --brand-2: #2563EB;
+      --aksen: #0F766E;
+      --aksen-muda: #E4F6F4;
+      --brand-muda: #DBEAFE;
+      --warn-bg: #FEF3C7;
+      --warn-t: #92400E;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05), 0 8px 20px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 16px rgba(15, 23, 42, 0.07), 0 18px 38px rgba(15, 23, 42, 0.08);
+      --r-sm: 14px;
+      --r-md: 20px;
+      --r-lg: 26px;
+      --r-pill: 999px;
+      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --s0: #0B1018;
+        --s1: #111824;
+        --s2: #182232;
+        --s3: #1B2638;
+        --t1: #EDF2F8;
+        --t2: #A6B6CC;
+        --t3: #7E90A8;
+        --brand: #93C5FD;
+        --brand-2: #60A5FA;
+        --aksen: #2DD4BF;
+        --aksen-muda: rgba(45, 212, 191, 0.14);
+        --brand-muda: rgba(96, 165, 250, 0.16);
+        --warn-bg: rgba(245, 158, 11, 0.16);
+        --warn-t: #FCD34D;
+        --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.30), 0 8px 22px rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.38), 0 20px 44px rgba(0, 0, 0, 0.45);
+      }
+    }
+    :root[data-theme="dark"] {
+      --s0: #0B1018;
+      --s1: #111824;
+      --s2: #182232;
+      --s3: #1B2638;
+      --t1: #EDF2F8;
+      --t2: #A6B6CC;
+      --t3: #7E90A8;
+      --brand: #93C5FD;
+      --brand-2: #60A5FA;
+      --aksen: #2DD4BF;
+      --aksen-muda: rgba(45, 212, 191, 0.14);
+      --brand-muda: rgba(96, 165, 250, 0.16);
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-t: #FCD34D;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.30), 0 8px 22px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.38), 0 20px 44px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--s0);
+      color: var(--t1);
+      font-family: var(--font-body);
+      font-size: 15.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    .ico {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      display: inline-block;
+      vertical-align: -3px;
+    }
+
+    /* Pita informasi ramah awam 7 hari */
+    .notice-bar {
+      background: var(--warn-bg);
+      color: var(--warn-t);
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+    }
+    .notice-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 20px 84px;
+    }
+
+    /* Bilah atas */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 20px;
+      border-radius: var(--r-lg);
+      background: var(--s1);
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand-sub {
+      font-weight: 500;
+      font-size: 12.5px;
+      color: var(--t3);
+      margin-left: 4px;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: var(--r-pill);
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--brand-2);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:hover { box-shadow: var(--shadow-md); }
+    .btn-surface {
+      background: var(--s3);
+      color: var(--t1);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-surface:hover { box-shadow: var(--shadow-md); }
+
+    /* Hero */
+    .hero {
+      background: var(--s1);
+      border-radius: var(--r-lg);
+      padding: 36px 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 28px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+    .hero > div, .card, .panel, .video-card {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--r-pill);
+      background: var(--aksen-muda);
+      color: var(--aksen);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(26px, 4vw, 40px);
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      margin: 0 0 14px;
+      text-wrap: balance;
+    }
+    .hero p {
+      margin: 0 0 22px;
+      color: var(--t2);
+      font-size: 15.5px;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hero-card {
+      background: var(--s3);
+      border-radius: var(--r-md);
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero-card-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      margin: 0;
+    }
+    .metric-list {
+      display: grid;
+      gap: 10px;
+    }
+    .metric-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      background: var(--s1);
+      font-size: 13.5px;
+      color: var(--t2);
+    }
+    .metric-row strong { color: var(--t1); display: block; font-size: 14px; }
+
+    /* Seksi */
+    section { margin-top: 40px; }
+    .sec-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--aksen);
+      margin-bottom: 6px;
+    }
+    h2 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(21px, 3vw, 28px);
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+      margin: 0 0 10px;
+    }
+    .sec-lead {
+      color: var(--t2);
+      max-width: 62ch;
+      margin: 0 0 22px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--s1);
+      border-radius: var(--r-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card h3 {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 2px 0 0;
+    }
+    .card p {
+      margin: 0;
+      color: var(--t2);
+      font-size: 14px;
+    }
+
+    /* Demo video R2 */
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .video-card {
+      background: var(--s1);
+      border-radius: var(--r-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .video-frame {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 420px;
+      border-radius: var(--r-sm);
+      overflow: hidden;
+      background: #0B1018;
+      box-shadow: var(--shadow-sm);
+    }
+    .video-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .video-meta h3 {
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .video-meta p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--t2);
+    }
+
+    /* Form tangkap prospek + ringkasan paket */
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .panel {
+      background: var(--s1);
+      border-radius: var(--r-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .price-tag {
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--brand-2);
+    }
+    .check-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+    .check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--t2);
+    }
+    .check-list li strong { color: var(--t1); }
+    .field-group { display: grid; gap: 10px; }
+    .field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--t2);
+      margin-bottom: 4px;
+    }
+    .custom-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--s3);
+      color: var(--t1);
+      font-family: var(--font-body);
+      font-size: 14px;
+      box-shadow: var(--shadow-sm);
+      outline: none;
+    }
+    .custom-input:focus {
+      box-shadow: 0 0 0 2px var(--brand-2), var(--shadow-sm);
+    }
+    .fineprint {
+      font-size: 12.5px;
+      color: var(--t3);
+      margin: 0;
+    }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--t3);
+    }
+
+    @media (max-width: 860px) {
+      .hero, .grid-3, .video-grid, .split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .hero { padding: 24px 20px; }
+      .wrap { padding: 16px 14px 64px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="notice-bar" role="status">
+    <div class="notice-inner">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Pratinjau khusus untuk <strong>[NAMA_BISNIS]</strong>. Halaman ini tidak tampil di Google dan terhapus otomatis dalam 7 hari.</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand-2)" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span>[NAMA_BISNIS]</span>
+        <span class="brand-sub">Pratinjau CoreAsia</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-surface" id="toggleTheme">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span id="themeLabel">Mode Gelap</span>
+        </button>
+        <a class="btn btn-primary" href="https://wa.me/6285121533395?text=Halo%20CoreAsia%2C%20saya%20sudah%20melihat%20pratinjau%20website%20untuk%20%5BNAMA_BISNIS%5D%20dan%20ingin%20diskusi%20versi%20penuhnya." target="_blank" rel="noopener">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>Diskusi di WhatsApp</span>
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" style="margin-top:0">
+        <div>
+          <span class="pill">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            Rancangan Situs Resmi &amp; Katalog Produk
+          </span>
+          <h1>[Contoh: Supplier Alat Safety &amp; Teknik Industri Terpercaya di Kota Anda]</h1>
+          <p>[Contoh: Pengiriman cepat seluruh Indonesia, stok siap kirim untuk kebutuhan proyek, pabrik, dan pengadaan perusahaan dengan penawaran resmi cepat via WhatsApp.]</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#form-prospek">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              Minta Penawaran Harga
+            </a>
+            <a class="btn btn-surface" href="#contoh-video">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Lihat Contoh Video Profil
+            </a>
+          </div>
+        </div>
+
+        <aside class="hero-card" aria-label="Peningkatan utama dibanding tampilan lama">
+          <p class="hero-card-title">Yang Langsung Membaik di Versi Penuh</p>
+          <div class="metric-list">
+            <div class="metric-row">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--aksen)" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <div>
+                <strong>Domain Resmi &amp; HTTPS Aman</strong>
+                Menggantikan tautan gratisan atau tanpa SSL agar pembeli perusahaan langsung percaya.
+              </div>
+            </div>
+            <div class="metric-row">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand-2)" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+              <div>
+                <strong>Form Prospek Tersambung CRM</strong>
+                Permintaan penawaran tercatat otomatis di LeadKu (bonus coba 30 hari) tanpa chat tercecer.
+              </div>
+            </div>
+            <div class="metric-row">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--aksen)" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+              <div>
+                <strong>Bonus 1 Video Profil 20 Detik</strong>
+                Siap pasang di WhatsApp Business, Instagram Reels, dan presentasi penawaran ke klien.
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section aria-labelledby="sec-layanan">
+        <div class="sec-kicker">Katalog &amp; Layanan Utama</div>
+        <h2 id="sec-layanan">Produk dan Layanan Unggulan [NAMA_BISNIS]</h2>
+        <p class="sec-lead">Struktur katalog rapi di layar HP maupun desktop sehingga pembeli tender dan pengadaan langsung menemukan barang dan tombol minta penawaran.</p>
+        <div class="grid-3">
+          <article class="card">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand-2)" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            <h3>[Kategori Produk 1: Alat Safety &amp; APD]</h3>
+            <p>[Contoh: Helm proyek, sepatu safety, rompi reflektor, dan perlengkapan kerja berstandar SNI siap kirim.]</p>
+          </article>
+          <article class="card">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--aksen)" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <h3>[Kategori Produk 2: Perkakas &amp; Teknik]</h3>
+            <p>[Contoh: Peralatan mesin, ukur, dan komponen kelistrikan untuk kebutuhan kontraktor dan perawatan pabrik.]</p>
+          </article>
+          <article class="card">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand-2)" aria-hidden="true"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            <h3>[Kategori Produk 3: Pengadaan &amp; Pengiriman]</h3>
+            <p>[Contoh: Melayani permintaan penawaran perusahaan (RFQ), faktur resmi, dan pengiriman proyek antar kota.]</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="contoh-video" aria-labelledby="sec-video">
+        <div class="sec-kicker">Contoh Karya Asli CoreAsia</div>
+        <h2 id="sec-video">Contoh Video Profil 20 Detik yang Termasuk di Paket</h2>
+        <p class="sec-lead">Seluruh contoh di bawah ini adalah produksi internal CoreAsia yang bisa langsung diputar ringan di layar HP tanpa perlu membuka folder Google Drive.</p>
+        <div class="video-grid">
+          <article class="video-card">
+            <div class="video-frame">
+              <video controls playsinline preload="none" poster="https://assets.coreasia.id/demo-b2b/demo-1-leadku-3d-cover.jpg">
+                <source src="https://assets.coreasia.id/demo-b2b/demo-1-leadku-3d-9x16.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="video-meta">
+              <h3>Gaya 3D Produk &amp; Pipeline</h3>
+              <p>Menunjukkan perubahan sebelum dan sesudah pemakaian layanan dengan audio tiga lapis (5,2 MB).</p>
+            </div>
+          </article>
+          <article class="video-card">
+            <div class="video-frame">
+              <video controls playsinline preload="none" poster="https://assets.coreasia.id/demo-b2b/demo-2-leadku-promo-30s-cover.jpg">
+                <source src="https://assets.coreasia.id/demo-b2b/demo-2-leadku-promo-30s-9x16.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="video-meta">
+              <h3>Gaya Promo 30 Detik Layar HP</h3>
+              <p>Alur cepat untuk profil WhatsApp Business, Instagram Reels, dan penawaran ke pembeli baru (5,8 MB).</p>
+            </div>
+          </article>
+          <article class="video-card">
+            <div class="video-frame">
+              <video controls playsinline preload="none" poster="https://assets.coreasia.id/demo-b2b/demo-3-coreasia-build-cover.jpg">
+                <source src="https://assets.coreasia.id/demo-b2b/demo-3-coreasia-build-9x16.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="video-meta">
+              <h3>Gaya Profil Layanan Singkat</h3>
+              <p>Format vertikal ringkas untuk menonjolkan logo, produk inti, dan ajakan kontak langsung (2,9 MB).</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="form-prospek" aria-labelledby="sec-paket">
+        <div class="sec-kicker">Ringkasan Paket &amp; Simulasi Form Prospek</div>
+        <h2 id="sec-paket">Siap Tayang di Domain [NAMA_BISNIS] dalam 7 Hari Kerja</h2>
+        <div class="split">
+          <div class="panel">
+            <div class="price-tag">Rp 5.000.000</div>
+            <p class="fineprint">Harga bersih (netto). Jika perusahaan memerlukan Faktur Pajak PPN 11% atas nama PT Inti Asia Teknologi, PPN ditambahkan terpisah.</p>
+            <ul class="check-list">
+              <li>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--aksen)" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Website Bisnis Responsif &amp; HTTPS:</strong> Halaman profil, katalog unggulan, lokasi, dan CTA WhatsApp yang muat cepat di HP maupun laptop.</span>
+              </li>
+              <li>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--aksen)" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Form Penawaran Terhubung CRM:</strong> Bonus coba LeadKu 30 hari agar setiap calon pembeli tercatat rapi.</span>
+              </li>
+              <li>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--aksen)" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Bonus 1 Video Profil 20 Detik:</strong> File final MP4 siap tayang, suara dan musik aman untuk keperluan komersial.</span>
+              </li>
+              <li>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--aksen)" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Aturan Main Jelas:</strong> DP 50% via invoice resmi PT IAT, selesai 7 hari kerja setelah DP dan 4 bahan lengkap diterima, termasuk 2x revisi minor.</span>
+              </li>
+            </ul>
+            <a class="btn btn-primary" style="margin-top:auto" href="https://wa.me/6285121533395?text=Halo%20CoreAsia%2C%20saya%20setuju%20lanjut%20ke%20invoice%20DP%2050%25%20untuk%20Paket%20Website%20Bisnis%20%5BNAMA_BISNIS%5D." target="_blank" rel="noopener">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Lanjut ke Invoice Resmi PT IAT
+            </a>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin:0;font-family:var(--font-display);font-size:18px">Contoh Form Minta Penawaran (Versi Klien)</h3>
+            <p class="fineprint">Pada versi penuh di domain Anda, data di bawah ini langsung masuk ke WhatsApp tim sales Anda dan tercatat otomatis di LeadKu.</p>
+            <div class="field-group">
+              <div>
+                <label class="field-label" for="demoNama">Nama &amp; Perusahaan Pemesan</label>
+                <input class="custom-input" id="demoNama" type="text" placeholder="Contoh: Budi Santoso - PT Maju Karya" readonly>
+              </div>
+              <div>
+                <label class="field-label" for="demoWa">Nomor WhatsApp Aktif</label>
+                <input class="custom-input" id="demoWa" type="text" placeholder="Contoh: 0812-xxxx-xxxx" readonly>
+              </div>
+              <div>
+                <label class="field-label" for="demoKebutuhan">Kebutuhan Produk / Estimasi Jumlah</label>
+                <input class="custom-input" id="demoKebutuhan" type="text" placeholder="Contoh: 50 unit helm safety dan 30 pasang sepatu proyek" readonly>
+              </div>
+            </div>
+            <p class="fineprint" style="margin-top:auto">Pratinjau ini bersifat non-aktif (belum terhubung ke domain resmi dan belum menagih biaya apa pun).</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Disiapkan oleh <strong>CoreAsia Teknologi (PT Inti Asia Teknologi)</strong> · WhatsApp +62 851-2153-3395 · coreasia.id
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById('toggleTheme');
+      var lbl = document.getElementById('themeLabel');
+      function isDark() {
+        var cur = root.getAttribute('data-theme');
+        if (cur === 'dark') return true;
+        if (cur === 'light') return false;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+      function sync() {
+        lbl.textContent = isDark() ? 'Mode Terang' : 'Mode Gelap';
+      }
+      btn.addEventListener('click', function () {
+        root.setAttribute('data-theme', isDark() ? 'light' : 'dark');
+        sync();
+      });
+      sync();
+    })();
+  </script>
+</body>
+</html>
