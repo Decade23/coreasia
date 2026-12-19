@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { LINKS } from '~/utils/constants'
+import { useWhatsAppLink } from '~/composables/useWhatsAppLink'
+
+const { buildContextualUrl } = useWhatsAppLink()
+const waUrl = computed(() => buildContextualUrl())
 
 const { t } = useCoreI18n()
 
@@ -45,6 +48,9 @@ useHead({
 const features = computed(
   () => (t('solutions.custom.detailedFeatures') as Array<Record<string, string>>) || [],
 )
+const pricingItems = computed(
+  () => (t('solutions.custom.pricing.items') as Array<Record<string, string>>) || [],
+)
 const audienceItems = computed(
   () => (t('solutions.custom.audience.items') as Array<Record<string, string>>) || [],
 )
@@ -84,16 +90,17 @@ const techStack = computed(
             </p>
 
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-              <NuxtLink to="/contact" class="ca-btn-primary">
+              <NuxtLink to="/contact?subject=website" class="ca-btn-primary">
                 {{ t('solutions.custom.hero.ctaPrimary') }}
                 <Icon name="lucide:arrow-right" class="h-4 w-4" />
               </NuxtLink>
               <a
-                :href="LINKS.whatsapp"
+                :href="waUrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="ca-btn-secondary"
               >
+                <Icon name="lucide:message-circle" class="h-4 w-4" />
                 {{ t('solutions.custom.hero.ctaSecondary') }}
               </a>
             </div>
@@ -156,6 +163,34 @@ const techStack = computed(
               {{ feature.description }}
             </p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="estimasi-biaya" class="ca-section pt-0">
+      <div class="ca-container">
+        <div class="mb-8 text-center">
+          <span class="ca-kicker">{{ t('solutions.custom.pricing.label') }}</span>
+          <h2 class="ca-title mt-3">{{ t('solutions.custom.pricing.title') }}</h2>
+          <p class="ca-copy mx-auto mt-3 max-w-2xl">{{ t('solutions.custom.pricing.subtitle') }}</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article
+            v-for="item in pricingItems"
+            :key="item.type"
+            class="ca-card p-5 text-center"
+          >
+            <h3 class="text-base font-display font-semibold text-[var(--ca-text)]">{{ item.type }}</h3>
+            <p class="mt-2 text-xl font-display font-bold ca-tone-gold">{{ item.range }}</p>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--ca-muted)]">{{ item.description }}</p>
+          </article>
+        </div>
+        <p class="mt-4 text-center text-xs text-[var(--ca-subtle)]">{{ t('solutions.custom.pricing.note') }}</p>
+        <div class="mt-6 text-center">
+          <NuxtLink to="/portfolio" class="ca-btn-secondary">
+            {{ t('solutions.custom.pricing.portfolioCta') }}
+            <Icon name="lucide:arrow-right" class="h-4 w-4" />
+          </NuxtLink>
         </div>
       </div>
     </section>
@@ -251,10 +286,20 @@ const techStack = computed(
           <p class="mx-auto mt-3 max-w-2xl text-sm text-[var(--ca-muted)] sm:text-base">
             {{ t('solutions.custom.cta.subtitle') }}
           </p>
-          <div class="mt-6">
-            <NuxtLink to="/contact" class="ca-btn-primary">
+          <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <NuxtLink to="/contact?subject=website" class="ca-btn-primary">
               {{ t('solutions.custom.cta.button') }}
+              <Icon name="lucide:arrow-right" class="h-4 w-4" />
             </NuxtLink>
+            <a
+              :href="waUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ca-btn-secondary"
+            >
+              <Icon name="lucide:message-circle" class="h-4 w-4" />
+              {{ t('solutions.custom.hero.ctaSecondary') }}
+            </a>
           </div>
         </div>
       </div>

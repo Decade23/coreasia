@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/coreasia/gateway/internal/model"
 	"github.com/coreasia/gateway/internal/repository"
@@ -19,6 +20,7 @@ import (
 
 type contactLeadStore interface {
 	Create(ctx context.Context, lead *model.ContactLead) error
+	Stats(ctx context.Context) (*model.ContactLeadStats, error)
 }
 
 type ContactLeadHandler struct{ repo contactLeadStore }
@@ -99,6 +101,32 @@ func (h *ContactLeadHandler) Create(c fiber.Ctx) error {
 	})
 }
 
+// Stats returns read-only, PII-free aggregate stats for public.contact_leads.
+// GET /api/admin/leads/stats
+func (h *ContactLeadHandler) Stats(c fiber.Ctx) error {
+	stats, err := h.repo.Stats(c.Context())
+	if err != nil {
+		slog.Error("gagal ambil contact lead stats", "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+	if stats == nil {
+		stats = &model.ContactLeadStats{GeneratedAt: time.Now().UTC()}
+	}
+	if stats.ByUTMSource == nil {
+		stats.ByUTMSource = []model.ContactLeadCountBucket{}
+	}
+	if stats.ByUTMCampaign == nil {
+		stats.ByUTMCampaign = []model.ContactLeadCountBucket{}
+	}
+	if stats.BySubject == nil {
+		stats.BySubject = []model.ContactLeadCountBucket{}
+	}
+	if stats.ByStatus == nil {
+		stats.ByStatus = []model.ContactLeadCountBucket{}
+	}
+
+	return ok(c, stats)
+}
 func normalizeContactLeadRequest(req *model.CreateContactLeadRequest) {
 	req.Name = strings.TrimSpace(req.Name)
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))

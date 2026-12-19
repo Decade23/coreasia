@@ -135,5 +135,23 @@ type ContactLeadCreatedResponse struct {
 	LeadID    uuid.UUID `json:"lead_id"`
 	Status    string    `json:"status"`
 }
-
 var TimelineLabels = map[string]string{"soon": "Segera", "1_3_months": "1–3 bulan lagi", "planning": "Masih merencanakan", "not_set": "Belum tahu"}
+
+// ContactLeadCountBucket represents a single non-PII aggregate bucket count.
+type ContactLeadCountBucket struct {
+	Key   string `json:"key"`
+	Count int64  `json:"count"`
+}
+
+// ContactLeadStats holds read-only, PII-free aggregate metrics for public.contact_leads.
+type ContactLeadStats struct {
+	Total         int64                    `json:"total"`
+	Last30Days    int64                    `json:"last_30d"`
+	Last7Days     int64                    `json:"last_7d"`
+	TodayWIB      int64                    `json:"today_wib"`
+	ByUTMSource   []ContactLeadCountBucket `json:"by_utm_source"`
+	ByUTMCampaign []ContactLeadCountBucket `json:"by_utm_campaign"`
+	BySubject     []ContactLeadCountBucket `json:"by_subject"`
+	ByStatus      []ContactLeadCountBucket `json:"by_status"`
+	GeneratedAt   time.Time                `json:"generated_at"`
+}

@@ -37,7 +37,7 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     'keywords:delete', 'keywords:ai_suggest',
     'apikeys:list', 'apikeys:view', 'apikeys:create', 'apikeys:update',
     'apikeys:delete', 'apikeys:copy',
-    'upload:create', 'audit:list',
+    'upload:create', 'audit:list', 'leads:stats',
     'cad:licenses:list', 'cad:licenses:view', 'cad:licenses:create', 'cad:licenses:update',
     'cad:licenses:delete', 'cad:licenses:copy', 'cad:licenses:import',
     'cad:devices:list', 'cad:devices:manage', 'cad:analytics:view',
@@ -52,7 +52,7 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     'keywords:list', 'keywords:view', 'keywords:ai_suggest',
     'ai:generate', 'ai:models', 'ai:settings:view',
     'apikeys:list', 'apikeys:view',
-    'upload:create', 'audit:list',
+    'upload:create', 'audit:list', 'leads:stats',
     'cad:licenses:list', 'cad:licenses:view', 'cad:devices:list', 'cad:devices:manage', 'cad:analytics:view',
   ],
 }

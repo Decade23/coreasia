@@ -51,7 +51,12 @@ export default defineNuxtConfig({
     // Blok `i18n: {...}` dihapus dari sini: @nuxtjs/i18n tidak terpasang (tidak ada di
     // modules maupun package.json), jadi konfigurasi itu tak pernah dibaca siapa pun dan
     // hanya menyesatkan — locale ditangani composables/useCoreI18n.ts.
-    ogImage: { enabled: true },
+    // Seluruh halaman memakai gambar OG statis lewat composables/useCoreSeo.ts
+    // (nol pemanggilan defineOgImage). Mematikan modul ini mencegah Nitro
+    // membundel satori, @resvg/resvg-js, @unocss, dan font TTF ke fungsi Vercel
+    // sehingga pemakaian RAM saat build turun signifikan.
+    ogImage: { enabled: false },
+    sourcemap: { server: false, client: false },
     robots: {
         disallow: ['/console', '/console/', '/register', '/maintenance', '/404', '/500', '/preview', '/preview/'],
         allow: [
@@ -320,6 +325,7 @@ export default defineNuxtConfig({
            fungsi). Hanya dibaca preset vercel (.vc-config.json). */
         vercel: { functions: { regions: ['sin1'] } },
         compressPublicAssets: { gzip: true, brotli: true },
+        sourceMap: false,
         timing: false,
         prerender: {
             concurrency: 1,
@@ -421,21 +427,17 @@ export default defineNuxtConfig({
                 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
                 'X-Robots-Tag': 'noindex, nofollow, noarchive',
                 'Cache-Control': 'public, max-age=300, must-revalidate',
-                /* script-src 'self', BUKAN 'none'. Halaman ini memang nol tag
-                   <script>, jadi 'none' terlihat lebih benar — tapi coreasia.id
-                   ada di belakang Cloudflare, dan Email Address Obfuscation
-                   (Scrape Shield) menulis ulang alamat email TEKS POLOS di HTML
-                   menjadi <a class="__cf_email__">[email protected]</a>, lalu
-                   memulihkannya lewat skrip satu-asal
-                   /cdn-cgi/scripts/<hash>/cloudflare-static/email-decode.min.js.
-                   Halaman ini memuat 'hello@coreasia.id' sebagai teks polos di
-                   baris kontaknya. Dengan 'none' skrip pemulih itu diblokir dan
-                   calon klien membaca "[email protected]" di lampiran proposal.
-                   Cacat ini TIDAK muncul saat uji lokal maupun lewat
-                   *.vercel.app, karena Cloudflare tidak ada di jalur itu.
+                /* script-src 'self', BUKAN 'none':
+                   1. Template pratinjau memakai skrip eksternal satu-asal
+                      (mis. /preview/_template-b2b/theme.js), tanpa inline script.
+                   2. coreasia.id ada di belakang Cloudflare, dan Email Address
+                      Obfuscation (Scrape Shield) memulihkan alamat email lewat
+                      /cdn-cgi/scripts/<hash>/cloudflare-static/email-decode.min.js.
+                   img-src dan media-src mengizinkan https://assets.coreasia.id
+                   khusus untuk video demo dan poster R2 di halaman pratinjau.
                    'self' tanpa 'unsafe-inline' tetap memblokir seluruh skrip
-                   sebaris dan seluruh host pihak ketiga. */
-                'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'none'; frame-ancestors 'self'`,
+                   sebaris dan seluruh host skrip pihak ketiga. */
+                'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://assets.coreasia.id; media-src 'self' https://assets.coreasia.id; font-src 'self' https://fonts.gstatic.com; connect-src 'none'; frame-ancestors 'self'`,
             },
         },
         /* JANGAN pasang Cache-Control untuk '/_nuxt/**' di sini. Header

@@ -1240,16 +1240,46 @@ const ID_CONTENT = {
     custom: {
       title: 'Build by CoreAsia - Jasa Development Website & Web App Custom',
       description:
-        'Layanan development website dan web app custom oleh CoreAsia. Landing page, company profile, e-commerce, CRM, dan sistem digital — dibangun sesuai kebutuhan bisnis Anda.',
+        'Layanan pembuatan website dan aplikasi web custom oleh CoreAsia. Landing page, company profile, toko online, CRM, dan sistem internal yang dibangun sesuai kebutuhan bisnis Anda.',
       kicker: 'Digital Build Service',
       hero: {
         title:
-          'Bangun solusi digital yang <span class="ca-gradient-text">benar-benar sesuai kebutuhan bisnis Anda</span>.',
+          'Bangun website dan aplikasi web yang <span class="ca-gradient-text">benar-benar sesuai kebutuhan bisnis Anda</span>.',
         subtitle:
-          'Dari landing page yang converting, web app untuk operasional internal, hingga platform SaaS yang siap scale — kami eksekusi dari konsep, desain, development, sampai live.',
+          'Dari landing page yang siap terima prospek, aplikasi web untuk operasional internal, hingga platform SaaS yang siap tumbuh. Kami kerjakan dari konsep, desain, pengembangan, sampai tayang.',
         ctaPrimary: 'Konsultasi Gratis',
         ctaSecondary: 'WhatsApp',
         chips: ['Website', 'Web App', 'SaaS Platform', 'API Integration'],
+      },
+      pricing: {
+        label: 'Estimasi Biaya',
+        title: 'Kisaran Investasi & Paket',
+        subtitle:
+          'Biaya menyesuaikan jumlah halaman, alur kerja, dan fitur yang dibutuhkan. Berikut patokan awal untuk membantu perencanaan anggaran Anda.',
+        items: [
+          {
+            type: 'Landing Page',
+            range: 'Mulai Rp 3 juta',
+            description: 'Satu halaman promosi fokus konversi, responsif di HP dan desktop, siap terima prospek.',
+          },
+          {
+            type: 'Website Company Profile',
+            range: 'Mulai Rp 5 juta',
+            description: '3 sampai 7 halaman, desain khusus sesuai identitas bisnis, dan pengelolaan konten dasar.',
+          },
+          {
+            type: 'Toko Online',
+            range: 'Mulai Rp 10 juta',
+            description: 'Katalog produk, keranjang belanja, gerbang pembayaran, dan integrasi pengiriman.',
+          },
+          {
+            type: 'Web App Custom',
+            range: 'Mulai Rp 25 juta',
+            description: 'Dashboard, portal pelanggan, CRM, atau sistem internal yang mengikuti alur kerja tim Anda.',
+          },
+        ],
+        note: 'Harga bersih (netto) dengan invoice resmi PT Inti Asia Teknologi. Angka pasti ditetapkan tertulis setelah cakupan disepakati.',
+        portfolioCta: 'Lihat Portofolio Proyek',
       },
       detailedFeatures: [
         {
@@ -1335,7 +1365,7 @@ const ID_CONTENT = {
       techStack: {
         label: 'Tech Stack',
         title: 'Teknologi yang kami gunakan',
-        subtitle: 'Kami tidak terbatas pada teknologi tertentu. Berikut beberapa yang sering kami gunakan — dan kami selalu terbuka untuk menyesuaikan dengan kebutuhan project Anda.',
+        subtitle: 'Kami tidak terbatas pada satu teknologi tertentu. Berikut beberapa yang sering kami gunakan, dan kami terbuka menyesuaikan dengan kebutuhan proyek Anda.',
         items: [
           'Nuxt.js / Next.js',
           'Vue.js / React',
@@ -2078,12 +2108,13 @@ const ID_CONTENT = {
     jasaPembuatanAplikasiWeb: {
       title: 'Jasa Pembuatan Aplikasi Web Custom',
       description: 'Jasa pembuatan aplikasi web custom di Indonesia: CRM, LMS, ERP, dashboard, dan sistem internal sesuai proses kerja bisnis Anda.',
-      kicker: 'Web App Development',
+      kicker: 'Aplikasi Web & Sistem Internal',
       hero: {
-        title: 'Aplikasi web custom yang <span class="ca-gradient-text">benar-benar sesuai</span> kebutuhan bisnis',
-        subtitle: 'Berhenti menyesuaikan bisnis Anda dengan software generik. Kami bangun aplikasi web yang dirancang khusus untuk proses dan skala operasi Anda.',
+        title: 'Aplikasi web custom dan <span class="ca-gradient-text">sistem internal</span> yang mengikuti cara kerja tim Anda',
+        subtitle: 'Berhenti memaksa tim menyesuaikan diri dengan software generik. Kami merancang aplikasi web custom dan sistem internal untuk operasional harian, CRM, dashboard, hingga pelaporan lintas divisi.',
         ctaPrimary: 'Konsultasi Gratis',
-        ctaSecondary: 'Lihat Produk Kami',
+        ctaSecondary: 'Lihat Portofolio',
+        ctaTertiary: 'Lihat Estimasi Biaya',
       },
       capabilities: {
         title: 'Apa yang Bisa Kami Bangun?',
@@ -2091,10 +2122,71 @@ const ID_CONTENT = {
           { icon: 'lucide:layout-dashboard', title: 'Dashboard & Analytics', description: 'Dashboard bisnis custom dengan visualisasi data real-time untuk pengambilan keputusan.' },
           { icon: 'lucide:users', title: 'CRM & Lead Management', description: 'Sistem CRM yang disesuaikan dengan pipeline dan workflow bisnis Anda.' },
           { icon: 'lucide:graduation-cap', title: 'LMS & E-Learning', description: 'Platform pembelajaran online dengan sertifikasi, ujian, dan tracking progress.' },
-          { icon: 'lucide:file-stack', title: 'ERP & Operasional', description: 'Sistem manajemen operasional dari inventory, billing, hingga reporting.' },
+          { icon: 'lucide:file-stack', title: 'ERP & Sistem Internal', description: 'Sistem internal untuk operasional harian mulai dari inventaris, persetujuan, penagihan, hingga rekap laporan.' },
           { icon: 'lucide:plug', title: 'API & Integrasi', description: 'Integrasi dengan sistem existing, payment gateway, dan layanan pihak ketiga.' },
           { icon: 'lucide:smartphone', title: 'Progressive Web App', description: 'Aplikasi web yang bisa diinstall dan bekerja seperti native app di mobile.' },
         ],
+      },
+      pricing: {
+        title: 'Estimasi Biaya Bertahap',
+        subtitle: 'Pengembangan aplikasi web dan sistem internal dimulai dari modul inti agar tim Anda bisa segera memakainya tanpa menunggu seluruh fitur rampung.',
+        items: [
+          {
+            tier: 'MVP / Modul Inti',
+            range: 'Mulai Rp 25 juta',
+            lowPrice: '25000000',
+            duration: 'Estimasi 4-6 minggu',
+            description: 'Satu modul utama, alur kerja inti, hak akses dasar, dan laporan ringkas untuk validasi di tim operasional.',
+          },
+          {
+            tier: 'Sistem Multi-Role & Dashboard',
+            range: 'Mulai Rp 45 juta',
+            lowPrice: '45000000',
+            duration: 'Estimasi 6-10 minggu',
+            description: 'Hak akses bertingkat lintas divisi, dashboard pemantauan, ekspor dokumen, dan integrasi pihak ketiga.',
+          },
+          {
+            tier: 'Arsitektur Kustom',
+            range: 'Sesuai cakupan',
+            lowPrice: '',
+            duration: 'Jadwal per fase',
+            description: 'Sistem internal skala besar, multi-cabang atau multi-tenant, migrasi data lama, dan integrasi ERP atau API khusus.',
+          },
+        ],
+        note: 'Harga bersih (netto) dengan invoice resmi PT Inti Asia Teknologi. Angka pasti dan jadwal per milestone dikunci tertulis sebelum pengembangan dimulai.',
+        portfolioCta: 'Lihat Studi Kasus di Portofolio',
+      },
+      process: {
+        title: 'Alur Pengerjaan 4 Tahap',
+        subtitle: 'Setiap tahap punya keluaran tertulis yang bisa Anda tinjau bersama tim sebelum masuk ke tahap berikutnya.',
+        items: [
+          {
+            step: '01',
+            title: 'Pemetaan Alur & Cakupan',
+            description: 'Membedah proses kerja tim saat ini, peran pengguna, prioritas modul inti, serta batasan cakupan dan anggaran.',
+          },
+          {
+            step: '02',
+            title: 'Desain Layar & Kontrak Data',
+            description: 'Menyusun tata letak layar utama, alur klik pengguna, struktur data, dan kontrak API sebelum penulisan kode dimulai.',
+          },
+          {
+            step: '03',
+            title: 'Pengembangan per Milestone',
+            description: 'Pembangunan dibagi per milestone mingguan dengan tautan uji coba agar Anda bisa memeriksa progres nyata secara berkala.',
+          },
+          {
+            step: '04',
+            title: 'Uji Penerimaan & Pendampingan',
+            description: 'Pengujian bersama tim pengguna, peluncuran ke server produksi, serah terima kode sumber, dan masa garansi pasca-tayang.',
+          },
+        ],
+      },
+      serviceAreas: {
+        title: 'Melayani Pengembangan Sistem Internal di Seluruh Indonesia',
+        subtitle: 'Tim kami berbasis di Jakarta dan mengerjakan proyek aplikasi web serta sistem internal secara remote untuk perusahaan di berbagai kota.',
+        cities: ['Jakarta', 'Surabaya', 'Bandung', 'Tangerang', 'Bekasi', 'Makassar', 'Semarang', 'Yogyakarta', 'Medan', 'Bali'],
+        description: 'Sesi pemetaan kebutuhan, review desain, hingga uji penerimaan sistem internal berjalan terstruktur secara daring maupun tatap muka untuk area Jabodetabek.',
       },
       techStack: {
         title: 'Teknologi yang Kami Gunakan',
@@ -2103,7 +2195,7 @@ const ID_CONTENT = {
       faq: {
         title: 'FAQ Jasa Pembuatan Aplikasi Web',
         items: [
-          { question: 'Berapa biaya pembuatan aplikasi web?', answer: 'Biaya tergantung kompleksitas. Kami menyediakan estimasi setelah sesi konsultasi dan scoping kebutuhan.' },
+          { question: 'Berapa biaya pembuatan aplikasi web?', answer: 'Estimasi awal mulai Rp 25 juta untuk MVP atau modul inti dan mulai Rp 45 juta untuk sistem multi-role dengan dashboard. Angka pasti ditetapkan tertulis setelah sesi konsultasi dan pemetaan cakupan.' },
           { question: 'Apakah bisa dikembangkan bertahap?', answer: 'Ya, kami mendukung pengerjaan bertahap. Fitur inti dirilis lebih dulu, lalu dikembangkan berdasarkan masukan pengguna.' },
           { question: 'Bagaimana dengan source code?', answer: 'Source code menjadi milik Anda sepenuhnya setelah proyek selesai dan pembayaran lunas.' },
           { question: 'Apakah ada garansi?', answer: 'Ya, kami memberikan garansi perbaikan bug setelah peluncuran. Durasinya ditetapkan bersama lingkup proyek dan ditulis pada kontrak sebelum pengerjaan dimulai.' },

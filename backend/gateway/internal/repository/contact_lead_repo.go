@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -18,6 +19,57 @@ var ErrLeadRequestConflict = errors.New("request id reused with a different brie
 type ContactLeadRepo struct{ pool *pgxpool.Pool }
 
 func NewContactLeadRepo(pool *pgxpool.Pool) *ContactLeadRepo { return &ContactLeadRepo{pool: pool} }
+
+const (
+	contactLeadStatsSummaryQuery = `
+		SELECT
+			COUNT(*) AS total,
+			COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days') AS last_30d,
+			COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days') AS last_7d,
+			COUNT(*) FILTER (WHERE (created_at AT TIME ZONE 'Asia/Jakarta')::date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date) AS today_wib
+		FROM public.contact_leads
+	`
+
+	contactLeadStatsByUTMSourceQuery = `
+		SELECT
+			COALESCE(NULLIF(TRIM(utm_source), ''), 'direct') AS bucket_key,
+			COUNT(*) AS bucket_count
+		FROM public.contact_leads
+		GROUP BY 1
+		ORDER BY bucket_count DESC, bucket_key ASC
+		LIMIT 50
+	`
+
+	contactLeadStatsByUTMCampaignQuery = `
+		SELECT
+			COALESCE(NULLIF(TRIM(utm_campaign), ''), 'none') AS bucket_key,
+			COUNT(*) AS bucket_count
+		FROM public.contact_leads
+		GROUP BY 1
+		ORDER BY bucket_count DESC, bucket_key ASC
+		LIMIT 50
+	`
+
+	contactLeadStatsBySubjectQuery = `
+		SELECT
+			COALESCE(NULLIF(TRIM(subject), ''), 'unknown') AS bucket_key,
+			COUNT(*) AS bucket_count
+		FROM public.contact_leads
+		GROUP BY 1
+		ORDER BY bucket_count DESC, bucket_key ASC
+		LIMIT 50
+	`
+
+	contactLeadStatsByStatusQuery = `
+		SELECT
+			COALESCE(NULLIF(TRIM(status), ''), 'unknown') AS bucket_key,
+			COUNT(*) AS bucket_count
+		FROM public.contact_leads
+		GROUP BY 1
+		ORDER BY bucket_count DESC, bucket_key ASC
+		LIMIT 50
+	`
+)
 
 // Commit the brief and delivery jobs together; retries cannot enqueue duplicates.
 func (r *ContactLeadRepo) Create(ctx context.Context, l *model.ContactLead) error {
@@ -108,4 +160,62 @@ func (r *ContactLeadRepo) CompleteDelivery(ctx context.Context, j *LeadDelivery,
  last_error=CASE WHEN $1='sent' THEN NULL WHEN $1='blocked' THEN 'configuration_missing' ELSE 'delivery_failed' END
  WHERE id=$3 AND lease_token=$4 AND status='processing'`, status, delay.Seconds(), j.ID, j.Token)
 	return err
+}
+
+// Stats returns read-only, PII-free aggregate counts and bucket distributions
+// for public.contact_leads.
+func (r *ContactLeadRepo) Stats(ctx context.Context) (*model.ContactLeadStats, error) {
+	stats := &model.ContactLeadStats{
+		ByUTMSource:   []model.ContactLeadCountBucket{},
+		ByUTMCampaign: []model.ContactLeadCountBucket{},
+		BySubject:     []model.ContactLeadCountBucket{},
+		ByStatus:      []model.ContactLeadCountBucket{},
+		GeneratedAt:   time.Now().UTC(),
+	}
+
+	if err := r.pool.QueryRow(ctx, contactLeadStatsSummaryQuery).Scan(
+		&stats.Total,
+		&stats.Last30Days,
+		&stats.Last7Days,
+		&stats.TodayWIB,
+	); err != nil {
+		return nil, fmt.Errorf("querying contact lead summary stats: %w", err)
+	}
+
+	var err error
+	if stats.ByUTMSource, err = r.queryCountBuckets(ctx, contactLeadStatsByUTMSourceQuery); err != nil {
+		return nil, fmt.Errorf("querying contact lead stats by utm_source: %w", err)
+	}
+	if stats.ByUTMCampaign, err = r.queryCountBuckets(ctx, contactLeadStatsByUTMCampaignQuery); err != nil {
+		return nil, fmt.Errorf("querying contact lead stats by utm_campaign: %w", err)
+	}
+	if stats.BySubject, err = r.queryCountBuckets(ctx, contactLeadStatsBySubjectQuery); err != nil {
+		return nil, fmt.Errorf("querying contact lead stats by subject: %w", err)
+	}
+	if stats.ByStatus, err = r.queryCountBuckets(ctx, contactLeadStatsByStatusQuery); err != nil {
+		return nil, fmt.Errorf("querying contact lead stats by status: %w", err)
+	}
+
+	return stats, nil
+}
+
+func (r *ContactLeadRepo) queryCountBuckets(ctx context.Context, query string) ([]model.ContactLeadCountBucket, error) {
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	buckets := []model.ContactLeadCountBucket{}
+	for rows.Next() {
+		var b model.ContactLeadCountBucket
+		if err := rows.Scan(&b.Key, &b.Count); err != nil {
+			return nil, err
+		}
+		buckets = append(buckets, b)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return buckets, nil
 }

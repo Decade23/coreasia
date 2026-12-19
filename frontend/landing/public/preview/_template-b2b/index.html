@@ -584,7 +584,7 @@
         <div class="split">
           <div class="panel">
             <div class="price-tag">Rp 5.000.000</div>
-            <p class="fineprint">Harga bersih (netto). Jika perusahaan memerlukan Faktur Pajak PPN 11% atas nama PT Inti Asia Teknologi, PPN ditambahkan terpisah.</p>
+            <p class="fineprint">Harga bersih (netto), invoice resmi atas nama PT Inti Asia Teknologi (non-PKP / tanpa PPN).</p>
             <ul class="check-list">
               <li>
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--aksen)" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
@@ -637,26 +637,6 @@
     </footer>
   </div>
 
-  <script>
-    (function () {
-      var root = document.documentElement;
-      var btn = document.getElementById('toggleTheme');
-      var lbl = document.getElementById('themeLabel');
-      function isDark() {
-        var cur = root.getAttribute('data-theme');
-        if (cur === 'dark') return true;
-        if (cur === 'light') return false;
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      function sync() {
-        lbl.textContent = isDark() ? 'Mode Terang' : 'Mode Gelap';
-      }
-      btn.addEventListener('click', function () {
-        root.setAttribute('data-theme', isDark() ? 'light' : 'dark');
-        sync();
-      });
-      sync();
-    })();
-  </script>
+  <script src="/preview/_template-b2b/theme.js" defer></script>
 </body>
 </html>

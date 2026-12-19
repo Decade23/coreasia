@@ -122,6 +122,11 @@ const (
 	CADAnalyticsView  Permission = "cad:analytics:view"
 )
 
+// Leads
+const (
+	LeadsStats Permission = "leads:stats"
+)
+
 // RolePermissions maps each role to its allowed permissions.
 // To add a new role, add an entry here. To grant/revoke a permission, edit the map.
 // Keep in sync with frontend: utils/rbac.ts (landing; paritasnya diuji vitest
@@ -183,6 +188,7 @@ var RolePermissions = map[string]map[Permission]bool{
 		CADDevicesList:      true,
 		CADDevicesManage:    true,
 		CADAnalyticsView:    true,
+		LeadsStats:          true,
 	},
 	"admin": {
 		LeadkuView:        true,
@@ -212,6 +218,7 @@ var RolePermissions = map[string]map[Permission]bool{
 		CADDevicesList:    true,
 		CADDevicesManage:  true,
 		CADAnalyticsView:  true,
+		LeadsStats:        true,
 	},
 }
 

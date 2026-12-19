@@ -16,7 +16,11 @@ import { WHATSAPP_DEFAULT_MESSAGE, buildWhatsAppUrl } from '~/utils/constants'
  * sengaja TIDAK disertakan, karena teks ini dikirim oleh pengunjung atas namanya
  * sendiri dan tidak boleh berisi penanda pelacakan yang tidak dia pahami.
  */
-const PAGE_LABELS: Record<string, { id: string, en: string }> = {
+export const PAGE_LABELS: Record<string, { id: string, en: string }> = {
+    '/products/build': {
+        id: 'Build by CoreAsia',
+        en: 'Build by CoreAsia',
+    },
     '/layanan/jasa-pembuatan-website': {
         id: 'Jasa Pembuatan Website',
         en: 'Website Development',

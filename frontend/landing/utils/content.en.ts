@@ -2,7 +2,19 @@ import ID_CONTENT from './content.id'
 
 type ContentRecord = Record<string, unknown>
 
-const mergeLocaleContent = <T extends ContentRecord>(base: T, overrides: Partial<T>): T => {
+type DeepWidenPartial<T> = T extends string
+  ? string
+  : T extends number
+    ? number
+    : T extends boolean
+      ? boolean
+      : T extends readonly (infer U)[]
+        ? readonly DeepWidenPartial<U>[]
+        : T extends Record<string, unknown>
+          ? { [K in keyof T]?: DeepWidenPartial<T[K]> }
+          : T
+
+const mergeLocaleContent = <T extends ContentRecord>(base: T, overrides: DeepWidenPartial<T>): T => {
   if (Array.isArray(base)) {
     return (Array.isArray(overrides) ? overrides : base) as T
   }
@@ -1425,16 +1437,46 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     custom: {
       title: 'Build by CoreAsia - Custom Web Development & Web App Services',
       description:
-        'Custom web development services by CoreAsia. Landing pages, company profiles, e-commerce, CRM, and digital systems — built to match your business needs.',
+        'Custom web development services by CoreAsia. Landing pages, company profiles, online stores, CRM, and internal systems built around your business needs.',
       kicker: 'Digital Build Service',
       hero: {
         title:
-          'Build digital solutions that <span class="ca-gradient-text">truly fit your business needs</span>.',
+          'Build websites and web apps that <span class="ca-gradient-text">truly fit your business needs</span>.',
         subtitle:
-          'From high-converting landing pages, internal web apps, to scalable SaaS platforms — we deliver from concept, design, development, to launch.',
+          'From lead-focused landing pages and internal web apps to scalable SaaS platforms. We deliver from concept, design, and development through launch.',
         ctaPrimary: 'Free Consultation',
         ctaSecondary: 'WhatsApp',
         chips: ['Website', 'Web App', 'SaaS Platform', 'API Integration'],
+      },
+      pricing: {
+        label: 'Cost Estimate',
+        title: 'Estimated Investment',
+        subtitle:
+          'Final pricing depends on page count, workflow complexity, and required features. Use these starting ranges to plan your budget.',
+        items: [
+          {
+            type: 'Landing Page',
+            range: 'From Rp 3 million',
+            description: 'Single conversion-focused promotional page, responsive on mobile and desktop, ready to capture leads.',
+          },
+          {
+            type: 'Company Profile Website',
+            range: 'From Rp 5 million',
+            description: '3 to 7 pages, custom design aligned with your brand identity, and basic content management.',
+          },
+          {
+            type: 'Online Store',
+            range: 'From Rp 10 million',
+            description: 'Product catalog, shopping cart, payment gateway, and shipping integration.',
+          },
+          {
+            type: 'Custom Web App',
+            range: 'From Rp 25 million',
+            description: 'Dashboards, client portals, CRM, or internal systems built around your team workflow.',
+          },
+        ],
+        note: 'Net pricing with official PT Inti Asia Teknologi invoice. Fixed quotes are confirmed in writing after scope alignment.',
+        portfolioCta: 'View Project Portfolio',
       },
       detailedFeatures: [
         {
@@ -1520,7 +1562,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       techStack: {
         label: 'Tech Stack',
         title: 'Technologies we use',
-        subtitle: 'We are not limited to specific technologies. Here are some we frequently use — and we are always open to adapting to your project needs.',
+        subtitle: 'We are not tied to one stack. Here are technologies we often use, and we adapt to what your project requires.',
         items: [
           'Nuxt.js / Next.js',
           'Vue.js / React',
@@ -1994,12 +2036,13 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     jasaPembuatanAplikasiWeb: {
       title: 'Custom Web App Development',
       description: 'Custom web application development in Indonesia by CoreAsia. CRM, LMS, ERP, dashboards, and internal systems for businesses and enterprises.',
-      kicker: 'Web App Development',
+      kicker: 'Web Apps & Internal Systems',
       hero: {
-        title: 'Custom web apps that <span class="ca-gradient-text">truly fit</span> your business needs',
-        subtitle: 'Stop adapting your business to generic software. We build web applications designed specifically for your processes and operational scale.',
+        title: 'Custom web apps and <span class="ca-gradient-text">internal systems</span> built around how your team works',
+        subtitle: 'Stop forcing your team to adapt to generic software. We build custom web applications and internal systems for daily operations, CRM, dashboards, and cross-team reporting.',
         ctaPrimary: 'Free Consultation',
-        ctaSecondary: 'View Our Products',
+        ctaSecondary: 'View Portfolio',
+        ctaTertiary: 'See Cost Estimates',
       },
       capabilities: {
         title: 'What Can We Build?',
@@ -2007,10 +2050,71 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           { icon: 'lucide:layout-dashboard', title: 'Dashboards & Analytics', description: 'Custom business dashboards with real-time data visualization for decision making.' },
           { icon: 'lucide:users', title: 'CRM & Lead Management', description: 'CRM systems tailored to your business pipeline and workflow.' },
           { icon: 'lucide:graduation-cap', title: 'LMS & E-Learning', description: 'Online learning platforms with certification, exams, and progress tracking.' },
-          { icon: 'lucide:file-stack', title: 'ERP & Operations', description: 'Operational management systems from inventory, billing, to reporting.' },
+          { icon: 'lucide:file-stack', title: 'ERP & Internal Systems', description: 'Internal systems for daily operations covering inventory, approvals, billing, and consolidated reporting.' },
           { icon: 'lucide:plug', title: 'API & Integration', description: 'Integration with existing systems, payment gateways, and third-party services.' },
           { icon: 'lucide:smartphone', title: 'Progressive Web App', description: 'Web applications that can be installed and work like native apps on mobile.' },
         ],
+      },
+      pricing: {
+        title: 'Phased Cost Estimates',
+        subtitle: 'Custom web apps and internal systems start from the core module so your team can put it to work early without waiting for every feature.',
+        items: [
+          {
+            tier: 'MVP / Core Module',
+            range: 'From Rp 25 million',
+            lowPrice: '25000000',
+            duration: 'Est. 4-6 weeks',
+            description: 'One primary module, core workflow, basic role access, and summary reporting for operational validation.',
+          },
+          {
+            tier: 'Multi-Role System & Dashboard',
+            range: 'From Rp 45 million',
+            lowPrice: '45000000',
+            duration: 'Est. 6-10 weeks',
+            description: 'Multi-level team permissions, monitoring dashboards, document exports, and third-party integrations.',
+          },
+          {
+            tier: 'Custom Architecture',
+            range: 'Scoped to requirements',
+            lowPrice: '',
+            duration: 'Phased schedule',
+            description: 'Large internal systems, multi-branch or multi-tenant setups, legacy data migration, and custom ERP or API integrations.',
+          },
+        ],
+        note: 'Net pricing with official PT Inti Asia Teknologi invoice. Fixed costs and milestone schedules are agreed in writing before work starts.',
+        portfolioCta: 'See Case Studies in Portfolio',
+      },
+      process: {
+        title: '4-Stage Delivery Workflow',
+        subtitle: 'Each stage ends with a written deliverable you can review with your team before moving forward.',
+        items: [
+          {
+            step: '01',
+            title: 'Workflow & Scope Mapping',
+            description: 'Review current team workflows, user roles, core module priorities, and clear scope and budget boundaries.',
+          },
+          {
+            step: '02',
+            title: 'Screen Design & Data Contract',
+            description: 'Define primary screens, user click paths, data models, and API contracts before engineering begins.',
+          },
+          {
+            step: '03',
+            title: 'Milestone-Based Build',
+            description: 'Development runs in weekly milestones with staging links so you can inspect working progress continuously.',
+          },
+          {
+            step: '04',
+            title: 'Acceptance Testing & Handover',
+            description: 'Joint testing with your team, production launch, source code handover, and post-launch warranty support.',
+          },
+        ],
+      },
+      serviceAreas: {
+        title: 'Building Internal Systems Across Indonesia',
+        subtitle: 'Our team is based in Jakarta and delivers custom web apps and internal systems remotely for companies across Indonesia.',
+        cities: ['Jakarta', 'Surabaya', 'Bandung', 'Tangerang', 'Bekasi', 'Makassar', 'Semarang', 'Yogyakarta', 'Medan', 'Bali'],
+        description: 'Discovery workshops, design reviews, and acceptance testing run smoothly online or on-site across Greater Jakarta.',
       },
       techStack: {
         title: 'Technologies We Use',
@@ -2019,7 +2123,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       faq: {
         title: 'FAQ about Web Application Development',
         items: [
-          { question: 'How much does web app development cost?', answer: 'Cost depends on complexity. We provide estimates after consultation and requirements scoping.' },
+          { question: 'How much does web app development cost?', answer: 'Starting estimates are from Rp 25 million for an MVP or core module and from Rp 45 million for a multi-role system with dashboards. Fixed quotes follow consultation and scope mapping.' },
           { question: 'Can it be developed in phases?', answer: 'Yes, we support the MVP (Minimum Viable Product) approach. Launch core features first, then iterate based on feedback.' },
           { question: 'What about the source code?', answer: 'Source code becomes fully yours after project completion and full payment.' },
           { question: 'Is there a warranty?', answer: 'Yes, we provide a bug-fix warranty after launch. The warranty period is set per project scope and written in the agreement.' },

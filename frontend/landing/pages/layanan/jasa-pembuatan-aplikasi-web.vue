@@ -11,6 +11,9 @@ const { useReveal, revealRef } = useScrollReveal()
 
 const heroContent = useReveal('fadeUp')
 const capabilitiesHeader = useReveal('fadeUp')
+const pricingHeader = useReveal('fadeUp')
+const processHeader = useReveal('fadeUp')
+const serviceAreaSection = useReveal('scaleUp')
 const techStackSection = useReveal('scaleUp')
 const relatedProductsSection = useReveal('fadeUp')
 const faqSection = useReveal('fadeUp')
@@ -29,6 +32,17 @@ useSchemaOrg([
   }),
 ])
 
+const serviceCities = ['Jakarta', 'Surabaya', 'Bandung', 'Tangerang', 'Bekasi', 'Makassar', 'Semarang', 'Yogyakarta', 'Medan', 'Bali']
+
+type WebAppPricingItem = {
+  tier: string
+  range: string
+  lowPrice: string
+  duration: string
+  description: string
+}
+const offerItems = ((t('services.jasaPembuatanAplikasiWeb.pricing.items') as WebAppPricingItem[]) || []).filter((item) => Boolean(item.lowPrice))
+
 // Service + FAQ schema
 useHead({
   script: [
@@ -46,7 +60,27 @@ useHead({
           name: 'CoreAsia Teknologi',
           url: 'https://coreasia.id',
         },
-        areaServed: { '@type': 'Country', name: 'Indonesia' },
+        areaServed: [
+          { '@type': 'Country', name: 'Indonesia' },
+          ...serviceCities.map((city) => ({ '@type': 'City', name: city })),
+        ],
+        ...(offerItems.length
+          ? {
+              hasOfferCatalog: {
+                '@type': 'OfferCatalog',
+                name: t('services.jasaPembuatanAplikasiWeb.pricing.title') as string,
+                itemListElement: offerItems.map((item) => ({
+                  '@type': 'AggregateOffer',
+                  name: item.tier,
+                  description: item.description,
+                  priceCurrency: 'IDR',
+                  lowPrice: item.lowPrice,
+                  offerCount: '1',
+                  priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'IDR', minPrice: item.lowPrice },
+                })),
+              },
+            }
+          : {}),
       }),
     },
     {
@@ -65,6 +99,9 @@ useHead({
 })
 
 const capabilities = computed(() => (t('services.jasaPembuatanAplikasiWeb.capabilities.items') as Array<Record<string, string>>) || [])
+const pricingItems = computed(() => (t('services.jasaPembuatanAplikasiWeb.pricing.items') as WebAppPricingItem[]) || [])
+const processItems = computed(() => (t('services.jasaPembuatanAplikasiWeb.process.items') as Array<Record<string, string>>) || [])
+const serviceAreaCities = computed(() => (t('services.jasaPembuatanAplikasiWeb.serviceAreas.cities') as string[]) || [])
 const techStack = computed(() => (t('services.jasaPembuatanAplikasiWeb.techStack.items') as string[]) || [])
 const faqItems = computed(() => (t('services.jasaPembuatanAplikasiWeb.faq.items') as Array<{ question: string; answer: string }>) || [])
 </script>
@@ -96,9 +133,12 @@ const faqItems = computed(() => (t('services.jasaPembuatanAplikasiWeb.faq.items'
               {{ t('services.jasaPembuatanAplikasiWeb.hero.ctaPrimary') }}
               <Icon name="lucide:arrow-right" class="h-4 w-4" />
             </NuxtLink>
-            <NuxtLink to="/products" class="ca-btn-secondary">
+            <NuxtLink to="/portfolio" class="ca-btn-secondary">
               {{ t('services.jasaPembuatanAplikasiWeb.hero.ctaSecondary') }}
             </NuxtLink>
+            <a href="#estimasi-biaya" class="ca-btn-secondary">
+              {{ t('services.jasaPembuatanAplikasiWeb.hero.ctaTertiary') }}
+            </a>
           </div>
         </div>
       </div>
@@ -118,6 +158,71 @@ const faqItems = computed(() => (t('services.jasaPembuatanAplikasiWeb.faq.items'
             <h3 class="mt-4 text-lg font-display font-semibold text-[var(--ca-text)]">{{ item.title }}</h3>
             <p class="mt-2 text-sm leading-relaxed text-[var(--ca-muted)]">{{ item.description }}</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Estimate -->
+    <section id="estimasi-biaya" class="ca-section pt-0">
+      <div class="ca-container">
+        <div ref="pricingHeader" class="mb-8 text-center">
+          <h2 class="ca-title">{{ t('services.jasaPembuatanAplikasiWeb.pricing.title') }}</h2>
+          <p class="ca-copy mx-auto mt-3 max-w-2xl">{{ t('services.jasaPembuatanAplikasiWeb.pricing.subtitle') }}</p>
+        </div>
+        <div class="grid gap-4 md:grid-cols-3">
+          <article v-for="(item, index) in pricingItems" :key="item.tier" :ref="revealRef('fadeUp', index * 80)" class="ca-card flex flex-col p-6">
+            <span class="ca-chip w-fit">{{ item.duration }}</span>
+            <h3 class="mt-4 text-lg font-display font-semibold text-[var(--ca-text)]">{{ item.tier }}</h3>
+            <p class="mt-2 text-2xl font-display font-bold ca-tone-gold">{{ item.range }}</p>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--ca-muted)]">{{ item.description }}</p>
+          </article>
+        </div>
+        <p class="mt-4 text-center text-xs text-[var(--ca-subtle)]">{{ t('services.jasaPembuatanAplikasiWeb.pricing.note') }}</p>
+        <div class="mt-6 text-center">
+          <NuxtLink to="/portfolio" class="ca-btn-secondary">
+            {{ t('services.jasaPembuatanAplikasiWeb.pricing.portfolioCta') }}
+            <Icon name="lucide:arrow-right" class="h-4 w-4" />
+          </NuxtLink>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Stage Delivery Process -->
+    <section id="proses" class="ca-section pt-0">
+      <div class="ca-container">
+        <div ref="processHeader" class="mb-8 text-center">
+          <h2 class="ca-title">{{ t('services.jasaPembuatanAplikasiWeb.process.title') }}</h2>
+          <p class="ca-copy mx-auto mt-3 max-w-2xl">{{ t('services.jasaPembuatanAplikasiWeb.process.subtitle') }}</p>
+        </div>
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <article v-for="(item, index) in processItems" :key="item.step" :ref="revealRef('fadeUp', index * 80)" class="ca-card p-5 text-center">
+            <span class="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[color:var(--ca-gold-border)] bg-[var(--ca-panel-bg-strong)] font-display text-lg font-bold ca-tone-gold">
+              {{ item.step }}
+            </span>
+            <h3 class="mt-4 text-base font-display font-semibold text-[var(--ca-text)]">{{ item.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--ca-muted)]">{{ item.description }}</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Service Areas -->
+    <section id="cakupan-kota" class="ca-section pt-0">
+      <div class="ca-container">
+        <div ref="serviceAreaSection" class="ca-card p-6 text-center sm:p-8">
+          <h2 class="ca-title">{{ t('services.jasaPembuatanAplikasiWeb.serviceAreas.title') }}</h2>
+          <p class="ca-copy mx-auto mt-3 max-w-2xl">{{ t('services.jasaPembuatanAplikasiWeb.serviceAreas.subtitle') }}</p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <span
+              v-for="city in serviceAreaCities"
+              :key="city"
+              class="ca-chip"
+            >
+              <Icon name="lucide:map-pin" class="h-3 w-3" />
+              {{ city }}
+            </span>
+          </div>
+          <p class="ca-copy mx-auto mt-4 max-w-xl text-sm">{{ t('services.jasaPembuatanAplikasiWeb.serviceAreas.description') }}</p>
         </div>
       </div>
     </section>

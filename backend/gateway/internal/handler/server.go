@@ -292,6 +292,9 @@ func (s *Server) setupRoutes() {
 	// Audit logs
 	admin.Get("/audit-logs", mw.RequirePermission(rbac.AuditList), auditHandler.List)
 
+	// Leads (read-only PII-free aggregate stats)
+	admin.Get("/leads/stats", mw.RequirePermission(rbac.LeadsStats), contactLeadHandler.Stats)
+
 	// CAD (CoreAsia Download Manager) — admin console
 	admin.Get("/cad/licenses", mw.RequirePermission(rbac.CADLicensesList), cadHandler.List)
 	admin.Get("/cad/licenses/:id", mw.RequirePermission(rbac.CADLicensesView), cadHandler.GetByID)

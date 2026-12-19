@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { CASE_STUDIES } from '~/utils/case-studies'
+import { useWhatsAppLink } from '~/composables/useWhatsAppLink'
+
+const { buildContextualUrl } = useWhatsAppLink()
+const waUrl = computed(() => buildContextualUrl())
+
 const { t, locale } = useCoreI18n()
 
 useCoreSeo({
@@ -110,10 +115,15 @@ const items = computed(() => (t('portfolio.items') as PortfolioItem[]) || [])
           <p class="mx-auto mt-3 max-w-2xl text-sm text-[var(--ca-muted)] sm:text-base">
             {{ t('portfolio.cta.subtitle') }}
           </p>
-          <div class="mt-6">
-            <NuxtLink to="/contact" class="ca-btn-primary">
+          <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <NuxtLink to="/contact?subject=website" class="ca-btn-primary">
               {{ t('portfolio.cta.button') }}
+              <Icon name="lucide:arrow-right" class="h-4 w-4" />
             </NuxtLink>
+            <a :href="waUrl" target="_blank" rel="noopener noreferrer" class="ca-btn-secondary">
+              <Icon name="lucide:message-circle" class="h-4 w-4" />
+              WhatsApp
+            </a>
           </div>
         </div>
       </div>
