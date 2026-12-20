@@ -314,10 +314,17 @@ func (s *Server) setupRoutes() {
 
 	admin.Get("/cad/analytics", mw.RequirePermission(rbac.CADAnalyticsView), cadHandler.Analytics)
 
-	// CAD public (app-facing) — the desktop app calls these; no admin auth
-	api.Post("/cad/activate", cadHandler.Activate)
-	api.Post("/cad/deactivate", cadHandler.Deactivate)
-	api.Post("/cad/telemetry", cadHandler.Telemetry)
+	// CAD public (app-facing) — desktop & Android apps call these; no admin auth.
+	// CGNAT-safe IP bucket (150/min/IP) plus per-license_key bucket (30/min/key)
+	// on activate/revalidate so rotating-IP stuffing cannot hammer a single key
+	// while mobile carriers sharing one NAT IP remain unobstructed.
+	cadIsDev := s.cfg.App.Env == "development"
+	cadPublicIPLimit := mw.NewIPRateLimiter(150, time.Minute, cadIsDev)
+	cadLicenseKeyLimit := mw.NewIPRateLimiter(30, time.Minute, cadIsDev)
+	api.Post("/cad/activate", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadLicenseKeyLimit.MiddlewareBy(cadLicenseRateLimitKey), cadHandler.Activate)
+	api.Post("/cad/revalidate", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadLicenseKeyLimit.MiddlewareBy(cadLicenseRateLimitKey), cadHandler.Revalidate)
+	api.Post("/cad/deactivate", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadHandler.Deactivate)
+	api.Post("/cad/telemetry", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadHandler.Telemetry)
 
 	// CAD purchase webhooks — public, secured by shared-secret token / signature
 	api.Post("/cad/purchase/mayar", cadHandler.PurchaseWebhookMayar)

@@ -56,15 +56,8 @@ export function buildCheckoutUrl(
     return parsed.toString()
 }
 
-/**
- * Indonesian local checkout (Mayar IDR: QRIS/VA/E-Wallet) is ONLY shown on the
- * Indonesian locale when a valid HTTPS checkout URL is configured.
- * Strictly returns false on English (or any non-Indonesian) locale to prevent
- * regional-pricing leakage.
- */
-export function isIdrCheckoutEnabled(locale: string, mayarUrl?: string | null): boolean {
-    if (locale.toLowerCase() !== 'id') return false
-    const clean = (mayarUrl || '').trim()
+export function isValidHttpsUrl(raw?: string | null): boolean {
+    const clean = (raw || '').trim()
     if (!clean) return false
     try {
         const u = new URL(clean)
@@ -74,23 +67,91 @@ export function isIdrCheckoutEnabled(locale: string, mayarUrl?: string | null): 
     }
 }
 
+/**
+ * Indonesian local checkout (Mayar IDR: QRIS/VA/E-Wallet) is ONLY shown on the
+ * Indonesian locale when a valid HTTPS checkout URL is configured.
+ * Strictly returns false on English (or any non-Indonesian) locale to prevent
+ * regional-pricing leakage.
+ */
+export function isIdrCheckoutEnabled(locale: string, mayarUrl?: string | null): boolean {
+    if (locale.toLowerCase() !== 'id') return false
+    return isValidHttpsUrl(mayarUrl)
+}
+
+export interface AndroidCheckoutConfig {
+    mayarUrl?: string | null
+    gumroadUrl?: string | null
+}
+
+export interface ResolvedAndroidCheckout {
+    showMayarIdr: boolean
+    mayarHref: string
+    gumroadHref: string
+    hasCheckout: boolean
+}
+
+/**
+ * Resolves checkout URLs strictly for the standalone Android SKU (`cad_android`).
+ * NEVER falls back to Desktop checkout (`MERCHANT.buyUrl` / `cadMayarBuyUrl`)
+ * so Android buyers cannot accidentally purchase the wrong Desktop SKU.
+ */
+export function resolveAndroidCheckout(
+    locale: string,
+    cfg: AndroidCheckoutConfig,
+    query?: CheckoutQuery,
+): ResolvedAndroidCheckout {
+    const showMayarIdr = isIdrCheckoutEnabled(locale, cfg.mayarUrl)
+    const mayarHref = showMayarIdr
+        ? buildCheckoutUrl(String(cfg.mayarUrl), 'landing-android-id', query)
+        : ''
+    const hasGumroad = isValidHttpsUrl(cfg.gumroadUrl)
+    const gumroadHref = hasGumroad
+        ? buildCheckoutUrl(String(cfg.gumroadUrl), `landing-android-${locale.toLowerCase()}`, query)
+        : ''
+    return {
+        showMayarIdr,
+        mayarHref,
+        gumroadHref,
+        hasCheckout: showMayarIdr || hasGumroad,
+    }
+}
+
+export type CadDownloadOs = 'macos' | 'windows' | 'android'
+
 export interface DownloadOption {
-    os: 'macos' | 'windows'
+    os: CadDownloadOs
     url: string
     label: string
     beta: boolean
+    directApk?: boolean
+}
+
+export interface PrimaryDownloadLabels {
+    mac: string
+    win: string
+    android?: string
 }
 
 export function resolvePrimaryDownload(
     os: string,
-    labels: { mac: string; win: string },
+    labels: PrimaryDownloadLabels,
 ): DownloadOption {
+    if (os === 'android') {
+        return {
+            os: 'android',
+            url: DOWNLOADS.android,
+            label: labels.android || 'Download for Android (APK)',
+            beta: false,
+            directApk: DOWNLOADS.androidDirectApk,
+        }
+    }
     if (os === 'windows') {
         return {
             os: 'windows',
             url: DOWNLOADS.windows,
             label: labels.win,
             beta: DOWNLOADS.windowsBeta,
+            directApk: false,
         }
     }
     return {
@@ -98,22 +159,66 @@ export function resolvePrimaryDownload(
         url: DOWNLOADS.mac,
         label: labels.mac,
         beta: false,
+        directApk: false,
     }
 }
 
-export function resolveOtherDownload(os: string): DownloadOption {
-    if (os === 'windows') {
-        return {
+export function resolveOtherDownloads(os: string): DownloadOption[] {
+    const all: DownloadOption[] = [
+        {
             os: 'macos',
             url: DOWNLOADS.mac,
             label: 'macOS',
             beta: false,
-        }
-    }
-    return {
-        os: 'windows',
-        url: DOWNLOADS.windows,
-        label: 'Windows',
-        beta: DOWNLOADS.windowsBeta,
-    }
+            directApk: false,
+        },
+        {
+            os: 'windows',
+            url: DOWNLOADS.windows,
+            label: 'Windows',
+            beta: DOWNLOADS.windowsBeta,
+            directApk: false,
+        },
+        {
+            os: 'android',
+            url: DOWNLOADS.android,
+            label: 'Android',
+            beta: false,
+            directApk: DOWNLOADS.androidDirectApk,
+        },
+    ]
+    const primaryKey: CadDownloadOs =
+        os === 'android' ? 'android' : os === 'windows' ? 'windows' : 'macos'
+    return all.filter(item => item.os !== primaryKey)
+}
+
+export function resolveOtherDownload(os: string): DownloadOption {
+    return resolveOtherDownloads(os)[0]!
+}
+
+export interface CadPlatformCounts {
+    macos: number
+    windows: number
+    android: number
+}
+
+export interface CadPlatformBreakdownItem {
+    key: CadDownloadOs
+    label: string
+    count: number
+}
+
+/**
+ * Normalizes `CADAnalyticsSummary.by_platform` and `events_by_platform` safely
+ * with deterministic ordering (macOS, Windows, Android) and 0 defaults.
+ */
+export function normalizePlatformBreakdown(
+    raw?: Partial<CadPlatformCounts> | null,
+): CadPlatformBreakdownItem[] {
+    const safe = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
+    return [
+        { key: 'macos', label: 'macOS', count: safe(raw?.macos) },
+        { key: 'windows', label: 'Windows', count: safe(raw?.windows) },
+        { key: 'android', label: 'Android', count: safe(raw?.android) },
+    ]
 }

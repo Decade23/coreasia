@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { normalizePlatformBreakdown } from '~/utils/cadCheckout'
+
 definePageMeta({ layout: 'console', middleware: 'console' })
 
 const { tc } = useConsoleI18n()
@@ -25,21 +27,33 @@ const revokeTarget = ref<string | null>(null)
 // Filter produk untuk tab Lisensi ('' = semua). Label produk hardcoded — nama produk,
 // bukan teks yang diterjemahkan.
 const productFilter = ref('')
+const devicePlatformFilter = ref('')
 const genProductOptions = [
-  { label: 'CAD', value: 'cad' },
+  { label: 'CAD Desktop', value: 'cad' },
+  { label: 'CAD Android', value: 'cad_android' },
   { label: 'Mounter', value: 'mounter' },
 ]
-const productFilterOptions = [
+const productFilterOptions = computed(() => [
   { label: tc('common.all'), value: '' },
   ...genProductOptions,
-]
+])
+const devicePlatformOptions = computed(() => [
+  { label: tc('common.all'), value: '' },
+  { label: 'macOS', value: 'macos' },
+  { label: 'Windows', value: 'windows' },
+  { label: 'Android', value: 'android' },
+])
 watch(productFilter, val => cad.fetchLicenses(val))
+watch(devicePlatformFilter, val => cad.fetchDevices(val))
+
+const platformDeviceRows = computed(() => normalizePlatformBreakdown(summary.value?.by_platform))
+const platformEventRows = computed(() => normalizePlatformBreakdown(summary.value?.events_by_platform))
 
 const loadTab = async (t: Tab) => {
   tab.value = t
   if (t === 'analytics') await cad.fetchAnalytics()
   else if (t === 'licenses') await cad.fetchLicenses(productFilter.value)
-  else await cad.fetchDevices()
+  else await cad.fetchDevices(devicePlatformFilter.value)
 }
 
 onMounted(() => loadTab('analytics'))
@@ -104,11 +118,28 @@ const statusClass = (s: string) =>
       ? 'bg-rose-500/10 text-rose-400'
       : 'bg-amber-500/10 text-amber-400'
 // Baris lama tanpa field product dianggap "cad".
-const productLabel = (p?: string) => (p === 'mounter' ? 'Mounter' : 'CAD')
-const productClass = (p?: string) =>
-  p === 'mounter'
-    ? 'bg-blue-500/10 text-blue-400'
-    : 'bg-[var(--ca-panel-bg-strong)] text-[var(--ca-muted)]'
+const productLabel = (p?: string) => {
+  if (p === 'mounter') return 'Mounter'
+  if (p === 'cad_android') return 'CAD Android'
+  return 'CAD Desktop'
+}
+const productClass = (p?: string) => {
+  if (p === 'mounter') return 'bg-blue-500/10 text-blue-400'
+  if (p === 'cad_android') return 'bg-emerald-500/10 text-emerald-400'
+  return 'bg-[var(--ca-panel-bg-strong)] text-[var(--ca-muted)]'
+}
+const devicePlatformLabel = (p?: string | null) => {
+  if (p === 'macos') return 'macOS'
+  if (p === 'windows') return 'Windows'
+  if (p === 'android') return 'Android'
+  return p || '-'
+}
+const devicePlatformClass = (p?: string | null) => {
+  if (p === 'android') return 'bg-sky-500/10 text-sky-400'
+  if (p === 'windows') return 'bg-amber-500/10 text-amber-400'
+  if (p === 'macos') return 'bg-emerald-500/10 text-emerald-400'
+  return 'bg-[var(--ca-panel-bg-strong)] text-[var(--ca-muted)]'
+}
 
 // Pagination client-side (data tabel bisa ratusan baris, mis. pool lisensi).
 const PAGE_SIZE = 25
@@ -215,6 +246,28 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
       </div>
 
       <div class="grid gap-4 lg:grid-cols-2">
+        <div class="ca-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.byPlatform') }}</h3>
+          <div v-for="row in platformDeviceRows" :key="row.key" class="mb-2">
+            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
+              <span>{{ row.label }}</span><span>{{ row.count }}</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div class="h-2 rounded-full bg-sky-400" :style="{ width: barWidth(row.count, platformDeviceRows) + '%' }" />
+            </div>
+          </div>
+        </div>
+        <div class="ca-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.eventsByPlatform') }}</h3>
+          <div v-for="row in platformEventRows" :key="row.key" class="mb-2">
+            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
+              <span>{{ row.label }}</span><span>{{ row.count }}</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div class="h-2 rounded-full bg-teal-400" :style="{ width: barWidth(row.count, platformEventRows) + '%' }" />
+            </div>
+          </div>
+        </div>
         <div class="ca-card p-5">
           <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.funnel30d') }}</h3>
           <p v-if="!summary?.funnel_30d?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
@@ -378,7 +431,20 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
     </div>
 
     <!-- DEVICES -->
-    <div v-else class="ca-card overflow-hidden">
+    <div v-else class="space-y-3">
+      <!-- Toolbar: filter platform (di luar card agar dropdown tidak terpotong overflow-hidden) -->
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <label for="cad-device-platform-filter" class="text-xs text-[var(--ca-subtle)]">{{ tc('cad.platform') }}</label>
+        <div class="w-44">
+          <SearchSelect
+            id="cad-device-platform-filter"
+            v-model="devicePlatformFilter"
+            :placeholder="tc('common.all')"
+            :options="devicePlatformOptions"
+          />
+        </div>
+      </div>
+      <div class="ca-card overflow-hidden">
       <div v-if="loading" class="p-6 text-sm text-[var(--ca-muted)]">…</div>
       <p v-else-if="!devices.length" class="p-6 text-sm text-[var(--ca-muted)]">{{ tc('cad.emptyDevices') }}</p>
       <div v-else class="overflow-auto max-h-[60vh]">
@@ -396,7 +462,9 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
           <tbody>
             <tr v-for="d in pagedDevices" :key="d.id" class="border-b border-[color:var(--ca-border)]/60">
               <td class="px-3 py-2 font-mono text-xs text-[var(--ca-text)]">{{ shortHash(d.device_hash) }}</td>
-              <td class="px-3 py-2 text-[var(--ca-muted)]">{{ d.platform || '-' }}</td>
+              <td class="px-3 py-2">
+                <span class="rounded-full px-2 py-0.5 text-xs font-semibold" :class="devicePlatformClass(d.platform)">{{ devicePlatformLabel(d.platform) }}</span>
+              </td>
               <td class="px-3 py-2 text-[var(--ca-muted)]">{{ d.app_version || '-' }}</td>
               <td class="px-3 py-2 text-[var(--ca-muted)]">{{ d.os_version || '-' }}</td>
               <td class="px-3 py-2 text-[var(--ca-muted)]">{{ fmtDate(d.last_seen) }}</td>
@@ -417,6 +485,7 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
           <button type="button" class="ca-header-btn !h-8 !min-w-8" :disabled="devPage <= 1" @click="devPage = Math.max(1, devPage - 1)"><Icon name="lucide:chevron-left" class="h-3.5 w-3.5" /></button>
           <button type="button" class="ca-header-btn !h-8 !min-w-8" :disabled="devPage >= devPages" @click="devPage = Math.min(devPages, devPage + 1)"><Icon name="lucide:chevron-right" class="h-3.5 w-3.5" /></button>
         </div>
+      </div>
       </div>
     </div>
 

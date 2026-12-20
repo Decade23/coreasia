@@ -19,14 +19,22 @@ const primaryDl = computed(() =>
   resolvePrimaryDownload(os.value, {
     mac: t('solutions.downloader.hero.ctaMac') as string,
     win: t('solutions.downloader.hero.ctaWin') as string,
+    android: t('solutions.downloader.hero.ctaAndroid') as string,
   }),
 )
+
+const primaryOsLabel = computed(() => {
+  if (primaryDl.value.os === 'android') return 'Android APK'
+  if (primaryDl.value.os === 'windows') return 'Windows'
+  return 'macOS'
+})
 
 const anchorId = (version: string) => `v${version.replace(/\./g, '-')}`
 
 const platformClass = (tag: CadPlatformTag) => {
   if (tag === 'macOS') return 'ca-pill-emerald'
   if (tag === 'Windows') return 'ca-pill-gold'
+  if (tag === 'Android') return 'ca-pill-info'
   return 'border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] text-[var(--ca-muted)]'
 }
 </script>
@@ -57,7 +65,7 @@ const platformClass = (tag: CadPlatformTag) => {
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
           <a :href="primaryDl.url" class="ca-btn-primary">
-            {{ t('legal.downloaderChangelog.downloadCta') }} ({{ primaryDl.os === 'windows' ? 'Windows' : 'macOS' }})
+            {{ t('legal.downloaderChangelog.downloadCta') }} ({{ primaryOsLabel }})
             <Icon name="lucide:arrow-down-to-line" class="h-4 w-4" />
           </a>
           <NuxtLink :to="CAD_LINKS.faq" class="ca-btn-secondary">

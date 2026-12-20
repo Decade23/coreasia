@@ -2,7 +2,9 @@ package handler
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -22,14 +24,17 @@ import (
 	"github.com/google/uuid"
 )
 
-// cadDownloadURL & cadWinDownloadURL are the public R2 installer links emailed to
-// buyers on purchase (1 CAD license = 1 Mac + 1 Windows).
+// cadDownloadURL, cadWinDownloadURL, and cadAndroidDownloadURL are the public R2
+// installer links emailed to buyers on purchase:
+// - Desktop SKU (`cad`): macOS (.dmg) + Windows (.exe), 1 Mac + 1 Windows
+// - Android SKU (`cad_android`): Android (.apk) only, 1 Android device
 const (
-	cadDownloadURL    = "https://assets.coreasia.id/CoreAsia-Download-Manager.dmg"
-	cadWinDownloadURL = "https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe"
-	cadRecoverURL     = "https://coreasia.id/downloader/recover"
-	cadFAQURL         = "https://coreasia.id/downloader/faq"
-	cadSupportEmail   = "hello@coreasia.id"
+	cadDownloadURL        = "https://assets.coreasia.id/CoreAsia-Download-Manager.dmg"
+	cadWinDownloadURL     = "https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe"
+	cadAndroidDownloadURL = "https://assets.coreasia.id/CoreAsia-Download-Manager.apk"
+	cadRecoverURL         = "https://coreasia.id/downloader/recover"
+	cadFAQURL             = "https://coreasia.id/downloader/faq"
+	cadSupportEmail       = "hello@coreasia.id"
 
 	// Dormant Midtrans fallback checkout price (IDR normal price; 0 or unconfigured Midtrans = disabled).
 	cadMidtransFallbackPriceIDR int64 = 299000
@@ -44,16 +49,19 @@ const mounterDownloadURL = "https://assets.coreasia.id/CoreAsia-Mounter.dmg"
 
 // Kode produk (kolom cad_licenses.product) + nama tampilan untuk email.
 const (
-	productCAD         = "cad"
-	productMounter     = "mounter"
-	cadProductName     = "CoreAsia Download Manager"
-	mounterProductName = "CoreAsia Mounter"
+	productCAD            = "cad"
+	productCADAndroid     = "cad_android"
+	productMounter        = "mounter"
+	cadProductName        = "CoreAsia Download Manager"
+	cadAndroidProductName = "CoreAsia Download Manager Android"
+	mounterProductName    = "CoreAsia Mounter"
 )
 
 type cadProductProfile struct {
 	name            string
 	macURL          string
 	winURL          string
+	androidURL      string
 	defaultPlatform string
 	defaultLimit    int
 	recoverURL      string
@@ -63,14 +71,15 @@ type cadProductProfile struct {
 
 func (p cadProductProfile) delivery(key, idempotencyKey string) service.LicenseDelivery {
 	return service.LicenseDelivery{
-		ProductName:    p.name,
-		LicenseKey:     key,
-		MacDownloadURL: p.macURL,
-		WinDownloadURL: p.winURL,
-		SupportEmail:   cadSupportEmail,
-		RecoverURL:     p.recoverURL,
-		FAQURL:         p.faqURL,
-		IdempotencyKey: idempotencyKey,
+		ProductName:        p.name,
+		LicenseKey:         key,
+		MacDownloadURL:     p.macURL,
+		WinDownloadURL:     p.winURL,
+		AndroidDownloadURL: p.androidURL,
+		SupportEmail:       cadSupportEmail,
+		RecoverURL:         p.recoverURL,
+		FAQURL:             p.faqURL,
+		IdempotencyKey:     idempotencyKey,
 	}
 }
 
@@ -120,7 +129,8 @@ type cadStore interface {
 	SetLastTransfer(ctx context.Context, licenseID uuid.UUID) error
 	CreateInstallation(ctx context.Context, i *model.CADInstallation) error
 	TouchInstallation(ctx context.Context, id uuid.UUID, appVersion, osVersion *string) error
-	ListInstallations(ctx context.Context, licenseID *uuid.UUID, limit int) ([]model.CADInstallation, error)
+	TouchActiveInstallation(ctx context.Context, id uuid.UUID, appVersion, osVersion *string) (int64, error)
+	ListInstallations(ctx context.Context, licenseID *uuid.UUID, platform *string, limit int) ([]model.CADInstallation, error)
 	InsertEvent(ctx context.Context, e *model.CADTelemetryRequest, country *string) error
 	Summary(ctx context.Context) (*model.CADAnalyticsSummary, error)
 }
@@ -131,18 +141,20 @@ type auditLogger interface {
 }
 
 type CADHandler struct {
-	repo          cadStore
-	auditLog      auditLogger
-	email         licenseEmailer
-	signer        *service.CADKeySigner // CAD server-side key generation; nil = disabled
-	mounterSigner *service.CADKeySigner // CoreAsia Mounter signer (keypair TERPISAH); nil = disabled
-	mayarSecret   string
-	mayar         mayarVerifier // outbound callback-verifier (may be nil)
-	mayarVerify   bool          // when true, REQUIRE callback verification before minting a key
-	gumroadToken  string        // shared secret in Gumroad Ping / Resource Subscription URL (?token=)
-	gumroadSeller string        // optional: expected seller_id
-	midtrans      cadMidtransClient
-	midtransNotif string
+	repo                  cadStore
+	auditLog              auditLogger
+	email                 licenseEmailer
+	signer                *service.CADKeySigner // CAD (Desktop & Android) server-side key generation; nil = disabled
+	mounterSigner         *service.CADKeySigner // CoreAsia Mounter signer (keypair TERPISAH); nil = disabled
+	mayarSecret           string
+	mayar                 mayarVerifier // outbound callback-verifier (may be nil)
+	mayarVerify           bool          // when true, REQUIRE callback verification before minting a key
+	cadAndroidMayarProdID string        // optional: exact Mayar productId for standalone Android SKU
+	gumroadToken          string        // shared secret in Gumroad Ping / Resource Subscription URL (?token=)
+	gumroadSeller         string        // optional: expected seller_id
+	cadAndroidGumroadSlug string        // Gumroad permalink slug for standalone Android SKU (default "cad-android")
+	midtrans              cadMidtransClient
+	midtransNotif         string
 }
 
 func NewCADHandler(repo *repository.CADRepo, auditLog *repository.AuditLogRepo, email *service.EmailService, signer *service.CADKeySigner, mounterSigner *service.CADKeySigner, payments config.PaymentsConfig, mayar mayarVerifier) *CADHandler {
@@ -155,16 +167,18 @@ func NewCADHandler(repo *repository.CADRepo, auditLog *repository.AuditLogRepo, 
 		audit = auditLog
 	}
 	return &CADHandler{
-		repo:          repo,
-		auditLog:      audit,
-		email:         mailer,
-		signer:        signer,
-		mounterSigner: mounterSigner,
-		mayarSecret:   payments.MayarWebhookToken,
-		mayar:         mayar,
-		mayarVerify:   payments.MayarVerify,
-		gumroadToken:  payments.GumroadPingToken,
-		gumroadSeller: payments.GumroadSellerID,
+		repo:                  repo,
+		auditLog:              audit,
+		email:                 mailer,
+		signer:                signer,
+		mounterSigner:         mounterSigner,
+		mayarSecret:           payments.MayarWebhookToken,
+		mayar:                 mayar,
+		mayarVerify:           payments.MayarVerify,
+		cadAndroidMayarProdID: strings.TrimSpace(payments.CADAndroidMayarProductID),
+		gumroadToken:          payments.GumroadPingToken,
+		gumroadSeller:         payments.GumroadSellerID,
+		cadAndroidGumroadSlug: strings.TrimSpace(payments.CADAndroidGumroadPermalink),
 	}
 }
 
@@ -233,15 +247,29 @@ func (h *CADHandler) productProfile(code string) (cadProductProfile, bool) {
 			name:            mounterProductName,
 			macURL:          mounterDownloadURL,
 			winURL:          "",
+			androidURL:      "",
 			defaultPlatform: "macos",
 			defaultLimit:    1,
 			signer:          h.mounterSigner,
+		}, true
+	case productCADAndroid:
+		return cadProductProfile{
+			name:            cadAndroidProductName,
+			macURL:          "",
+			winURL:          "",
+			androidURL:      cadAndroidDownloadURL,
+			defaultPlatform: "android",
+			defaultLimit:    1,
+			recoverURL:      cadRecoverURL,
+			faqURL:          cadFAQURL,
+			signer:          h.signer,
 		}, true
 	case productCAD, "":
 		return cadProductProfile{
 			name:            cadProductName,
 			macURL:          cadDownloadURL,
 			winURL:          cadWinDownloadURL,
+			androidURL:      "",
 			defaultPlatform: "universal",
 			defaultLimit:    2,
 			recoverURL:      cadRecoverURL,
@@ -269,7 +297,7 @@ func (h *CADHandler) List(c fiber.Ctx) error {
 		slog.Error("gagal list cad licenses", "error", err)
 		return errResponse(c, apperr.NewInternal(err))
 	}
-	// Filter opsional per produk (?product=cad|mounter); tanpa param = semua.
+	// Filter opsional per produk (?product=cad|cad_android|mounter); tanpa param = semua.
 	product := strings.ToLower(strings.TrimSpace(c.Query("product")))
 	resp := make([]model.CADLicenseResponse, 0, len(items))
 	for i := range items {
@@ -331,7 +359,14 @@ func (h *CADHandler) Create(c fiber.Ctx) error {
 	if tier == "" {
 		tier = "lifetime"
 	}
-	prof, _ := h.productProfile(productCAD)
+	product := strings.ToLower(strings.TrimSpace(req.Product))
+	if product == "" {
+		product = productCAD
+	}
+	prof, okProd := h.productProfile(product)
+	if !okProd {
+		return errResponse(c, apperr.NewBadRequest("Produk tidak dikenal (cad|cad_android|mounter)"))
+	}
 	limit := prof.defaultLimit
 	if req.DeviceLimit != nil {
 		limit = *req.DeviceLimit
@@ -342,7 +377,7 @@ func (h *CADHandler) Create(c fiber.Ctx) error {
 		Tier:        tier,
 		Status:      "active",
 		Platform:    prof.defaultPlatform,
-		Product:     productCAD,
+		Product:     product,
 		OrderRef:    req.OrderRef,
 		DeviceLimit: limit,
 		Notes:       req.Notes,
@@ -375,11 +410,15 @@ func (h *CADHandler) Generate(c fiber.Ctx) error {
 	}
 	prof, okProd := h.productProfile(product)
 	if !okProd {
-		return errResponse(c, apperr.NewBadRequest("Produk tidak dikenal (cad|mounter)"))
+		return errResponse(c, apperr.NewBadRequest("Produk tidak dikenal (cad|cad_android|mounter)"))
 	}
 	if prof.signer == nil {
 		return errResponse(c, apperr.NewInternal(fmt.Errorf("signing key %s belum dikonfigurasi di server (set %s)", prof.name,
-			map[string]string{productCAD: "CAD_LICENSE_SIGNING_KEY", productMounter: "MOUNTER_LICENSE_SIGNING_KEY"}[product])))
+			map[string]string{
+				productCAD:        "CAD_LICENSE_SIGNING_KEY",
+				productCADAndroid: "CAD_LICENSE_SIGNING_KEY",
+				productMounter:    "MOUNTER_LICENSE_SIGNING_KEY",
+			}[product])))
 	}
 	tier := req.Tier
 	if tier == "" {
@@ -538,7 +577,14 @@ func (h *CADHandler) ListDevices(c fiber.Ctx) error {
 			licenseID = &id
 		}
 	}
-	items, err := h.repo.ListInstallations(c.Context(), licenseID, 200)
+	var platform *string
+	if p := strings.ToLower(strings.TrimSpace(c.Query("platform"))); p != "" {
+		if p != "macos" && p != "windows" && p != "android" {
+			return errResponse(c, apperr.NewBadRequest("Platform tidak valid (macos|windows|android)"))
+		}
+		platform = &p
+	}
+	items, err := h.repo.ListInstallations(c.Context(), licenseID, platform, 200)
 	if err != nil {
 		slog.Error("gagal list cad devices", "error", err)
 		return errResponse(c, apperr.NewInternal(err))
@@ -607,11 +653,33 @@ func isPre192Version(v *string) bool {
 	return nums[2] < 2
 }
 
+// licenseAllowsPlatform enforces strict SKU platform isolation:
+// - `cad_android` (platform="android"): Android ONLY (rejects macos/windows).
+// - `cad` Desktop (platform="universal", device_limit=2): macOS & Windows ONLY
+//   (rejects android unless manually overridden with device_limit>=3).
+// - `mounter` (platform="macos"): macOS ONLY.
+func licenseAllowsPlatform(lic *model.CADLicense, platform string) bool {
+	if lic.Platform == platform {
+		return true
+	}
+	if lic.Platform == "universal" {
+		if platform == "macos" || platform == "windows" {
+			return true
+		}
+		if platform == "android" {
+			return lic.DeviceLimit >= 3
+		}
+	}
+	return false
+}
+
 // Activate binds a device to a license (device-locked online activation).
 //
-// Kebijakan: SATU lisensi = SATU slot macOS + SATU slot Windows. Perangkat kedua
-// pada platform yang SAMA ditolak 409 (user harus deaktivasi yang lama dulu),
-// tetapi Mac yang aktif TIDAK memblokir aktivasi di Windows.
+// Kebijakan SKU terpisah:
+// - CAD Desktop (`cad`, platform="universal", device_limit=2): 1 Mac + 1 Windows.
+// - CAD Android (`cad_android`, platform="android", device_limit=1): 1 perangkat Android.
+// - Override manual (`universal` dengan device_limit>=3): 1 Mac + 1 Windows + 1 Android.
+// Perangkat kedua pada platform yang SAMA ditolak 409 (user harus deaktivasi yang lama dulu).
 func (h *CADHandler) Activate(c fiber.Ctx) error {
 	var req model.CADActivateRequest
 	if err := c.Bind().JSON(&req); err != nil {
@@ -631,7 +699,18 @@ func (h *CADHandler) Activate(c fiber.Ctx) error {
 	if lic == nil || lic.Status != "active" {
 		return errResponse(c, apperr.NewBadRequest("Lisensi tidak valid atau dinonaktifkan"))
 	}
-	if lic.Platform != "universal" && lic.Platform != req.Platform {
+	if lic.ExpiresAt != nil && time.Now().After(*lic.ExpiresAt) {
+		return errResponse(c, apperr.NewBadRequest("Lisensi sudah kedaluwarsa"))
+	}
+	if !licenseAllowsPlatform(lic, req.Platform) {
+		if req.Platform == "android" && lic.Platform == "universal" {
+			return errResponse(c, apperr.NewBadRequest(
+				"Lisensi Desktop ini hanya mencakup macOS & Windows. Gunakan lisensi CoreAsia Download Manager Android untuk perangkat Android."))
+		}
+		if lic.Platform == "android" {
+			return errResponse(c, apperr.NewBadRequest(
+				fmt.Sprintf("Lisensi Android ini hanya berlaku di perangkat Android, tidak bisa dipakai di %s", req.Platform)))
+		}
 		return errResponse(c, apperr.NewBadRequest(
 			fmt.Sprintf("Lisensi ini untuk %s, tidak bisa dipakai di %s", lic.Platform, req.Platform)))
 	}
@@ -683,12 +762,27 @@ func (h *CADHandler) Activate(c fiber.Ctx) error {
 			}
 		}
 		devName := "Mac"
-		if req.Platform == "windows" {
+		switch req.Platform {
+		case "windows":
 			devName = "PC Windows"
+		case "android":
+			devName = "perangkat Android"
+		}
+		if lic.Platform == "android" || lic.Product == productCADAndroid {
+			return errResponse(c, apperr.NewConflict(
+				"Lisensi Android ini sudah aktif di perangkat Android lain. Buka CoreAsia di perangkat Android tersebut -> Settings -> License -> Deactivate, lalu aktifkan di sini."))
+		}
+		slotNote := ""
+		if lic.Platform == "universal" {
+			if lic.DeviceLimit >= 3 {
+				slotNote = " (Slot Mac, Windows, dan Android terpisah.)"
+			} else {
+				slotNote = " (Slot Mac dan Windows terpisah.)"
+			}
 		}
 		return errResponse(c, apperr.NewConflict(fmt.Sprintf(
-			"Lisensi ini sudah aktif di %s lain. Buka CoreAsia di %s tersebut → Settings → License → Deactivate, lalu aktifkan di sini. (Slot Mac dan Windows terpisah.)",
-			devName, devName)))
+			"Lisensi ini sudah aktif di %s lain. Buka CoreAsia di %s tersebut -> Settings -> License -> Deactivate, lalu aktifkan di sini.%s",
+			devName, devName, slotNote)))
 	}
 	// No active device → bind. A previously-revoked row for this same device is
 	// re-activated via TouchInstallation (which clears revoked).
@@ -704,6 +798,100 @@ func (h *CADHandler) Activate(c fiber.Ctx) error {
 		return errResponse(c, apperr.NewInternal(err))
 	}
 	return ok(c, activateResponse(lic, ni.ID))
+}
+
+// Revalidate verifies an existing bound installation without allocating a new
+// device slot and without EVER un-revoking a revoked installation. Returns HTTP
+// 200 with structured {valid, reason?} so mobile clients cleanly distinguish
+// authoritative revocation/expiry from transient network or 5xx errors.
+func (h *CADHandler) Revalidate(c fiber.Ctx) error {
+	var req model.CADRevalidateRequest
+	if err := c.Bind().JSON(&req); err != nil {
+		return errResponse(c, apperr.NewBadRequest("Format request tidak valid"))
+	}
+	if appErr := validate.Struct(&req); appErr != nil {
+		return errResponse(c, appErr)
+	}
+	lic, err := h.repo.FindByKey(c.Context(), req.LicenseKey)
+	if err != nil {
+		slog.Error("gagal cari license utk revalidasi", "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+	if lic == nil {
+		return ok(c, fiber.Map{"valid": false, "reason": "unregistered"})
+	}
+	if lic.Status == "expired" || (lic.ExpiresAt != nil && time.Now().After(*lic.ExpiresAt)) {
+		return ok(c, fiber.Map{"valid": false, "reason": "expired"})
+	}
+	if lic.Status != "active" {
+		return ok(c, fiber.Map{"valid": false, "reason": "revoked"})
+	}
+	if req.Platform != "" && !licenseAllowsPlatform(lic, req.Platform) {
+		return ok(c, fiber.Map{"valid": false, "reason": "revoked"})
+	}
+	inst, err := h.repo.FindInstallation(c.Context(), lic.ID, req.DeviceHash)
+	if err != nil {
+		slog.Error("gagal cari installation utk revalidasi", "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+	if inst == nil {
+		return ok(c, fiber.Map{"valid": false, "reason": "unregistered"})
+	}
+	if inst.Revoked {
+		return ok(c, fiber.Map{"valid": false, "reason": "revoked"})
+	}
+	if req.Platform != "" && inst.Platform != "" && inst.Platform != req.Platform {
+		return ok(c, fiber.Map{"valid": false, "reason": "unregistered"})
+	}
+	affected, err := h.repo.TouchActiveInstallation(c.Context(), inst.ID, req.AppVersion, req.OSVersion)
+	if err != nil {
+		slog.Error("gagal touch active installation utk revalidasi", "error", err)
+		return errResponse(c, apperr.NewInternal(err))
+	}
+	if affected == 0 {
+		return ok(c, fiber.Map{"valid": false, "reason": "revoked"})
+	}
+	resp := activateResponse(lic, inst.ID)
+	resp["valid"] = true
+	return ok(c, resp)
+}
+
+// cadLicenseRateLimitKey builds a per-license_key rate-limit bucket key (hashed
+// via SHA-256 so raw license keys are never kept in memory map keys or logs),
+// falling back to the client IP bucket when the payload carries no license_key.
+func cadLicenseRateLimitKey(c fiber.Ctx) string {
+	var body struct {
+		LicenseKey string `json:"license_key"`
+	}
+	if len(c.Body()) > 0 && json.Unmarshal(c.Body(), &body) == nil {
+		if k := strings.TrimSpace(body.LicenseKey); k != "" {
+			sum := sha256.Sum256([]byte(k))
+			return "cad-key:" + hex.EncodeToString(sum[:16])
+		}
+	}
+	return "cad-ip:" + middleware.ClientIPKey(c)
+}
+
+func inferCADPlatformFromOS(osVersion *string) *string {
+	if osVersion == nil {
+		return nil
+	}
+	low := strings.ToLower(strings.TrimSpace(*osVersion))
+	if low == "" {
+		return nil
+	}
+	var p string
+	switch {
+	case strings.HasPrefix(low, "android"):
+		p = "android"
+	case strings.HasPrefix(low, "windows"):
+		p = "windows"
+	case strings.HasPrefix(low, "macos") || strings.HasPrefix(low, "darwin"):
+		p = "macos"
+	default:
+		return nil
+	}
+	return &p
 }
 
 // Deactivate releases the current device for a license (self-service transfer).
@@ -809,6 +997,9 @@ func (h *CADHandler) Telemetry(c fiber.Ctx) error {
 	if !cadAllowedEvents[req.EventType] {
 		return errResponse(c, apperr.NewBadRequest("event_type tidak dikenal"))
 	}
+	if req.Platform == nil || strings.TrimSpace(*req.Platform) == "" {
+		req.Platform = inferCADPlatformFromOS(req.OSVersion)
+	}
 	var country *string
 	if cc := c.Get("CF-IPCountry"); len(cc) == 2 && cc != "XX" && cc != "T1" {
 		country = &cc
@@ -831,8 +1022,20 @@ type MayarWebhookPayload struct {
 		CustomerEmail string          `json:"customerEmail"`
 		CustomerName  string          `json:"customerName"`
 		Amount        int64           `json:"amount"`
+		ProductID     string          `json:"productId"`
 		ProductName   string          `json:"productName"`
 	} `json:"data"`
+}
+
+func (h *CADHandler) resolveMayarProduct(p *MayarWebhookPayload) string {
+	if h.cadAndroidMayarProdID != "" &&
+		strings.EqualFold(strings.TrimSpace(p.Data.ProductID), strings.TrimSpace(h.cadAndroidMayarProdID)) {
+		return productCADAndroid
+	}
+	if strings.Contains(strings.ToLower(strings.TrimSpace(p.Data.ProductName)), "android") {
+		return productCADAndroid
+	}
+	return productCAD
 }
 
 func (p *MayarWebhookPayload) statusString() string {
@@ -861,9 +1064,12 @@ func mayarIsPaid(p *MayarWebhookPayload) bool {
 }
 
 // PurchaseWebhookMayar handles Mayar payment webhooks: on a verified "paid"
-// event it claims the next unsold CAD license key (falling back to on-demand
-// minting if the pool is exhausted and signer is active) and emails both Mac &
-// Windows download links.
+// event it fulfills either:
+// - Standalone Android (`cad_android`): on-demand Ed25519 mint (platform="android",
+//   device_limit=1), NEVER consuming the Desktop `cad` unsold pool, and emails
+//   the Android (.apk) download link only.
+// - Desktop (`cad`): claims the next unsold Desktop pool key (fallback mint if
+//   pool exhausted) and emails macOS (.dmg) + Windows (.exe) links.
 func (h *CADHandler) PurchaseWebhookMayar(c fiber.Ctx) error {
 	if !h.verifyMayar(c) {
 		slog.Warn("mayar webhook token tidak valid", "ip", middleware.ClientIP(c))
@@ -899,29 +1105,36 @@ func (h *CADHandler) PurchaseWebhookMayar(c fiber.Ctx) error {
 	}
 
 	orderRef := "mayar:" + txnID
-	lic, created, err := h.repo.AssignNextUnsoldLicense(c.Context(), email, orderRef, txnID, holderName)
-	if err != nil {
-		slog.Error("gagal assign license CAD utk pembelian", "order_ref", orderRef, "error", err)
-		return errResponse(c, apperr.NewInternal(err))
-	}
+	product := h.resolveMayarProduct(payload)
+	prof, _ := h.productProfile(product)
 
-	// Pool-exhaustion fallback: mint a universal CAD key on-demand when signer is configured.
-	if lic == nil {
-		if h.signer == nil {
-			slog.Error("STOK LICENSE KEY CAD HABIS & signer nonaktif — pembelian tidak bisa dipenuhi otomatis",
-				"order_ref", orderRef, "email", email, "amount", payload.Data.Amount)
-			return ok(c, fiber.Map{"received": true, "fulfilled": false})
+	var (
+		lic     *model.CADLicense
+		created bool
+	)
+
+	if product == productCADAndroid {
+		if existing, fErr := h.repo.FindByOrderRef(c.Context(), orderRef); fErr == nil && existing != nil {
+			slog.Info("webhook Mayar Android duplikat — license sudah terbit sebelumnya",
+				"order_ref", orderRef, "license_id", existing.ID)
+			return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": false, "duplicate": true})
 		}
-		key, sErr := h.signer.Sign(email, "lifetime", 0)
+		if prof.signer == nil {
+			slog.Error("mayar webhook cad_android: signer nonaktif — pembelian tidak bisa dipenuhi otomatis",
+				"order_ref", orderRef, "email", email, "amount", payload.Data.Amount)
+			return ok(c, fiber.Map{"received": true, "fulfilled": false, "reason": "signer disabled"})
+		}
+		key, sErr := prof.signer.Sign(email, "lifetime", 0)
 		if sErr != nil {
-			slog.Error("mayar fallback: gagal sign key", "order_ref", orderRef, "error", sErr)
+			slog.Error("mayar cad_android: gagal sign key", "order_ref", orderRef, "error", sErr)
 			return errResponse(c, apperr.NewInternal(sErr))
 		}
 		em, ref := email, orderRef
-		notes := "channel=mayar-id fallback=mint"
+		notes := "channel=mayar-android"
 		var holderPtr *string
 		if holderName != "" {
-			holderPtr = &holderName
+			hn := truncateRunes(holderName, 120)
+			holderPtr = &hn
 		}
 		candidate := &model.CADLicense{
 			LicenseKey:  key,
@@ -929,36 +1142,79 @@ func (h *CADHandler) PurchaseWebhookMayar(c fiber.Ctx) error {
 			HolderName:  holderPtr,
 			Tier:        "lifetime",
 			Status:      "active",
-			Platform:    "universal",
-			Product:     productCAD,
+			Platform:    prof.defaultPlatform,
+			Product:     productCADAndroid,
 			OrderRef:    &ref,
-			DeviceLimit: 2,
+			DeviceLimit: prof.defaultLimit,
 			Notes:       &notes,
 		}
 		lic, created, err = h.repo.CreateIfOrderRefAbsent(c.Context(), candidate)
 		if err != nil {
-			slog.Error("mayar fallback: gagal simpan license", "order_ref", orderRef, "error", err)
+			slog.Error("mayar cad_android: gagal simpan license", "order_ref", orderRef, "error", err)
 			return errResponse(c, apperr.NewInternal(err))
 		}
-		if created {
-			slog.Warn("STOK POOL MAYAR HABIS — fallback mint key baru sukses", "order_ref", orderRef, "license_id", lic.ID)
+	} else {
+		lic, created, err = h.repo.AssignNextUnsoldLicense(c.Context(), email, orderRef, txnID, holderName)
+		if err != nil {
+			slog.Error("gagal assign license CAD utk pembelian", "order_ref", orderRef, "error", err)
+			return errResponse(c, apperr.NewInternal(err))
+		}
+
+		// Pool-exhaustion fallback: mint a Desktop CAD key on-demand when signer is configured.
+		if lic == nil {
+			if prof.signer == nil {
+				slog.Error("STOK LICENSE KEY CAD HABIS & signer nonaktif — pembelian tidak bisa dipenuhi otomatis",
+					"order_ref", orderRef, "email", email, "amount", payload.Data.Amount)
+				return ok(c, fiber.Map{"received": true, "fulfilled": false})
+			}
+			key, sErr := prof.signer.Sign(email, "lifetime", 0)
+			if sErr != nil {
+				slog.Error("mayar fallback: gagal sign key", "order_ref", orderRef, "error", sErr)
+				return errResponse(c, apperr.NewInternal(sErr))
+			}
+			em, ref := email, orderRef
+			notes := "channel=mayar-id fallback=mint"
+			var holderPtr *string
+			if holderName != "" {
+				hn := truncateRunes(holderName, 120)
+				holderPtr = &hn
+			}
+			candidate := &model.CADLicense{
+				LicenseKey:  key,
+				Email:       &em,
+				HolderName:  holderPtr,
+				Tier:        "lifetime",
+				Status:      "active",
+				Platform:    prof.defaultPlatform,
+				Product:     productCAD,
+				OrderRef:    &ref,
+				DeviceLimit: prof.defaultLimit,
+				Notes:       &notes,
+			}
+			lic, created, err = h.repo.CreateIfOrderRefAbsent(c.Context(), candidate)
+			if err != nil {
+				slog.Error("mayar fallback: gagal simpan license", "order_ref", orderRef, "error", err)
+				return errResponse(c, apperr.NewInternal(err))
+			}
+			if created {
+				slog.Warn("STOK POOL MAYAR HABIS — fallback mint key baru sukses", "order_ref", orderRef, "license_id", lic.ID)
+			}
 		}
 	}
 
 	if !created {
 		slog.Info("webhook Mayar duplikat — license sudah terbit sebelumnya, email tidak dikirim ulang",
-			"order_ref", orderRef, "license_id", lic.ID)
+			"product", product, "order_ref", orderRef, "license_id", lic.ID)
 		return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": false, "duplicate": true})
 	}
 
-	prof, _ := h.productProfile(productCAD)
 	emailed, err := h.sendDelivery(c.Context(), email, prof.delivery(lic.LicenseKey, orderRef))
 	if err != nil {
-		slog.Error("gagal kirim email license key CAD", "order_ref", orderRef, "email", email, "error", err)
+		slog.Error("gagal kirim email license key CAD", "product", product, "order_ref", orderRef, "email", email, "error", err)
 		return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": false})
 	}
 
-	slog.Info("license key CAD terkirim", "order_ref", orderRef, "email", email, "license_id", lic.ID, "emailed", emailed)
+	slog.Info("license key CAD terkirim", "product", product, "order_ref", orderRef, "email", email, "license_id", lic.ID, "emailed", emailed)
 	return ok(c, fiber.Map{"received": true, "fulfilled": true, "emailed": emailed})
 }
 
@@ -1466,12 +1722,23 @@ func (h *CADHandler) resolveGumroadProduct(c fiber.Ctx) string {
 	if i := strings.LastIndexByte(slug, '/'); i >= 0 {
 		slug = slug[i+1:]
 	}
-	switch strings.ToLower(slug) {
+	low := strings.ToLower(slug)
+	if cfgSlug := strings.TrimRight(strings.TrimSpace(h.cadAndroidGumroadSlug), "/"); cfgSlug != "" {
+		if i := strings.LastIndexByte(cfgSlug, '/'); i >= 0 {
+			cfgSlug = cfgSlug[i+1:]
+		}
+		if low != "" && low == strings.ToLower(cfgSlug) {
+			return productCADAndroid
+		}
+	}
+	switch low {
 	case "mounter":
 		return productMounter
+	case "cad-android", "coreasia-download-manager-android":
+		return productCADAndroid
 	case "coreasia-download-manager", "":
 		return productCAD
 	default:
-		return strings.ToLower(slug)
+		return low
 	}
 }

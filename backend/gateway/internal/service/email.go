@@ -47,19 +47,21 @@ type resendEmailRequest struct {
 }
 
 // LicenseDelivery describes a transactional license delivery email.
-// WinDownloadURL is optional: when non-empty (CoreAsia Download Manager), the
-// email renders both macOS (.dmg) and Windows (.exe) download actions plus
-// dual-platform (1 Mac + 1 Windows) activation instructions. When empty
-// (e.g. CoreAsia Mounter), only the macOS download action is rendered.
+// Installer URLs select the product layout automatically:
+// - Android-only (`cad_android`): renders Android (.apk) CTA + 1 Android device note (no Mac/Windows).
+// - Desktop dual-platform (`cad`): renders macOS (.dmg) + Windows (.exe) CTAs + 1 Mac + 1 Windows note.
+// - Triple-platform (manual 3-device override): renders macOS + Windows + Android CTAs.
+// - macOS-only (`mounter`): renders single macOS download button.
 type LicenseDelivery struct {
-	ProductName    string
-	LicenseKey     string
-	MacDownloadURL string
-	WinDownloadURL string
-	SupportEmail   string
-	RecoverURL     string
-	FAQURL         string
-	IdempotencyKey string
+	ProductName        string
+	LicenseKey         string
+	MacDownloadURL     string
+	WinDownloadURL     string
+	AndroidDownloadURL string
+	SupportEmail       string
+	RecoverURL         string
+	FAQURL             string
+	IdempotencyKey     string
 }
 
 // SendLicenseDelivery emails the buyer their license key + OS installer links +
@@ -329,18 +331,33 @@ func licenseDeliveryHTML(d LicenseDelivery) string {
 	escProd := html.EscapeString(d.ProductName)
 	escMac := html.EscapeString(d.MacDownloadURL)
 	escWin := html.EscapeString(d.WinDownloadURL)
+	escAndroid := html.EscapeString(d.AndroidDownloadURL)
 	escSupport := html.EscapeString(d.SupportEmail)
 
 	var downloadBlock string
 	var scopeNote string
 	var launchTip string
-	if d.WinDownloadURL != "" {
+	if d.AndroidDownloadURL != "" && d.MacDownloadURL == "" && d.WinDownloadURL == "" {
+		downloadBlock = fmt.Sprintf(`    <p style="margin:0 0 12px;">
+      <a href="%s" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 20px;border-radius:8px;margin:0 0 8px 0;">Unduh Android (.apk)</a>
+    </p>`, escAndroid)
+		scopeNote = `<p style="font-size:13px;color:#374151;background:#f8fafc;border-radius:8px;padding:12px 14px;line-height:1.6;margin:0 0 20px;"><strong>1 Lisensi = 1 Perangkat Android.</strong> Saat aktivasi, masukkan <strong>email yang sama</strong> dengan email pembelian ini.<br /><em>1 license covers 1 Android device. Enter the same email address used at checkout when activating.</em></p>`
+		launchTip = `<p style="font-size:12px;color:#6b7280;line-height:1.6;margin:0 0 20px;"><strong>Catatan pasang APK / First install:</strong> Izinkan <em>Install unknown apps</em> (Instal aplikasi tidak dikenal) saat memasang file APK di Android pertama kali.</p>`
+	} else if d.WinDownloadURL != "" && d.AndroidDownloadURL != "" {
+		downloadBlock = fmt.Sprintf(`    <p style="margin:0 0 12px;">
+      <a href="%s" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 18px;border-radius:8px;margin:0 8px 8px 0;">Unduh macOS (.dmg)</a>
+      <a href="%s" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 18px;border-radius:8px;margin:0 8px 8px 0;">Unduh Windows (.exe)</a>
+      <a href="%s" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 18px;border-radius:8px;margin:0 0 8px 0;">Unduh Android (.apk)</a>
+    </p>`, escMac, escWin, escAndroid)
+		scopeNote = `<p style="font-size:13px;color:#374151;background:#f8fafc;border-radius:8px;padding:12px 14px;line-height:1.6;margin:0 0 20px;"><strong>1 Lisensi = 1 Mac + 1 Windows + 1 Android.</strong> Saat aktivasi, masukkan <strong>email yang sama</strong> dengan email pembelian ini.<br /><em>1 license covers 1 Mac + 1 Windows PC + 1 Android device. Enter the same email address used at checkout when activating.</em></p>`
+		launchTip = `<p style="font-size:12px;color:#6b7280;line-height:1.6;margin:0 0 20px;"><strong>Catatan buka pertama / First launch:</strong> macOS: klik kanan aplikasi lalu pilih <em>Open</em>. Windows: klik <em>More info -&gt; Run anyway</em> bila SmartScreen muncul. Android: izinkan <em>Install unknown apps</em> (Instal aplikasi tidak dikenal) saat memasang APK pertama kali.</p>`
+	} else if d.WinDownloadURL != "" {
 		downloadBlock = fmt.Sprintf(`    <p style="margin:0 0 12px;">
       <a href="%s" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 18px;border-radius:8px;margin:0 8px 8px 0;">Unduh macOS (.dmg)</a>
       <a href="%s" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 18px;border-radius:8px;margin:0 0 8px 0;">Unduh Windows (.exe)</a>
     </p>`, escMac, escWin)
 		scopeNote = `<p style="font-size:13px;color:#374151;background:#f8fafc;border-radius:8px;padding:12px 14px;line-height:1.6;margin:0 0 20px;"><strong>1 Lisensi = 1 Mac + 1 Windows PC.</strong> Saat aktivasi, masukkan <strong>email yang sama</strong> dengan email pembelian ini.<br /><em>1 license covers 1 Mac + 1 Windows PC. Enter the same email address used at checkout when activating.</em></p>`
-		launchTip = `<p style="font-size:12px;color:#6b7280;line-height:1.6;margin:0 0 20px;"><strong>Catatan buka pertama / First launch:</strong> macOS — klik kanan aplikasi lalu pilih <em>Open</em>. Windows — klik <em>More info → Run anyway</em> bila SmartScreen muncul.</p>`
+		launchTip = `<p style="font-size:12px;color:#6b7280;line-height:1.6;margin:0 0 20px;"><strong>Catatan buka pertama / First launch:</strong> macOS: klik kanan aplikasi lalu pilih <em>Open</em>. Windows: klik <em>More info -&gt; Run anyway</em> bila SmartScreen muncul.</p>`
 	} else {
 		downloadBlock = fmt.Sprintf(`    <p style="margin:0 0 24px;">
       <a href="%s" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 20px;border-radius:8px;">Unduh %s</a>
@@ -392,15 +409,27 @@ func licenseDeliveryText(d LicenseDelivery) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Terima kasih sudah membeli %s.\n(Thank you for your purchase.)\n\n", d.ProductName)
 	fmt.Fprintf(&b, "License key Anda / Your license key:\n%s\n\n", d.LicenseKey)
-	if d.WinDownloadURL != "" {
+	if d.AndroidDownloadURL != "" && d.MacDownloadURL == "" && d.WinDownloadURL == "" {
+		b.WriteString("1 Lisensi = 1 Perangkat Android (gunakan email pembelian saat aktivasi).\n")
+		b.WriteString("(1 license covers 1 Android device - enter your purchase email when activating.)\n\n")
+		fmt.Fprintf(&b, "Unduh aplikasi / Download the app:\n- Android (.apk): %s\n\n", d.AndroidDownloadURL)
+	} else if d.WinDownloadURL != "" && d.AndroidDownloadURL != "" {
+		b.WriteString("1 Lisensi = 1 Mac + 1 Windows + 1 Android (gunakan email pembelian saat aktivasi).\n")
+		b.WriteString("(1 license covers 1 Mac + 1 Windows PC + 1 Android device - enter your purchase email when activating.)\n\n")
+		fmt.Fprintf(&b, "Unduh aplikasi / Download the app:\n- macOS (.dmg): %s\n- Windows (.exe): %s\n- Android (.apk): %s\n\n", d.MacDownloadURL, d.WinDownloadURL, d.AndroidDownloadURL)
+	} else if d.WinDownloadURL != "" {
 		b.WriteString("1 Lisensi = 1 Mac + 1 Windows PC (gunakan email pembelian saat aktivasi).\n")
-		b.WriteString("(1 license covers 1 Mac + 1 Windows PC — enter your purchase email when activating.)\n\n")
+		b.WriteString("(1 license covers 1 Mac + 1 Windows PC - enter your purchase email when activating.)\n\n")
 		fmt.Fprintf(&b, "Unduh aplikasi / Download the app:\n- macOS (.dmg): %s\n- Windows (.exe): %s\n\n", d.MacDownloadURL, d.WinDownloadURL)
 	} else {
 		fmt.Fprintf(&b, "Unduh aplikasi / Download the app:\n%s\n\n", d.MacDownloadURL)
 	}
 	fmt.Fprintf(&b, "Cara aktivasi / How to activate:\n1. Buka aplikasi %s.\n2. Klik Activate, masukkan email pembelian lalu tempel (paste) license key di atas.\n3. Selesai.\n", d.ProductName)
-	if d.WinDownloadURL != "" {
+	if d.AndroidDownloadURL != "" && d.MacDownloadURL == "" && d.WinDownloadURL == "" {
+		b.WriteString("\nCatatan pasang APK / First install:\n- Android: izinkan \"Install unknown apps\" / \"Instal aplikasi tidak dikenal\" saat memasang APK pertama kali.\n")
+	} else if d.WinDownloadURL != "" && d.AndroidDownloadURL != "" {
+		b.WriteString("\nCatatan buka pertama / First launch:\n- macOS: klik kanan aplikasi -> Open.\n- Windows: More info -> Run anyway bila SmartScreen muncul.\n- Android: izinkan \"Install unknown apps\" / \"Instal aplikasi tidak dikenal\" saat memasang APK pertama kali.\n")
+	} else if d.WinDownloadURL != "" {
 		b.WriteString("\nCatatan buka pertama / First launch:\n- macOS: klik kanan aplikasi -> Open.\n- Windows: More info -> Run anyway bila SmartScreen muncul.\n")
 	}
 	if d.FAQURL != "" || d.RecoverURL != "" {

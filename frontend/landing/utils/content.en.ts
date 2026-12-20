@@ -254,12 +254,12 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         name: 'CoreAsia Download Manager',
         badge: 'Live',
         icon: 'lucide:download',
-        tagline: 'macOS & Windows Download Manager',
+        tagline: 'macOS, Windows & Android Download Manager',
         description:
-          'A desktop download manager for macOS (Apple Silicon) and Windows: save media & files from the web in one click. Fast multi-connection downloads, quality picker, MP3 audio extraction, local queue + history, and a companion extension for Chrome, Edge & Firefox. 1 license covers 1 Mac + 1 Windows PC.',
+          'A fast download manager for macOS (Apple Silicon), Windows, and Android 8.0+ (Direct APK): save media & files from the web in one click. Multi-connection speed, quality picker, MP3 audio extraction, local queue, and browser extensions. Separate Desktop (1 Mac + 1 Windows) and Android (1 device) licenses.',
         features: [
-          '1 license covers 1 Mac + 1 Windows PC',
-          'Auto-capture via Chrome, Edge & Firefox extension',
+          'Separate Desktop (1 Mac + 1 Windows) & Android (1 device) licenses',
+          'Available for macOS, Windows & Android 8.0+ (Direct APK)',
           'Quality picker, MP3 audio extraction & multi-connection speed',
           'Persistent queue + local download history',
         ],
@@ -820,28 +820,35 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       },
     },
     downloader: {
-      title: 'CoreAsia Download Manager — Fast Multi-Connection Downloads for macOS & Windows',
+      title: 'CoreAsia Download Manager: Fast Multi-Connection Downloads for macOS, Windows & Android',
       description:
-        'CoreAsia Download Manager (CAD) for macOS (Apple Silicon) and Windows 10/11. 1 license covers 1 Mac + 1 Windows PC: fast multi-connection downloads, quality picker, MP3 audio extraction, local queue + history, and Chrome, Edge & Firefox extension.',
-      kicker: 'Download Manager for macOS & Windows',
+        'CoreAsia Download Manager (CAD) for macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (Direct APK): fast multi-connection downloads, quality picker, MP3 audio extraction, local queue, and browser extensions with separate one-time Desktop and Android licenses.',
+      kicker: 'Download Manager for macOS, Windows & Android',
       hero: {
         title:
           'Save media &amp; files from the web <span class="ca-gradient-text">in one click</span>.',
         subtitle:
-          'CoreAsia Download Manager (CAD) for macOS (Apple Silicon) and Windows with fast multi-connection downloads, a quality picker, MP3 audio extraction, plus a persistent local queue and history. One license covers both 1 Mac and 1 Windows PC.',
+          'CoreAsia Download Manager (CAD) runs on macOS (Apple Silicon), Windows, and Android 8.0+ (Direct APK) with fast multi-connection downloads, a quality picker, MP3 audio extraction, and a persistent local queue. Pick a one-time Desktop License (1 Mac + 1 Windows) or a standalone Android License.',
         ctaPrimary: 'Download for macOS',
         ctaSecondary: 'See Pricing',
         ctaMac: 'Download for macOS',
         ctaWin: 'Download for Windows',
+        ctaAndroid: 'Download for Android (APK)',
         winBadge: 'Beta',
+        androidBadge: 'Direct APK',
         alsoOther: 'Also available for',
-        chips: ['macOS · Windows', '1 Mac + 1 Windows', 'Multi-connection', 'Privacy-first'],
+        chips: ['macOS · Windows · Android', 'Separate Desktop & Android Licenses', 'Multi-connection', 'Privacy-first'],
       },
       workflowAside: {
         label: 'How It Works',
         title: 'Start downloading in 4 steps',
         installWinDesc:
           'Download the .exe installer from coreasia.id, run the setup wizard (per-user, no admin required), and launch the app. Try it free for 3 days.',
+        installAndroidDesc:
+          'Download the Direct APK from coreasia.id, allow "Install unknown apps" on Android 8.0+, and launch the app. Try it free for 3 days.',
+        step2AndroidTitle: '2. Share a link or open Media Grabber',
+        step2AndroidDesc:
+          'Send links straight from the Android Share Sheet, tap Quick Grab, or open pages inside the built-in Media Grabber to capture media & documents.',
         items: [
           {
             title: '1. Install & open the app',
@@ -856,7 +863,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           {
             title: '3. Paste a link or use the extension',
             description:
-              'Copy a URL into the app, or let the extension detect media and send it locally to the app on your computer.',
+              'Copy a URL into the app, share via Android Share Sheet, or let the extension detect media and forward it locally.',
           },
           {
             title: '4. Pick a quality & download',
@@ -869,18 +876,18 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         label: 'Key Features',
         title: 'Everything you need to download',
         subtitle:
-          'From automatic media detection to audio extraction — CoreAsia Download Manager is built to make saving files from the web fast and tidy on both Mac and Windows.',
+          'From automatic media detection to audio extraction, CoreAsia Download Manager is built to make saving files from the web fast and tidy on Mac, Windows, and Android.',
         items: [
           {
-            title: 'Auto-capture via Extension',
+            title: 'Extension & Android Share Capture',
             description:
-              'A companion browser extension for Chrome, Edge, and Firefox detects downloadable media on the page and sends it locally to CoreAsia Download Manager on your computer.',
+              'A companion extension for Chrome, Edge, and Firefox on desktop plus Android Share Sheet, Quick Grab, and built-in Media Grabber capture media locally on your device.',
             icon: 'lucide:wand-sparkles',
           },
           {
             title: 'Quality Picker',
             description:
-              'Choose the video resolution you want before downloading — from space-saving sizes to the highest quality available.',
+              'Choose the video resolution you want before downloading, from space-saving sizes to the highest quality available.',
             icon: 'lucide:settings-2',
           },
           {
@@ -892,19 +899,19 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           {
             title: 'MP3 Audio Extraction',
             description:
-              'Grab just the audio and save it as MP3 — ideal for podcasts, lectures, or study material without the video.',
+              'Grab just the audio and save it as MP3. Ideal for podcasts, lectures, or study material without the video.',
             icon: 'lucide:music',
           },
           {
             title: 'Saved Queue & History',
             description:
-              'Line up multiple downloads in a persistent queue that survives app restarts. History stays local on your machine so past files are always easy to find.',
+              'Line up multiple downloads in a persistent queue that survives app restarts. History stays local on your device so past files are always easy to find.',
             icon: 'lucide:list-checks',
           },
           {
-            title: '1 License = 1 Mac + 1 Windows',
+            title: 'One-Time License per Platform',
             description:
-              'Work across platforms? A single Lifetime License activates simultaneously on 1 Mac (Apple Silicon) and 1 Windows PC with independent device slots.',
+              'Pay only for the platform you use: a Desktop License covers 1 Mac (Apple Silicon) + 1 Windows PC, while a standalone Android License covers 1 Android 8.0+ phone. No subscription.',
             icon: 'lucide:laptop',
           },
         ],
@@ -913,9 +920,14 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         label: 'How to Use',
         title: 'From a web page to a saved file',
         subtitle:
-          'Four simple steps — set it up once on Mac or Windows, then save files straight from your favorite browser.',
+          'Four simple steps: set it up once on Mac, Windows, or Android, then save files straight from your favorite browser or mobile apps.',
         installWinDesc:
           'Download the .exe installer and follow the setup wizard (per-user, no admin). Try it free for 3 days.',
+        installAndroidDesc:
+          'Download the .apk from coreasia.id, allow "Install unknown apps", and install. Try it free for 3 days.',
+        step2AndroidTitle: 'Use Share Sheet or Media Grabber',
+        step2AndroidDesc:
+          'On Android, share links straight to CoreAsia via the Share Sheet, tap Quick Grab, or capture files using the built-in Media Grabber.',
         steps: [
           {
             title: 'Install the app',
@@ -941,64 +953,128 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       },
       platforms: {
         label: 'Platform',
-        title: 'Available on macOS and Windows',
+        title: 'Available on macOS, Windows & Android',
         subtitle:
-          'CoreAsia Download Manager runs on macOS (Apple Silicon) and Windows 10/11 (64-bit). One license covers both platforms simultaneously.',
+          'CoreAsia Download Manager runs on macOS (Apple Silicon), Windows 10/11 (64-bit), and Android 8.0+ (Direct APK) with separate Desktop and Android licenses.',
+        recommendedBadge: 'Your Device',
         items: [
           {
+            os: 'macos',
             title: 'macOS (Apple Silicon)',
+            specs: 'M1-M5 · macOS 14+ · .dmg',
             description:
-              'Available now for Apple Silicon Macs (M1–M5, macOS 14+). Download the .dmg directly from coreasia.id and get started in minutes.',
+              'Available now for Apple Silicon Macs (M1 through M5, macOS 14+). Download the .dmg directly from coreasia.id and get started in minutes.',
             icon: 'lucide:apple',
             badge: 'Available',
+            ctaLabel: 'Download .dmg',
             available: true,
           },
           {
+            os: 'windows',
             title: 'Windows 10 / 11 (64-bit)',
+            specs: '64-bit · Per-user · .exe',
             description:
               'Available now in Beta. Per-user .exe installer requiring no admin rights, with the same core experience and shared license key as macOS.',
             icon: 'lucide:monitor',
             badge: 'Beta · Available',
+            ctaLabel: 'Download .exe',
+            available: true,
+          },
+          {
+            os: 'android',
+            title: 'Android 8.0+ (Direct APK)',
+            specs: 'Android 8.0+ · arm64-v8a · .apk',
+            description:
+              'Official Direct APK from coreasia.id featuring Share Sheet capture, Quick Grab, 4-category Media Grabber, and built-in SHA-256 verified self-updates.',
+            icon: 'lucide:smartphone',
+            badge: 'Direct APK',
+            ctaLabel: 'Download .apk',
             available: true,
           },
         ],
+      },
+      directApkGuide: {
+        title: 'How to Install Direct APK',
+        badge: 'Android 8.0+ · arm64-v8a',
+        toggleShow: 'Show install guide',
+        toggleHide: 'Hide install guide',
+        whyTitle: 'Why Direct APK from coreasia.id?',
+        whyBody:
+          'Distributing our signed Direct APK straight from coreasia.id lets us ship faster releases with full multi-connection and media-capture capabilities, zero ads, and zero third-party trackers.',
+        steps: [
+          {
+            title: 'Download the official APK from coreasia.id',
+            body: 'Tap "Download for Android (APK)" on this page to download CoreAsia-Download-Manager.apk directly from our official asset host assets.coreasia.id.',
+          },
+          {
+            title: 'Allow "Install unknown apps"',
+            body: 'Open the downloaded .apk from your notification shade or Files app. When Android prompts you, tap Settings and toggle on "Allow from this source" for your browser.',
+          },
+          {
+            title: 'Install & start your 3-day free trial',
+            body: 'Tap Install and launch CoreAsia Download Manager. Every core feature works immediately for 3 days with no account, or activate your Android License.',
+          },
+        ],
+        updaterTitle: 'Verified Built-in Auto-Updater (SHA-256 & APK Signature)',
+        updaterBody:
+          'Future updates install cleanly from inside the app. The built-in updater verifies both the SHA-256 file digest and the APK signing certificate before prompting you to update.',
       },
       pricing: {
         label: 'Pricing',
         title: 'Simple pricing, no subscription',
         subtitle:
-          'Try every feature free for 3 days. Then unlock a one-time Lifetime License covering 1 Mac + 1 Windows PC.',
+          'Try every feature free for 3 days. Then unlock a one-time Lifetime License for Desktop (1 Mac + 1 Windows) or standalone Android (1 device).',
         popularLabel: '1 Mac + 1 Windows',
+        androidLabel: '1 Android Device',
         soonLabel: 'Coming soon',
-        refundNote: '14-day money-back guarantee · Built by PT Inti Asia Teknologi.',
+        refundNote: '14-day money-back guarantee · Desktop & Android licenses sold separately · Built by PT Inti Asia Teknologi.',
         idrCheckout: null,
+        androidIdrCheckout: null,
+        androidStandby: {
+          cta: 'Start 3-Day Free Trial (Download APK)',
+          note: 'Android checkout is opening soon. Download the APK to start your 3-day free trial or email hello@coreasia.id.',
+        },
         plans: [
           {
             name: 'Free Trial',
             action: 'download',
             price: '3 Days',
-            description: 'Try every feature on macOS or Windows at no cost. Activate a license when the trial ends.',
+            description: 'Try every feature on macOS, Windows, or Android at no cost. Activate a license when the trial ends.',
             features: [
               'Full access for 3 days',
               'No credit card or account required',
-              'Available for macOS & Windows',
-              'All core features & browser extension included',
+              'Available for macOS, Windows & Android',
+              'All core features, extensions & Share Sheet included',
             ],
             cta: 'Start Free Trial',
           },
           {
-            name: 'Lifetime License',
-            action: 'buy',
+            name: 'Desktop License',
+            action: 'buy_desktop',
             price: '$29',
-            description: 'One-time payment, no recurring subscription. Covers 1 Mac + 1 Windows PC.',
+            description: 'One-time payment, no recurring subscription. Covers 1 Mac (Apple Silicon) + 1 Windows PC.',
             popular: true,
             features: [
               'One-time payment, no subscription',
               '1 Mac (Apple Silicon) + 1 Windows PC',
-              'All updates within the current major version line',
+              'Chrome, Edge & Firefox extensions + all v1.x updates',
               'Self-service device transfer & 14-day refund guarantee',
             ],
-            cta: 'Buy Lifetime ($29)',
+            cta: 'Buy Desktop ($29)',
+          },
+          {
+            name: 'Android License',
+            action: 'buy_android',
+            price: '$12',
+            description: 'One-time payment, no subscription. Standalone license for 1 Android 8.0+ phone (Direct APK).',
+            android: true,
+            features: [
+              'One-time payment for 1 Android phone',
+              'Share Sheet, Quick Grab & 4-category Media Grabber',
+              '14-day offline grace & SHA-256 verified auto-updates',
+              'Transferable 1x/30 days & 14-day refund guarantee',
+            ],
+            cta: 'Buy Android ($12)',
           },
         ],
       },
@@ -1007,15 +1083,15 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         title: 'Built to respect your privacy',
         items: [
           {
-            title: '1 Mac + 1 Windows Activation',
+            title: 'Per-Platform License Activation',
             description:
-              'Activate on both your Mac and Windows PC with the same key. Move your license to a new machine anytime from Settings.',
+              'Desktop licenses activate 1 Mac + 1 Windows PC, and Android licenses activate 1 Android phone independently. Both support self-service device transfers from Settings.',
             icon: 'lucide:shield-check',
           },
           {
             title: 'Privacy-friendly',
             description:
-              'Your download history, URLs, and files stay strictly on your computer. The browser extension communicates only with your local desktop app.',
+              'Your download history, URLs, and files stay strictly on your device. Everything runs locally on your computer and Android phone.',
             icon: 'lucide:lock',
           },
           {
@@ -1052,7 +1128,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       cta: {
         title: 'Ready to save media & files from the web faster?',
         subtitle:
-          'Download CoreAsia Download Manager for macOS or Windows and try it free for 3 days. Add the Chrome, Edge, or Firefox extension for one-click capture.',
+          'Download CoreAsia Download Manager for macOS, Windows, or Android 8.0+ (Direct APK) and try it free for 3 days.',
         ctaPrimary: 'Download Free (3-Day Trial)',
         ctaSecondary: 'hello@coreasia.id',
         faqLabel: 'FAQ & Guide',
@@ -1252,7 +1328,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         items: [
           {
             title: 'CoreAsia Download Manager',
-            description: 'Download manager for macOS & Windows (1 Mac + 1 Windows)',
+            description: 'Download manager for macOS, Windows & Android (separate Desktop & Android licenses)',
             icon: 'lucide:download',
             to: '/products/downloader',
           },
@@ -2647,11 +2723,11 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       },
       {
         title: 'CoreAsia Download Manager',
-        category: 'Desktop App',
-        description: 'A desktop app for saving files and media from the web. Paste a link, or let the browser companion detect downloadable items on your open page. Pick the resolution or extract audio alone, then let the persistent queue finish in the background.',
+        category: 'Desktop & Mobile App',
+        description: 'A cross-platform app for saving files and media from the web on macOS, Windows, and Android. Paste a link, send via Android Share Sheet, or let the browser companion detect downloadable items on your open page.',
         link: 'https://coreasia.id/products/downloader',
-        highlights: ['Downloads run side by side and survive closing the app', 'Resolution and subtitle files are chosen before the download starts', 'The Chrome, Edge & Firefox companion sends detected media locally to the app', 'One license covers 1 Mac + 1 Windows PC with verified device activation'],
-        meta: ['Used by individuals, installed directly on their computer', 'Available for macOS (Apple Silicon) and Windows (Beta)', 'Free to try for three days before buying'],
+        highlights: ['Downloads run side by side and survive closing the app', 'Resolution and subtitle files are chosen before the download starts', 'Chrome, Edge & Firefox companion plus Android Share Sheet & Media Grabber', 'Separate one-time lifetime licenses for Desktop (1 Mac + 1 Windows) and Android (1 device)'],
+        meta: ['Used by individuals, installed directly on their own devices', 'Available for macOS, Windows (Beta), and Android 8.0+ (Direct APK)', 'Free to try for three days before buying'],
       },
       {
         title: 'CoreAsia Mounter',
@@ -2795,7 +2871,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     downloaderPrivacy: {
       title: 'CoreAsia Download Manager Privacy Policy',
       description:
-        'CoreAsia Download Manager privacy policy (macOS & Windows desktop app plus Chrome, Edge & Firefox extension) — download history and URLs stay locally on your device.',
+        'CoreAsia Download Manager privacy policy (macOS & Windows desktop app plus Chrome, Edge & Firefox extension): download history and URLs stay locally on your device.',
       lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
@@ -2830,7 +2906,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         license: {
           title: '6. Online Device-Locked License Activation',
-          content: 'Activation requires no user account. When you activate a license (1 license = 1 Mac + 1 Windows PC), the app contacts our activation server to bind the device slot and verify license status. The payload is limited to: your license key, purchase email for ownership verification, an optional holder name, a one-way hashed device identifier (never raw hardware serials), platform (macos/windows), app version, and OS version. A signed Ed25519 license state is cached locally for smooth operation; refunds, disputes, or chargebacks trigger automatic server-side revocation.',
+          content: 'Activation requires no user account. When you activate a Desktop License (1 Mac + 1 Windows PC) or a standalone Android License (1 Android device), the app contacts our activation server to bind the device slot and verify license status. The payload is limited to: your license key, purchase email for ownership verification, an optional holder name, a one-way hashed device identifier (never raw hardware serials), platform (macos/windows/android), app version, and OS version. A signed Ed25519 license state is cached locally (with a 14-day offline grace window on Android); refunds, disputes, or chargebacks trigger automatic server-side revocation.',
         },
         trial: {
           title: '7. Trial Period',
@@ -2838,7 +2914,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         diagnostics: {
           title: '8. Pseudonymized Technical Diagnostics',
-          content: 'To monitor release reliability and fix crashes, CAD sends minimal technical events using a random pseudonymized installation identifier (install_id — not linked to your personal identity). You can disable diagnostics at any time under Settings → Diagnostics. Events are strictly limited to 10 event types: install, app_open, activate, download_started, download_completed, format_selected, update_applied, crash, paywall_shown, and buy_click — along with app version, OS version, and coarse country code (derived at the network edge without storing raw IP addresses in the event table). We NEVER send URLs, filenames, download contents, or browsing history. Diagnostic records are retained for at most 12 months, and deletion may be requested via {email}.',
+          content: 'To monitor release reliability and fix crashes, CAD sends minimal technical events using a random pseudonymized installation identifier (install_id: not linked to your personal identity). You can disable diagnostics at any time under Settings → Diagnostics. Events are strictly limited to 10 event types: install, app_open, activate, download_started, download_completed, format_selected, update_applied, crash, paywall_shown, and buy_click: along with app version, OS version, and coarse country code (derived at the network edge without storing raw IP addresses in the event table). We NEVER send URLs, filenames, download contents, or browsing history. Diagnostic records are retained for at most 12 months, and deletion may be requested via {email}.',
         },
         legalBasis: {
           title: '9. Legal Bases & Cross-Border Transfers',
@@ -2846,7 +2922,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         security: {
           title: '10. Data Security & Breach Notification',
-          content: 'We apply reasonable technical and organizational measures to protect data, but no method of transmission or storage is 100% secure; we cannot guarantee absolute security. If a personal-data breach occurs that poses a risk to you, we will notify you and the competent authority within the time limits required by applicable law — including no later than 3x24 hours under the Indonesian PDP Law No. 27 of 2022, and, where applicable, without undue delay / within 72 hours under GDPR Article 33.',
+          content: 'We apply reasonable technical and organizational measures to protect data, but no method of transmission or storage is 100% secure; we cannot guarantee absolute security. If a personal-data breach occurs that poses a risk to you, we will notify you and the competent authority within the time limits required by applicable law: including no later than 3x24 hours under the Indonesian PDP Law No. 27 of 2022, and, where applicable, without undue delay / within 72 hours under GDPR Article 33.',
         },
         noSale: {
           title: '11. No Sale of Data',
@@ -2875,7 +2951,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         changes: {
           title: '16. Policy Changes',
-          content: 'We may update this Policy from time to time, marked by a revision date on this page. For material changes to how we process personal data, we will give reasonable notice (in-app or on this page) before they take effect and — where required by law — request your renewed consent.',
+          content: 'We may update this Policy from time to time, marked by a revision date on this page. For material changes to how we process personal data, we will give reasonable notice (in-app or on this page) before they take effect and: where required by law: request your renewed consent.',
         },
         governingLaw: {
           title: '17. Governing Law',
@@ -2895,15 +2971,15 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       sections: {
         intro: {
           title: '1. General Terms',
-          content: 'CoreAsia Download Manager ("CAD") is a download manager for macOS (Apple Silicon) and Windows (64-bit) with a companion browser extension for Chrome, Edge, and Firefox, operated by {company} (CoreAsia). By downloading, installing, or using CAD, you agree to be bound by these terms and conditions.',
+          content: 'CoreAsia Download Manager ("CAD") is a download manager for macOS (Apple Silicon), Windows (64-bit), and Android 8.0+ (Direct APK) with a companion browser extension for Chrome, Edge, and Firefox, operated by {company} (CoreAsia). By downloading, installing, or using CAD, you agree to be bound by these terms and conditions.',
         },
         natureRoles: {
           title: '2. Nature of the Tool, No Hosting, & Roles of the Parties',
-          content: 'CAD is a general-purpose, dual-use tool that runs and processes entirely on your device. {company} does not host, store on our servers, copy, index, cache, mirror/proxy, re-upload, or distribute any content you access or download through CAD. All content is transferred directly from third-party sources to your device; we are not an intermediary, provider, or publisher of that content. CAD has substantial lawful uses, including downloading content you own, openly licensed content, or content for which you have obtained permission. Roles of the parties: {company} is the licensor of the CAD software. {mor} is the seller of record (Merchant of Record) for your purchase; {mor}—not {company}—is your counterparty to the sale and handles payment, invoicing, taxes, and seller obligations under applicable law. The {mor} terms and policies govern that sale. The {company} refund policy is an additional goodwill policy layered on top of your statutory rights, which are fulfilled through {mor}.',
+          content: 'CAD is a general-purpose, dual-use tool that runs and processes entirely on your device. {company} does not host, store on our servers, copy, index, cache, mirror/proxy, re-upload, or distribute any content you access or download through CAD. All content is transferred directly from third-party sources to your device; we are not an intermediary, provider, or publisher of that content. CAD has substantial lawful uses, including downloading content you own, openly licensed content, or content for which you have obtained permission. Roles of the parties: {company} is the licensor of the CAD software. {mor} is the seller of record (Merchant of Record) for your purchase; {mor} - not {company} - is your counterparty to the sale and handles payment, invoicing, taxes, and seller obligations under applicable law. The {mor} terms and policies govern that sale. The {company} refund policy is an additional goodwill policy layered on top of your statutory rights, which are fulfilled through {mor}.',
         },
         license: {
           title: '3. License Grant & Lifetime Definition',
-          content: 'We grant you a limited, non-exclusive, non-transferable personal license to use CoreAsia Download Manager simultaneously on 1 (one) macOS computer and 1 (one) Windows PC that you own (separate platform slots). You may self-transfer a device slot once every 30 days via Settings → License → Deactivate, or contact {email} if an older machine is lost or broken. "Lifetime License" means a one-time payment with no recurring subscription covering the current major version line (including all minor updates and fixes in that line); optional upgrades to a future major version (e.g., v2.0) may be offered separately. If the product is ever discontinued, your license continues working on the last released version. You may not resell, rent, publish, or share license keys.',
+          content: 'We grant you a limited, non-exclusive, non-transferable personal license matching the SKU purchased: a Desktop License covers 1 (one) macOS computer and 1 (one) Windows PC that you own simultaneously; a standalone Android License covers 1 (one) Android 8.0+ device that you own. Desktop and Android licenses are sold separately. You may self-transfer a device slot once every 30 days via Settings → License → Deactivate, or contact {email} if an older device is lost or broken. "Lifetime License" means a one-time payment with no recurring subscription covering the current major version line (including all minor updates and fixes in that line); optional upgrades to a future major version (e.g., v2.0) may be offered separately. If the product is ever discontinued, your license continues working on the last released version. You may not resell, rent, publish, or share license keys.',
         },
         trial: {
           title: '4. Trial Period',
@@ -2911,15 +2987,16 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         pricing: {
           title: '5. Payment and Licensing',
-          content: 'Prices may change at any time for new purchases; price changes do not affect a license you have already bought. The seller of record (Merchant of Record) for the transaction is {mor}, which processes payment, invoicing, and applicable taxes per its policies. Available license:',
+          content: 'Prices may change at any time for new purchases; price changes do not affect a license you have already bought. The seller of record (Merchant of Record) for the transaction is {mor}, which processes payment, invoicing, and applicable taxes per its policies. Available licenses:',
           items: [
-            'Lifetime License — one-time payment with no recurring fees, covering 1 Mac (Apple Silicon) + 1 Windows PC (64-bit)',
+            'Desktop Lifetime License: one-time payment with no recurring fees, covering 1 Mac (Apple Silicon) + 1 Windows PC (64-bit)',
+            'Android Lifetime License: one-time payment with no recurring fees, standalone license for 1 Android 8.0+ device (sold separately from Desktop)',
             'Purchase, invoicing, and applicable VAT/GST are handled by {mor} as Merchant of Record at checkout',
           ],
         },
         refund: {
           title: '6. Refund Policy',
-          content: 'We offer a 14 (fourteen)-day money-back guarantee from the date of a Lifetime license purchase — no reason required, declined only where abuse is established — plus a free 3-day trial before purchase. Outside that window, requests are reviewed case-by-case, in particular for technical issues that make the app unusable and that we cannot resolve. When a refund or dispute is approved, the related license legally ends and is no longer valid for use. Purchases are processed by {mor} as Merchant of Record. This policy does not limit your mandatory statutory consumer rights under applicable law. Full terms, exceptions, and how to request are set out in our Refund Policy at coreasia.id/downloader/refund; in case of any conflict, the Refund Policy prevails. Contact us at {email}.',
+          content: 'We offer a 14 (fourteen)-day money-back guarantee from the date of a Lifetime license purchase: no reason required, declined only where abuse is established: plus a free 3-day trial before purchase. Outside that window, requests are reviewed case-by-case, in particular for technical issues that make the app unusable and that we cannot resolve. When a refund or dispute is approved, the related license legally ends and is no longer valid for use. Purchases are processed by {mor} as Merchant of Record. This policy does not limit your mandatory statutory consumer rights under applicable law. Full terms, exceptions, and how to request are set out in our Refund Policy at coreasia.id/downloader/refund; in case of any conflict, the Refund Policy prevails. Contact us at {email}.',
         },
         acceptableUse: {
           title: '7. Acceptable Use',
@@ -2935,7 +3012,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           content: 'You represent that you are not located in, and do not use CAD for or on behalf of any party in, any jurisdiction or list subject to sanctions or export restrictions that prohibit provision of this software, and that your use complies with applicable export-control and sanctions laws. {company} may restrict or discontinue availability of CAD in certain jurisdictions to comply with law.',
         },
         indemnity: {
-          title: '9. Indemnification — Business Users',
+          title: '9. Indemnification: Business Users',
           content: 'This clause applies only to business/commercial users and does not apply to consumers (natural persons using CAD outside their trade or profession). To the extent permitted by applicable law, if you are a business user, you agree to defend, indemnify, and hold harmless {company} and its affiliates, directors, and employees from any third-party claims, demands, suits, losses, liabilities, fines, damages, costs, and expenses (including reasonable legal fees) arising out of or relating to: (a) your use of CAD; (b) content you download, store, or distribute using CAD; (c) your breach of these Terms or Section 7 (Acceptable Use); or (d) your infringement of any third-party copyright, trademark, privacy, or other rights, or of any third-party site/service Terms of Service. This obligation survives termination of your license. Consumers: If you are a consumer, you bear no indemnification obligation under these Terms. This does not relieve you of liability under law for your own unlawful acts.',
         },
         acceptableUseLiability: {
@@ -2948,19 +3025,19 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         warranty: {
           title: '12. Disclaimer of Warranties (As-Is)',
-          content: 'CAD is provided "as-is" and "as-available," without warranties of any kind, express or implied. To the maximum extent permitted by applicable law, we EXPRESSLY DISCLAIM all implied warranties, including merchantability, fitness for a particular purpose, non-infringement, title, and quiet enjoyment. We do not warrant that CAD will be error-free, uninterrupted, secure, or compatible with every site, service, or device configuration. Consumer safeguard (affirmative): If you are a consumer, nothing in this Section excludes, limits, or affects your statutory warranties and rights that cannot be waived under the consumer-protection law of your country of residence — including the Indonesian Law No. 8 of 1999 and, where applicable to you, EU/UK consumer law (including rights to conformity of digital content). The exclusions in this Section do not apply to consumers to the extent such mandatory law prohibits them. Seller conformity/warranty obligations are fulfilled through {mor} as seller of record (see Section 2).',
+          content: 'CAD is provided "as-is" and "as-available," without warranties of any kind, express or implied. To the maximum extent permitted by applicable law, we EXPRESSLY DISCLAIM all implied warranties, including merchantability, fitness for a particular purpose, non-infringement, title, and quiet enjoyment. We do not warrant that CAD will be error-free, uninterrupted, secure, or compatible with every site, service, or device configuration. Consumer safeguard (affirmative): If you are a consumer, nothing in this Section excludes, limits, or affects your statutory warranties and rights that cannot be waived under the consumer-protection law of your country of residence: including the Indonesian Law No. 8 of 1999 and, where applicable to you, EU/UK consumer law (including rights to conformity of digital content). The exclusions in this Section do not apply to consumers to the extent such mandatory law prohibits them. Seller conformity/warranty obligations are fulfilled through {mor} as seller of record (see Section 2).',
         },
         liability: {
           title: '13. Limitation of Liability',
-          content: '(1) Exclusion of damages (general, with consumer carve-out). To the extent permitted by applicable law, {company} is not liable for indirect, incidental, special, consequential, or punitive damages, including loss of data, loss of profits, or business interruption, arising from use of or inability to use CAD. (2) Aggregate cap — business users only. For business/commercial users, to the extent permitted by law, total aggregate liability of {company} arising out of or relating to CAD, the license, or these Terms—whether in contract, tort (including negligence), or otherwise—shall not exceed the license fees actually received by {company} for the relevant product in the 12 (twelve) months preceding the event giving rise to the claim. This cap is cumulative across all claims and does not reset per event. (3) Consumers (affirmative). The aggregate cap in (2) does not apply to consumers. Our liability to consumers is determined by applicable law; nothing in this Section limits liability to consumers below the levels guaranteed by mandatory consumer law (including the Indonesian Law No. 8 of 1999 and, where applicable, EU/UK consumer law). (4) Non-derogable carve-out & severability. Nothing in Sections 12 and 13 excludes or limits liability that cannot be excluded under law, including for: (i) death or personal injury caused by our negligence; (ii) fraud or fraudulent misrepresentation; (iii) gross negligence or willful misconduct; and (iv) non-waivable consumer statutory rights. If any limitation is held unenforceable, it is severable and the remainder stays in full force.',
+          content: '(1) Exclusion of damages (general, with consumer carve-out). To the extent permitted by applicable law, {company} is not liable for indirect, incidental, special, consequential, or punitive damages, including loss of data, loss of profits, or business interruption, arising from use of or inability to use CAD. (2) Aggregate cap: business users only. For business/commercial users, to the extent permitted by law, total aggregate liability of {company} arising out of or relating to CAD, the license, or these Terms - whether in contract, tort (including negligence), or otherwise - shall not exceed the license fees actually received by {company} for the relevant product in the 12 (twelve) months preceding the event giving rise to the claim. This cap is cumulative across all claims and does not reset per event. (3) Consumers (affirmative). The aggregate cap in (2) does not apply to consumers. Our liability to consumers is determined by applicable law; nothing in this Section limits liability to consumers below the levels guaranteed by mandatory consumer law (including the Indonesian Law No. 8 of 1999 and, where applicable, EU/UK consumer law). (4) Non-derogable carve-out & severability. Nothing in Sections 12 and 13 excludes or limits liability that cannot be excluded under law, including for: (i) death or personal injury caused by our negligence; (ii) fraud or fraudulent misrepresentation; (iii) gross negligence or willful misconduct; and (iv) non-waivable consumer statutory rights. If any limitation is held unenforceable, it is severable and the remainder stays in full force.',
         },
         termination: {
           title: '14. Termination & Automatic Revocation',
-          content: 'We reserve the right to terminate or suspend your license if you violate these terms and conditions. You may also stop using CAD at any time by removing the app and extension from your device. The license terminates automatically and is revoked server-side (along with all bound macOS and Windows device slots) immediately when your payment is fully refunded, reversed, or charged back. Any use of CAD after valid termination is unlicensed use and breaches these Terms. Consumer-rights exception: lawful use while exercising your statutory refund or withdrawal rights is not treated as a breach until the refund/withdrawal is finalized.',
+          content: 'We reserve the right to terminate or suspend your license if you violate these terms and conditions. You may also stop using CAD at any time by removing the app and extension from your device. The license terminates automatically and is revoked server-side (along with all bound macOS, Windows, or Android device slots) immediately when your payment is fully refunded, reversed, or charged back. Any use of CAD after valid termination is unlicensed use and breaches these Terms. Consumer-rights exception: lawful use while exercising your statutory refund or withdrawal rights is not treated as a breach until the refund/withdrawal is finalized.',
         },
         disputeResolution: {
           title: '15. Governing Law & Dispute Resolution',
-          content: 'These Terms are governed by the laws of the Republic of Indonesia, without regard to conflict-of-laws rules. Tiered resolution: Any dispute shall first be addressed amicably via our official contact within 30 (thirty) days before any formal proceedings. Forum — business users: For business/commercial users, unresolved disputes are subject to the exclusive jurisdiction of the competent courts in Jakarta, Indonesia, and any claim must be brought within 1 (one) year of the event giving rise to it, to the extent permitted by law. Forum & time limit — consumers (affirmative): The Jakarta forum and the 1 (one) year time limit above do not apply to consumers. Indonesian consumers may pursue consumer dispute resolution through the Consumer Dispute Resolution Body (BPSK) and/or the District Court of their domicile, under Law No. 8 of 1999. EU/UK and other consumers may rely on the mandatory provisions and bring proceedings in the courts of their domicile, and enjoy the claim/warranty periods guaranteed by their law (e.g., the 2-year statutory guarantee in the EU). Nothing in this Section shortens any period guaranteed by mandatory consumer law. No class-action waiver: We do not require arbitration and do not impose a class-action waiver on consumers. Consumer rights to collective redress guaranteed by law (including Directive (EU) 2020/1828) remain intact.',
+          content: 'These Terms are governed by the laws of the Republic of Indonesia, without regard to conflict-of-laws rules. Tiered resolution: Any dispute shall first be addressed amicably via our official contact within 30 (thirty) days before any formal proceedings. Forum: business users: For business/commercial users, unresolved disputes are subject to the exclusive jurisdiction of the competent courts in Jakarta, Indonesia, and any claim must be brought within 1 (one) year of the event giving rise to it, to the extent permitted by law. Forum & time limit: consumers (affirmative): The Jakarta forum and the 1 (one) year time limit above do not apply to consumers. Indonesian consumers may pursue consumer dispute resolution through the Consumer Dispute Resolution Body (BPSK) and/or the District Court of their domicile, under Law No. 8 of 1999. EU/UK and other consumers may rely on the mandatory provisions and bring proceedings in the courts of their domicile, and enjoy the claim/warranty periods guaranteed by their law (e.g., the 2-year statutory guarantee in the EU). Nothing in this Section shortens any period guaranteed by mandatory consumer law. No class-action waiver: We do not require arbitration and do not impose a class-action waiver on consumers. Consumer rights to collective redress guaranteed by law (including Directive (EU) 2020/1828) remain intact.',
         },
         copyright: {
           title: '16. Copyright Policy & Repeat Infringers',
@@ -2982,31 +3059,31 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderRecover: {
       title: 'Find Your License Key',
-      description: 'Lost your CoreAsia Download Manager license key or switching Mac / Windows PC? Follow these recovery steps — check your purchase email, Gumroad Library, or contact us.',
-      subtitle: 'Lost your key or moving to a new Mac or Windows PC? Most cases are solved in two minutes with the steps below — no waiting for support.',
+      description: 'Lost your CoreAsia Download Manager license key or switching Mac / Windows PC? Follow these recovery steps: check your purchase email, Gumroad Library, or contact us.',
+      subtitle: 'Lost your key or moving to a new Mac or Windows PC? Most cases are solved in two minutes with the steps below: no waiting for support.',
       cta: 'Email us for key recovery',
       ctaSubject: 'CADM license key recovery',
       sections: {
         email: {
           title: '1. Check your purchase email',
-          content: 'Your license key is emailed automatically right after purchase — from CoreAsia, and it also appears on your Gumroad receipt. Try this first:',
+          content: 'Your license key is emailed automatically right after purchase: from CoreAsia, and it also appears on your Gumroad receipt. Try this first:',
           items: [
             'Search your inbox for "CoreAsia Download Manager" or "license key".',
-            'Check your Spam / Junk / Promotions folders — automated emails sometimes land there.',
+            'Check your Spam / Junk / Promotions folders: automated emails sometimes land there.',
             'Make sure you check the exact email address used at checkout (the same email is used to verify ownership during activation).',
           ],
         },
         gumroad: {
           title: '2. Open your Gumroad Library',
-          content: 'Every Gumroad purchase is stored permanently in your account. Go to gumroad.com/library, sign in with the email you used to buy, and open "CoreAsia Download Manager" — the receipt inside contains your license key and a button to resend it.',
+          content: 'Every Gumroad purchase is stored permanently in your account. Go to gumroad.com/library, sign in with the email you used to buy, and open "CoreAsia Download Manager": the receipt inside contains your license key and a button to resend it.',
         },
         transfer: {
-          title: '3. New Mac / Windows PC, or key rejected as "already active on another device"?',
-          content: 'One license covers 1 Mac + 1 Windows PC simultaneously (separate slots — activating on Windows will never affect your Mac, and vice versa). To move to a new machine on the same OS:',
+          title: '3. Switching Mac, Windows PC, or Android device?',
+          content: 'A Desktop License covers 1 Mac + 1 Windows PC (separate slots), while a standalone Android License covers 1 Android device. To move to a new device on the same license:',
           items: [
-            'On your old machine: open CoreAsia Download Manager → Settings → License → "Deactivate this device".',
-            'On your new machine: open the app → Activate → enter your purchase email and the same license key (self-service transfer is allowed once every 30 days).',
-            'Old machine no longer accessible (broken/sold)? Email {email} — after verifying your purchase, we will release that device slot from our server.',
+            'On your old device: open CoreAsia Download Manager → Settings → License → "Deactivate this device".',
+            'On your new device: open the app → Activate → enter your purchase email and the same license key (self-service transfer is allowed once every 30 days).',
+            'Old device no longer accessible (broken/sold)? Email {email} so we can verify your purchase and release that slot server-side.',
           ],
         },
         contact: {
@@ -3017,12 +3094,12 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderRefund: {
       title: 'CoreAsia Download Manager Refund Policy',
-      description: 'Refund policy for CoreAsia Download Manager — 14-day money-back guarantee for Lifetime Licenses (1 Mac + 1 Windows), consumer rights, and Merchant of Record ({mor}) terms.',
+      description: 'Refund policy for CoreAsia Download Manager: 14-day money-back guarantee for Desktop (1 Mac + 1 Windows) and standalone Android (1 device) Lifetime Licenses, consumer rights, and Merchant of Record ({mor}) terms.',
       lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
           title: '1. Overview',
-          content: 'This policy explains the refund terms for Lifetime License purchases of CoreAsia Download Manager ("CAD", covering 1 Mac + 1 Windows PC) from {company}. We provide a free 3-day trial before you buy and a 14-day money-back guarantee for Lifetime Licenses. This policy is offered in addition to, and does not limit, your mandatory consumer rights under applicable law. Your purchase is processed by {mor} as Merchant of Record.',
+          content: 'This policy explains the refund terms for Lifetime License purchases of CoreAsia Download Manager ("CAD") from {company}, covering both the Desktop License (1 Mac + 1 Windows PC) and the standalone Android License (1 Android device). We provide a free 3-day trial before you buy and a 14-day money-back guarantee for all Lifetime Licenses. This policy is offered in addition to, and does not limit, your mandatory consumer rights under applicable law. Your purchase is processed by {mor} as Merchant of Record.',
         },
         trialFirst: {
           title: '2. Try It Free First',
@@ -3034,7 +3111,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         outsideWindow: {
           title: '4. Requests Outside the 14-Day Window',
-          content: 'Requests outside the 14-day guarantee window fall outside this guarantee and create no entitlement to a refund. At our discretion and in good faith, we may still consider them on a case-by-case basis — in particular where there is (i) a technical issue that makes the application unusable and that we cannot resolve within a reasonable time; (ii) a verifiable duplicate or accidental purchase; or (iii) a product that materially fails to match our official description. For accidental duplicate purchases, we refund the extra (duplicate) copy, not a license you keep and use. Nothing here limits broader rights you may have under applicable law, which still apply.',
+          content: 'Requests outside the 14-day guarantee window fall outside this guarantee and create no entitlement to a refund. At our discretion and in good faith, we may still consider them on a case-by-case basis: in particular where there is (i) a technical issue that makes the application unusable and that we cannot resolve within a reasonable time; (ii) a verifiable duplicate or accidental purchase; or (iii) a product that materially fails to match our official description. For accidental duplicate purchases, we refund the extra (duplicate) copy, not a license you keep and use. Nothing here limits broader rights you may have under applicable law, which still apply.',
         },
         effect: {
           title: '5. Effect of Refund on Your License',
@@ -3042,7 +3119,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         abuse: {
           title: '6. Abuse Prevention',
-          content: 'We may decline or limit refund requests we reasonably consider to be abuse of this policy — including, without limitation: repeated or patterned requests, serial buy-then-refund behavior, signs of license-key use after a prior refund, sharing or reselling a key, or purchases that appear intended to obtain temporary access without paying. Refunds are generally granted once per customer for the same product, unless we decide otherwise. A CAD license is granted to a single user for reasonable use on devices you own; it is personal and non-transferable. You must not share, resell, publish, or distribute your license key.',
+          content: 'We may decline or limit refund requests we reasonably consider to be abuse of this policy: including, without limitation: repeated or patterned requests, serial buy-then-refund behavior, signs of license-key use after a prior refund, sharing or reselling a key, or purchases that appear intended to obtain temporary access without paying. Refunds are generally granted once per customer for the same product, unless we decide otherwise. A CAD license is granted to a single user for reasonable use on devices you own; it is personal and non-transferable. You must not share, resell, publish, or distribute your license key.',
         },
         digitalConsent: {
           title: '7. Digital Content & Consent to Immediate Performance (EU/UK)',
@@ -3050,11 +3127,11 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         statutory: {
           title: '8. Your Statutory Rights',
-          content: 'This policy and guarantee are offered in addition to, and do not limit, the mandatory consumer rights you have under applicable law — including cancellation and conformity rights for consumers in the EU, EEA, and the UK (except where that right has validly ended because you requested and consented to immediate performance at checkout), and rights under Indonesia Law No. 8 of 1999 on Consumer Protection. Where mandatory rights give you broader protection, those rights prevail.',
+          content: 'This policy and guarantee are offered in addition to, and do not limit, the mandatory consumer rights you have under applicable law: including cancellation and conformity rights for consumers in the EU, EEA, and the UK (except where that right has validly ended because you requested and consented to immediate performance at checkout), and rights under Indonesia Law No. 8 of 1999 on Consumer Protection. Where mandatory rights give you broader protection, those rights prevail.',
         },
         products: {
-          title: '9. Lifetime License (1 Mac + 1 Windows)',
-          content: '"Lifetime License" means a one-time license with no recurring fees for the major version line of CoreAsia Download Manager current at purchase, including all updates within that line and 1 macOS + 1 Windows device slot. Upgrades to a future major version may be offered separately. If we ever discontinue the product, your license continues working on the last released version. The 14-day money-back guarantee applies in full to Lifetime Licenses; upon approval, the license and all bound devices are automatically revoked server-side.',
+          title: '9. Lifetime Licenses (Separate Desktop & Android)',
+          content: '"Lifetime License" means a one-time license with no recurring fees for the major version line of CoreAsia Download Manager current at purchase, including all updates within that line for the SKU purchased: Desktop License (1 macOS + 1 Windows slot) or standalone Android License (1 Android device). Upgrades to a future major version may be offered separately. If we ever discontinue the product, your license continues working on the last released version. The 14-day money-back guarantee applies in full to both SKUs; upon approval, the license and all bound devices are automatically revoked server-side.',
         },
         howTo: {
           title: '10. How to Request',
@@ -3066,7 +3143,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         dispute: {
           title: '12. Before Filing a Dispute (Chargeback)',
-          content: 'For valid purchases, please contact us first at {email} before filing a dispute (chargeback) with your bank; most issues are resolved faster by email. Your statement may reference {mor} (e.g. "{morStatement}"), CoreAsia, or CAD — please recognize this before reporting an unrecognized charge. Contacting us first does not limit your right to raise a dispute with your bank or card provider at any time. Like a refund, a dispute resolved in your favor legally terminates the related license as of that date on the same terms as "Effect of Refund on Your License", and you agree to stop using CAD.',
+          content: 'For valid purchases, please contact us first at {email} before filing a dispute (chargeback) with your bank; most issues are resolved faster by email. Your statement may reference {mor} (e.g. "{morStatement}"), CoreAsia, or CAD: please recognize this before reporting an unrecognized charge. Contacting us first does not limit your right to raise a dispute with your bank or card provider at any time. Like a refund, a dispute resolved in your favor legally terminates the related license as of that date on the same terms as "Effect of Refund on Your License", and you agree to stop using CAD.',
         },
         mor: {
           title: '13. Merchant of Record',
@@ -3084,9 +3161,9 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderFaq: {
       title: 'CoreAsia Download Manager FAQ & Guide',
-      description: 'Answers on installing on macOS & Windows (Gatekeeper & SmartScreen), 1 Mac + 1 Windows licensing, device transfer, browser extensions, 14-day refund policy, and troubleshooting.',
+      description: 'Answers on installing on macOS, Windows & Android Direct APK, separate Desktop (1 Mac + 1 Windows) and Android (1 device) licensing, 14-day offline grace, device transfer, browser extensions, and 14-day refund policy.',
       kicker: 'CADM Help Center',
-      subtitle: 'Everything you need to know about installing on macOS & Windows, activating your dual-platform license, or getting support.',
+      subtitle: 'Everything you need to know about installing on macOS, Windows, or Android, choosing a Desktop or Android license, or getting support.',
       allCategories: 'All Topics',
       stillNeedHelpTitle: 'Still have a question?',
       stillNeedHelpDesc: 'We reply to support emails within 24 hours on business days.',
@@ -3098,6 +3175,10 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           label: 'Installation & OS Warnings',
           items: [
             {
+              q: 'How do I install CoreAsia Download Manager on Android (Direct APK)?',
+              a: 'Download CoreAsia-Download-Manager.apk directly from coreasia.id (assets.coreasia.id), open the file, and enable "Allow install unknown apps" for your browser. The app supports Android 8.0+ (arm64-v8a) and includes a built-in auto-updater that verifies SHA-256 checksums and the APK signing certificate automatically.',
+            },
+            {
               q: 'macOS says the app is from an "unidentified developer" (Gatekeeper). Is it safe?',
               a: 'Yes, as long as you downloaded directly from coreasia.id or assets.coreasia.id. While our organization Developer ID notarization is being finalized, right-click CoreAsia Download Manager in your Applications folder → choose Open → click Open once. macOS will remember your choice for future launches.',
             },
@@ -3107,17 +3188,21 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             },
             {
               q: 'Which operating systems and chips are supported?',
-              a: 'macOS 14+ on Apple Silicon Macs (M1, M2, M3, M4, M5) and Windows 10/11 (64-bit). Intel Macs are not currently supported.',
+              a: 'macOS 14+ on Apple Silicon Macs (M1, M2, M3, M4, M5), Windows 10/11 (64-bit), and Android 8.0+ (arm64-v8a) via Direct APK. Intel Macs are not currently supported.',
             },
           ],
         },
         {
           id: 'license',
-          label: 'Licensing & Dual-Platform',
+          label: 'Licensing & Cross-Platform',
           items: [
             {
-              q: 'Does 1 license really cover both a Mac and a Windows PC?',
-              a: 'Yes. Every Lifetime License includes 1 macOS slot and 1 Windows slot independently. You can stay activated on both your MacBook and Windows PC at the same time with a single purchase.',
+              q: 'Are Desktop and Android licenses sold separately?',
+              a: 'Yes. Desktop and Android licenses are sold separately so you only pay for the platform you use. A Desktop License covers 1 Mac (Apple Silicon) + 1 Windows PC ($29 one-time). A standalone Android License covers 1 Android 8.0+ phone ($12 one-time).',
+            },
+            {
+              q: 'How does the 14-day offline grace period work on Android?',
+              a: 'Once activated, the Android app caches your signed license state securely offline so you keep full access for up to 14 days without an internet connection. When you reconnect, the app revalidates automatically in the background.',
             },
             {
               q: 'What does "Lifetime License" include? Are there annual fees?',
@@ -3125,7 +3210,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             },
             {
               q: 'How does the 3-day Free Trial work?',
-              a: 'Download and open the app — every core feature works immediately for 3 days with no account and no credit card. When the trial ends, enter your license key under Settings → License.',
+              a: 'Download and open the app. Every core feature works immediately for 3 days with no account and no credit card. When the trial ends, enter your license key under Settings → License.',
             },
             {
               q: 'Why must the activation email match my purchase email?',
@@ -3175,7 +3260,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             },
             {
               q: 'How do I completely uninstall the app?',
-              a: 'On macOS: quit the app and move CoreAsia Download Manager from Applications to Trash (optionally remove ~/Library/Application Support/CoreAsia Download Manager). On Windows: open Settings → Apps → Installed apps → CoreAsia Download Manager → Uninstall. Remove the companion extension from your browser Extensions menu.',
+              a: 'On macOS: quit the app and move CoreAsia Download Manager from Applications to Trash (optionally remove ~/Library/Application Support/CoreAsia Download Manager). On Windows: open Settings → Apps → Installed apps → CoreAsia Download Manager → Uninstall. On Android: long-press the app icon → App info → Uninstall (files saved in Downloads/CoreAsia remain intact). Remove the companion extension from your desktop browser Extensions menu.',
             },
           ],
         },
@@ -3197,18 +3282,18 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderChangelog: {
       title: 'CoreAsia Download Manager Changelog',
-      description: 'Official release notes for CoreAsia Download Manager on macOS, Windows, and Chrome/Edge/Firefox extensions — new features, stability fixes, and security updates.',
+      description: 'Official release notes for CoreAsia Download Manager on macOS, Windows, Android Direct APK, and Chrome/Edge/Firefox extensions: new features, stability fixes, and security updates.',
       kicker: 'Public Changelog',
-      subtitle: 'Release history for macOS (Apple Silicon), Windows (Beta), and our companion browser extensions.',
+      subtitle: 'Release history for macOS (Apple Silicon), Windows (Beta), Android 8.0+ (Direct APK), and companion browser extensions.',
       downloadCta: 'Download Latest',
       faqCta: 'Read FAQ',
-      cadenceNote: 'The desktop app notifies you whenever a new release is available. All v1.x updates are included with your Lifetime License.',
+      cadenceNote: 'The app notifies you whenever a new release is available (with automatic SHA-256 & APK signature checks on Android). All v1.x updates are included with your Lifetime License.',
     },
     downloaderCheckout: {
       title: 'CoreAsia Download Manager Checkout',
-      description: 'Complete your CoreAsia Download Manager Lifetime License purchase (1 Mac + 1 Windows).',
+      description: 'Complete your CoreAsia Download Manager Desktop Lifetime License purchase (1 Mac + 1 Windows).',
       kicker: 'License Checkout',
-      subtitle: 'Lifetime License — one-time payment covering 1 Mac (Apple Silicon) + 1 Windows PC.',
+      subtitle: 'Desktop Lifetime License: one-time payment covering 1 Mac (Apple Silicon) + 1 Windows PC.',
       dormantTitle: 'Checkout is available directly on Gumroad',
       dormantDesc: 'This backup checkout page is currently in standby mode. Complete your purchase securely on our primary checkout page.',
       dormantCta: 'Continue to Official Checkout',

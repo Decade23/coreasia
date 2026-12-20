@@ -292,6 +292,10 @@ export default defineNuxtConfig({
                Kosong/false = tetap dormant dan memakai checkout global Gumroad. */
             cadMayarBuyUrl: process.env.NUXT_PUBLIC_CAD_MAYAR_BUY_URL || '',
             cadMidtransEnabled: process.env.NUXT_PUBLIC_CAD_MIDTRANS_ENABLED === 'true',
+            /* Checkout terpisah khusus SKU Android standalone (cad_android).
+               Kosong = fallback aman ke trial APK, TIDAK pernah jatuh ke tautan Desktop. */
+            cadAndroidMayarBuyUrl: process.env.NUXT_PUBLIC_CAD_ANDROID_MAYAR_BUY_URL || '',
+            cadAndroidGumroadBuyUrl: process.env.NUXT_PUBLIC_CAD_ANDROID_GUMROAD_BUY_URL || '',
             /* Modul CashFlow di /console/cashflow berbicara LANGSUNG ke Supabase
                CashFlow dari peramban, bukan lewat gateway — datanya dijaga RPC
                ber-penjaga is_platform_admin() dan RLS. Sesinya dibuatkan server

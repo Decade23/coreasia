@@ -237,12 +237,12 @@ func TestPurchaseWebhookMayar_PoolFulfillmentAndRawVerify(t *testing.T) {
 	if lic.Notes == nil || !strings.Contains(*lic.Notes, "channel=mayar-id") {
 		t.Fatalf("notes=%v, want channel=mayar-id", lic.Notes)
 	}
-	// Email must carry BOTH Mac & Windows download links.
+	// Desktop email must carry BOTH Mac & Windows download links and NO Android APK.
 	if len(mailer.sent) != 1 {
 		t.Fatalf("emails sent = %d, want 1", len(mailer.sent))
 	}
-	if mailer.sent[0].delivery.MacDownloadURL == "" || mailer.sent[0].delivery.WinDownloadURL == "" {
-		t.Fatalf("expected dual Mac+Win download links, got %+v", mailer.sent[0].delivery)
+	if mailer.sent[0].delivery.MacDownloadURL == "" || mailer.sent[0].delivery.WinDownloadURL == "" || mailer.sent[0].delivery.AndroidDownloadURL != "" {
+		t.Fatalf("expected Mac+Win only download links, got %+v", mailer.sent[0].delivery)
 	}
 
 	// Duplicate webhook must NOT send a second email or claim a second key.
@@ -306,5 +306,91 @@ func TestPurchaseWebhookMayar_PoolExhaustedFallbackMintAndNilMailer(t *testing.T
 	resp2, parsed2 := postMayar(t, app, "tok", body)
 	if resp2.StatusCode != http.StatusOK || dataField(parsed2, "duplicate") != true {
 		t.Fatalf("expected duplicate=true on retry, got status=%d body=%+v", resp2.StatusCode, parsed2)
+	}
+}
+
+func TestPurchaseWebhookMayar_StandaloneAndroidSKU(t *testing.T) {
+	store := newFakeCADStore()
+	// Seed 1 unsold Desktop pool key to prove Android purchases NEVER consume the Desktop pool.
+	desktopPool := &model.CADLicense{
+		LicenseKey:  "CAD-DESK-POOL-KEEP",
+		Tier:        "lifetime",
+		Status:      "active",
+		Platform:    "universal",
+		Product:     productCAD,
+		DeviceLimit: 2,
+	}
+	store.addLicense(desktopPool)
+
+	mailer := &stubMailer{}
+	h := &CADHandler{
+		repo:                  store,
+		email:                 mailer,
+		signer:                newTestSigner(t, 0x88),
+		mayarSecret:           "tok",
+		mayarVerify:           false,
+		cadAndroidMayarProdID: "prod-android-99k",
+	}
+	app := newMayarTestApp(h)
+
+	// 1. Detected via productId match.
+	bodyByID := `{
+		"event": "payment.received",
+		"data": {
+			"id": "txn-and-001",
+			"status": "SUCCESS",
+			"customerEmail": "android1@contoh.id",
+			"customerName": "Dewi",
+			"amount": 99000,
+			"productId": "prod-android-99k",
+			"productName": "CoreAsia Download Manager"
+		}
+	}`
+	resp1, parsed1 := postMayar(t, app, "tok", bodyByID)
+	if resp1.StatusCode != http.StatusOK || dataField(parsed1, "fulfilled") != true || dataField(parsed1, "emailed") != true {
+		t.Fatalf("android by productId failed: status=%d body=%+v", resp1.StatusCode, parsed1)
+	}
+	lic1, _ := store.FindByOrderRef(context.Background(), "mayar:txn-and-001")
+	if lic1 == nil || lic1.Product != productCADAndroid || lic1.Platform != "android" || lic1.DeviceLimit != 1 {
+		t.Fatalf("unexpected android license: %+v", lic1)
+	}
+	if lic1.Notes == nil || !strings.Contains(*lic1.Notes, "channel=mayar-android") {
+		t.Fatalf("notes=%v, want channel=mayar-android", lic1.Notes)
+	}
+	if len(mailer.sent) != 1 || mailer.sent[0].delivery.AndroidDownloadURL == "" || mailer.sent[0].delivery.MacDownloadURL != "" || mailer.sent[0].delivery.WinDownloadURL != "" {
+		t.Fatalf("Mayar Android email must be Android-only: %+v", mailer.sent)
+	}
+	// Desktop pool key MUST remain completely untouched (unassigned).
+	if desktopPool.OrderRef != nil || desktopPool.Email != nil {
+		t.Fatalf("CRITICAL: Android Mayar webhook must NOT consume Desktop unsold pool: %+v", desktopPool)
+	}
+
+	// 2. Duplicate retry is idempotent (no second key, no second email).
+	respDup, parsedDup := postMayar(t, app, "tok", bodyByID)
+	if respDup.StatusCode != http.StatusOK || dataField(parsedDup, "duplicate") != true || len(mailer.sent) != 1 {
+		t.Fatalf("duplicate android Mayar webhook failed: status=%d body=%+v sent=%d", respDup.StatusCode, parsedDup, len(mailer.sent))
+	}
+
+	// 3. Detected via productName containing "android" (even without productId).
+	bodyByName := `{
+		"event": "payment.received",
+		"data": {
+			"id": "txn-and-002",
+			"status": "paid",
+			"customerEmail": "android2@contoh.id",
+			"amount": 99000,
+			"productName": "CoreAsia Download Manager Android"
+		}
+	}`
+	resp2, _ := postMayar(t, app, "tok", bodyByName)
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("android by productName status = %d, want 200", resp2.StatusCode)
+	}
+	lic2, _ := store.FindByOrderRef(context.Background(), "mayar:txn-and-002")
+	if lic2 == nil || lic2.Product != productCADAndroid || lic2.Platform != "android" || lic2.DeviceLimit != 1 {
+		t.Fatalf("unexpected android license via productName: %+v", lic2)
+	}
+	if desktopPool.OrderRef != nil {
+		t.Fatal("Desktop pool must still be untouched")
 	}
 }

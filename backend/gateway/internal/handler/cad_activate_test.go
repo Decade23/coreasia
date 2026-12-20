@@ -141,14 +141,36 @@ func (f *fakeCADStore) CreateInstallation(_ context.Context, i *model.CADInstall
 	return nil
 }
 
-func (f *fakeCADStore) TouchInstallation(_ context.Context, id uuid.UUID, _, _ *string) error {
+func (f *fakeCADStore) TouchInstallation(_ context.Context, id uuid.UUID, appVersion, osVersion *string) error {
 	for _, i := range f.installs {
 		if i.ID == id {
 			i.LastSeen = time.Now()
+			if appVersion != nil {
+				i.AppVersion = appVersion
+			}
+			if osVersion != nil {
+				i.OSVersion = osVersion
+			}
 			i.Revoked = false
 		}
 	}
 	return nil
+}
+
+func (f *fakeCADStore) TouchActiveInstallation(_ context.Context, id uuid.UUID, appVersion, osVersion *string) (int64, error) {
+	for _, i := range f.installs {
+		if i.ID == id && !i.Revoked {
+			i.LastSeen = time.Now()
+			if appVersion != nil {
+				i.AppVersion = appVersion
+			}
+			if osVersion != nil {
+				i.OSVersion = osVersion
+			}
+			return 1, nil
+		}
+	}
+	return 0, nil
 }
 
 // ── repository methods supporting webhooks, admin revoke, and migration ──
@@ -341,8 +363,21 @@ func (f *fakeCADStore) MigrateWindowsInstallation(_ context.Context, licenseID, 
 	return ni, nil
 }
 
-func (f *fakeCADStore) ListInstallations(context.Context, *uuid.UUID, int) ([]model.CADInstallation, error) {
-	return nil, nil
+func (f *fakeCADStore) ListInstallations(_ context.Context, licenseID *uuid.UUID, platform *string, limit int) ([]model.CADInstallation, error) {
+	out := make([]model.CADInstallation, 0, len(f.installs))
+	for _, i := range f.installs {
+		if licenseID != nil && (i.LicenseID == nil || *i.LicenseID != *licenseID) {
+			continue
+		}
+		if platform != nil && *platform != "" && !strings.EqualFold(i.Platform, *platform) {
+			continue
+		}
+		out = append(out, *i)
+		if limit > 0 && len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeCADStore) InsertEvent(_ context.Context, e *model.CADTelemetryRequest, _ *string) error {
@@ -351,7 +386,21 @@ func (f *fakeCADStore) InsertEvent(_ context.Context, e *model.CADTelemetryReque
 }
 
 func (f *fakeCADStore) Summary(context.Context) (*model.CADAnalyticsSummary, error) {
-	return &model.CADAnalyticsSummary{}, nil
+	s := &model.CADAnalyticsSummary{}
+	for _, i := range f.installs {
+		if i.Revoked {
+			continue
+		}
+		switch strings.ToLower(i.Platform) {
+		case "macos":
+			s.ByPlatform.MacOS++
+		case "windows":
+			s.ByPlatform.Windows++
+		case "android":
+			s.ByPlatform.Android++
+		}
+	}
+	return s, nil
 }
 
 // auditEntry records one audit log invocation for verification.
@@ -423,9 +472,12 @@ func newCADTestApp(store *fakeCADStore, audit *noopAudit) *fiber.App {
 	h := &CADHandler{repo: store, auditLog: auditIfc}
 	app := fiber.New(fiber.Config{ErrorHandler: globalErrorHandler})
 	app.Post("/api/cad/activate", h.Activate)
+	app.Post("/api/cad/revalidate", h.Revalidate)
 	app.Post("/api/cad/deactivate", h.Deactivate)
 	app.Post("/api/cad/telemetry", h.Telemetry)
 	// Admin routes: inject claims into context (bypass real auth middleware).
+	app.Get("/api/admin/cad/devices", h.ListDevices)
+	app.Get("/api/admin/cad/analytics", h.Analytics)
 	app.Put("/api/admin/cad/licenses/:id", func(c fiber.Ctx) error {
 		c.Locals(mw.ClaimsKey, &auth.Claims{UserID: uuid.New(), FullName: "Tester", Role: "admin"})
 		return h.Update(c)
@@ -969,5 +1021,478 @@ func TestTelemetry_PaywallAndBuyClickWhitelisted(t *testing.T) {
 	})
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("unknown event status = %d, want 400", resp.StatusCode)
+	}
+}
+
+// ───────────────────────── Android Platform, Revalidate & Rate Limits ─────────────────────────
+
+func TestActivate_TriplePlatformAndroidAndConflictCopy(t *testing.T) {
+	store := newFakeCADStore()
+	lic := &model.CADLicense{
+		LicenseKey:  "KEY-UNIV-3",
+		Email:       strPtr("pro@coreasia.id"),
+		Status:      "active",
+		Tier:        "lifetime",
+		Platform:    "universal",
+		Product:     productCAD,
+		DeviceLimit: 3,
+	}
+	store.addLicense(lic)
+	app := newCADTestApp(store, &noopAudit{})
+
+	// 1. Activate macOS, Windows, and Android simultaneously on the same Universal Pro key.
+	for _, tc := range []struct {
+		platform string
+		hash     string
+		ver      string
+		osVer    string
+	}{
+		{"macos", "mac-hash-1", "1.9.2", "macOS 15.2"},
+		{"windows", "win-hash-1", "1.9.2", "Windows 11"},
+		{"android", "and-hash-1", "1.0.0", "Android 15 (API 35)"},
+	} {
+		resp, parsed := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+			LicenseKey: "KEY-UNIV-3",
+			DeviceHash: tc.hash,
+			Platform:   tc.platform,
+			Email:      "pro@coreasia.id",
+			AppVersion: strPtr(tc.ver),
+			OSVersion:  strPtr(tc.osVer),
+		})
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("activate %s status = %d, want 200; body=%+v", tc.platform, resp.StatusCode, parsed)
+		}
+		if dataField(parsed, "status") != "active" || dataField(parsed, "install_id") == nil {
+			t.Fatalf("activate %s unexpected response: %+v", tc.platform, parsed)
+		}
+	}
+
+	// 2. Second Android device MUST return 409 Conflict with Android-specific message.
+	resp409, parsed409 := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+		LicenseKey: "KEY-UNIV-3",
+		DeviceHash: "and-hash-2",
+		Platform:   "android",
+		Email:      "pro@coreasia.id",
+	})
+	if resp409.StatusCode != http.StatusConflict {
+		t.Fatalf("second android status = %d, want 409", resp409.StatusCode)
+	}
+	if errCode(parsed409) != "CONFLICT" {
+		t.Fatalf("error code = %q, want CONFLICT", errCode(parsed409))
+	}
+	errObj, _ := parsed409["errors"].(map[string]any)
+	errMsg, _ := errObj["message"].(string)
+	if !strings.Contains(errMsg, "perangkat Android") || !strings.Contains(errMsg, "Mac, Windows, dan Android") {
+		t.Fatalf("409 message missing Android slot text: %q", errMsg)
+	}
+
+	// 3. Mounter (macos-only) license MUST reject platform="android" with 400.
+	store.addLicense(&model.CADLicense{
+		LicenseKey:  "KEY-MOUNTER-1",
+		Status:      "active",
+		Tier:        "lifetime",
+		Platform:    "macos",
+		Product:     productMounter,
+		DeviceLimit: 1,
+	})
+	respM, _ := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+		LicenseKey: "KEY-MOUNTER-1",
+		DeviceHash: "and-hash-m",
+		Platform:   "android",
+	})
+	if respM.StatusCode != http.StatusBadRequest {
+		t.Fatalf("mounter android activate status = %d, want 400", respM.StatusCode)
+	}
+}
+
+func TestActivate_StandaloneAndroidSKUAndDesktopIsolation(t *testing.T) {
+	store := newFakeCADStore()
+	audit := &noopAudit{}
+	mailer := &stubMailer{}
+	h := &CADHandler{
+		repo:     store,
+		auditLog: audit,
+		email:    mailer,
+		signer:   newTestSigner(t, 0x77),
+	}
+	app := fiber.New(fiber.Config{ErrorHandler: globalErrorHandler})
+	app.Post("/api/cad/activate", h.Activate)
+	app.Post("/api/cad/revalidate", h.Revalidate)
+	app.Get("/api/admin/cad/licenses", h.List)
+	app.Post("/api/admin/cad/licenses/generate", func(c fiber.Ctx) error {
+		c.Locals(mw.ClaimsKey, &auth.Claims{UserID: uuid.New(), FullName: "Admin", Role: "admin"})
+		return h.Generate(c)
+	})
+
+	// 1. Admin generates a standalone cad_android license with SendEmail=true.
+	respGen, parsedGen := doJSON(t, app, "/api/admin/cad/licenses/generate", model.GenerateCADLicenseRequest{
+		Email:     "hp@coreasia.id",
+		Product:   productCADAndroid,
+		Count:     1,
+		SendEmail: true,
+	})
+	if respGen.StatusCode != http.StatusOK {
+		t.Fatalf("generate cad_android status = %d, want 200; body=%+v", respGen.StatusCode, parsedGen)
+	}
+	keysRaw, _ := dataField(parsedGen, "keys").([]any)
+	if len(keysRaw) != 1 {
+		t.Fatalf("expected 1 generated key, got %+v", parsedGen)
+	}
+	androidKey, _ := keysRaw[0].(string)
+	licAnd, _ := store.FindByKey(context.Background(), androidKey)
+	if licAnd == nil || licAnd.Product != productCADAndroid || licAnd.Platform != "android" || licAnd.DeviceLimit != 1 {
+		t.Fatalf("unexpected generated cad_android row: %+v", licAnd)
+	}
+	if len(mailer.sent) != 1 || mailer.sent[0].delivery.AndroidDownloadURL == "" || mailer.sent[0].delivery.MacDownloadURL != "" || mailer.sent[0].delivery.WinDownloadURL != "" {
+		t.Fatalf("cad_android generate email must be Android-only, got %+v", mailer.sent)
+	}
+
+	// 2. Admin list filter ?product=cad_android returns ONLY cad_android rows.
+	store.addLicense(&model.CADLicense{
+		LicenseKey:  "KEY-DESK-2",
+		Email:       strPtr("desk@coreasia.id"),
+		Status:      "active",
+		Tier:        "lifetime",
+		Platform:    "universal",
+		Product:     productCAD,
+		DeviceLimit: 2,
+	})
+	reqList := httptest.NewRequest(http.MethodGet, "/api/admin/cad/licenses?product=cad_android", nil)
+	respList, err := app.Test(reqList, fiber.TestConfig{Timeout: 5 * time.Second})
+	if err != nil || respList.StatusCode != http.StatusOK {
+		t.Fatalf("list?product=cad_android failed: status=%d err=%v", respList.StatusCode, err)
+	}
+	var listBody struct {
+		Data []model.CADLicenseResponse `json:"data"`
+	}
+	_ = json.NewDecoder(respList.Body).Decode(&listBody)
+	if len(listBody.Data) != 1 || listBody.Data[0].Product != productCADAndroid {
+		t.Fatalf("expected 1 cad_android license from filter, got %+v", listBody.Data)
+	}
+
+	// 3. cad_android activates on Android (200), rejects macOS (400) & Windows (400).
+	respOK, _ := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+		LicenseKey: androidKey, DeviceHash: "phone-1", Platform: "android", Email: "hp@coreasia.id",
+	})
+	if respOK.StatusCode != http.StatusOK {
+		t.Fatalf("cad_android on android status = %d, want 200", respOK.StatusCode)
+	}
+	for _, badPlat := range []string{"macos", "windows"} {
+		respBad, _ := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+			LicenseKey: androidKey, DeviceHash: "desk-1", Platform: badPlat,
+		})
+		if respBad.StatusCode != http.StatusBadRequest {
+			t.Fatalf("cad_android on %s status = %d, want 400", badPlat, respBad.StatusCode)
+		}
+	}
+
+	// 4. Second Android phone on cad_android returns 409 with Android-only message (NO Mac/Windows mention).
+	resp409, parsed409 := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+		LicenseKey: androidKey, DeviceHash: "phone-2", Platform: "android",
+	})
+	if resp409.StatusCode != http.StatusConflict {
+		t.Fatalf("second phone on cad_android status = %d, want 409", resp409.StatusCode)
+	}
+	errObj, _ := parsed409["errors"].(map[string]any)
+	errMsg, _ := errObj["message"].(string)
+	if !strings.Contains(errMsg, "Lisensi Android") || strings.Contains(errMsg, "Mac") || strings.Contains(errMsg, "Windows") {
+		t.Fatalf("cad_android 409 copy must NOT mention Mac/Windows: %q", errMsg)
+	}
+
+	// 5. Revalidate works on cad_android for Android and rejects cross-platform requests.
+	respRevOK, parsedRevOK := doJSON(t, app, "/api/cad/revalidate", model.CADRevalidateRequest{
+		LicenseKey: androidKey, DeviceHash: "phone-1", Platform: "android",
+	})
+	if respRevOK.StatusCode != http.StatusOK || dataField(parsedRevOK, "valid") != true {
+		t.Fatalf("cad_android revalidate failed: status=%d body=%+v", respRevOK.StatusCode, parsedRevOK)
+	}
+
+	// 6. Standard Desktop `cad` (universal, device_limit=2) activates on Mac & Windows, REJECTS Android (400).
+	for _, okPlat := range []string{"macos", "windows"} {
+		r, _ := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+			LicenseKey: "KEY-DESK-2", DeviceHash: okPlat + "-1", Platform: okPlat,
+		})
+		if r.StatusCode != http.StatusOK {
+			t.Fatalf("desktop cad on %s status = %d, want 200", okPlat, r.StatusCode)
+		}
+	}
+	respDeskAnd, parsedDeskAnd := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+		LicenseKey: "KEY-DESK-2", DeviceHash: "and-blocked", Platform: "android",
+	})
+	if respDeskAnd.StatusCode != http.StatusBadRequest {
+		t.Fatalf("desktop cad (limit=2) on android status = %d, want 400; body=%+v", respDeskAnd.StatusCode, parsedDeskAnd)
+	}
+	// Second Mac on Desktop `cad` (limit=2) returns 409 saying Mac & Windows only (NO Android mention).
+	respDesk409, parsedDesk409 := doJSON(t, app, "/api/cad/activate", model.CADActivateRequest{
+		LicenseKey: "KEY-DESK-2", DeviceHash: "macos-2", Platform: "macos",
+	})
+	if respDesk409.StatusCode != http.StatusConflict {
+		t.Fatalf("second mac on desktop cad status = %d, want 409", respDesk409.StatusCode)
+	}
+	deskErrObj, _ := parsedDesk409["errors"].(map[string]any)
+	deskErrMsg, _ := deskErrObj["message"].(string)
+	if !strings.Contains(deskErrMsg, "Slot Mac dan Windows terpisah") || strings.Contains(deskErrMsg, "Android") {
+		t.Fatalf("desktop cad 409 copy must NOT mention Android: %q", deskErrMsg)
+	}
+}
+
+func TestRevalidate_NeverUnrevokesAndStructuredReasons(t *testing.T) {
+	store := newFakeCADStore()
+	lic := &model.CADLicense{
+		LicenseKey:  "KEY-REVAL-1",
+		Email:       strPtr("android@coreasia.id"),
+		Status:      "active",
+		Tier:        "lifetime",
+		Platform:    "universal",
+		Product:     productCAD,
+		DeviceLimit: 3,
+	}
+	store.addLicense(lic)
+	inst := &model.CADInstallation{
+		LicenseID:  &lic.ID,
+		DeviceHash: "and-dev-001",
+		Platform:   "android",
+		AppVersion: strPtr("1.0.0"),
+		OSVersion:  strPtr("Android 15"),
+	}
+	store.addInstall(inst)
+	app := newCADTestApp(store, &noopAudit{})
+
+	// 1. Active installation -> 200 valid=true & refreshes app_version.
+	resp, parsed := doJSON(t, app, "/api/cad/revalidate", model.CADRevalidateRequest{
+		LicenseKey: "KEY-REVAL-1",
+		DeviceHash: "and-dev-001",
+		Platform:   "android",
+		AppVersion: strPtr("1.0.1"),
+		OSVersion:  strPtr("Android 16"),
+	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("revalidate active status = %d, want 200", resp.StatusCode)
+	}
+	if dataField(parsed, "valid") != true || dataField(parsed, "email") != "android@coreasia.id" {
+		t.Fatalf("unexpected active revalidate payload: %+v", parsed)
+	}
+	if inst.AppVersion == nil || *inst.AppVersion != "1.0.1" {
+		t.Fatalf("revalidate should refresh app_version, got %v", inst.AppVersion)
+	}
+
+	// 2. Unregistered device hash -> 200 valid=false reason=unregistered (NEVER allocates slot).
+	countBefore := len(store.installs)
+	respU, parsedU := doJSON(t, app, "/api/cad/revalidate", model.CADRevalidateRequest{
+		LicenseKey: "KEY-REVAL-1",
+		DeviceHash: "brand-new-phone",
+		Platform:   "android",
+	})
+	if respU.StatusCode != http.StatusOK || dataField(parsedU, "valid") != false || dataField(parsedU, "reason") != "unregistered" {
+		t.Fatalf("unregistered revalidate unexpected: status=%d body=%+v", respU.StatusCode, parsedU)
+	}
+	if len(store.installs) != countBefore {
+		t.Fatal("revalidate must NEVER allocate a new installation row")
+	}
+
+	// 3. Admin revokes installation (license stays active) -> MUST return revoked and NEVER un-revoke!
+	revResp, _ := doJSON(t, app, "/api/admin/cad/devices/"+inst.ID.String()+"/deactivate", nil)
+	if revResp.StatusCode != http.StatusOK || !inst.Revoked {
+		t.Fatalf("admin device revoke failed: status=%d revoked=%v", revResp.StatusCode, inst.Revoked)
+	}
+	respRev, parsedRev := doJSON(t, app, "/api/cad/revalidate", model.CADRevalidateRequest{
+		LicenseKey: "KEY-REVAL-1",
+		DeviceHash: "and-dev-001",
+		Platform:   "android",
+		AppVersion: strPtr("1.0.2"),
+	})
+	if respRev.StatusCode != http.StatusOK || dataField(parsedRev, "valid") != false || dataField(parsedRev, "reason") != "revoked" {
+		t.Fatalf("revoked device revalidate unexpected: status=%d body=%+v", respRev.StatusCode, parsedRev)
+	}
+	if !inst.Revoked {
+		t.Fatal("CRITICAL: /api/cad/revalidate MUST NEVER un-revoke a revoked installation")
+	}
+
+	// 4. Expired license -> 200 valid=false reason=expired.
+	past := time.Now().Add(-2 * time.Hour)
+	expLic := &model.CADLicense{
+		LicenseKey:  "KEY-EXP-1",
+		Status:      "active",
+		Tier:        "day",
+		Platform:    "universal",
+		Product:     productCAD,
+		DeviceLimit: 3,
+		ExpiresAt:   &past,
+	}
+	store.addLicense(expLic)
+	store.addInstall(&model.CADInstallation{LicenseID: &expLic.ID, DeviceHash: "and-exp-1", Platform: "android"})
+	respExp, parsedExp := doJSON(t, app, "/api/cad/revalidate", model.CADRevalidateRequest{
+		LicenseKey: "KEY-EXP-1",
+		DeviceHash: "and-exp-1",
+		Platform:   "android",
+	})
+	if respExp.StatusCode != http.StatusOK || dataField(parsedExp, "valid") != false || dataField(parsedExp, "reason") != "expired" {
+		t.Fatalf("expired license revalidate unexpected: status=%d body=%+v", respExp.StatusCode, parsedExp)
+	}
+
+	// 5. Unknown license -> 200 valid=false reason=unregistered.
+	respMiss, parsedMiss := doJSON(t, app, "/api/cad/revalidate", model.CADRevalidateRequest{
+		LicenseKey: "KEY-DOES-NOT-EXIST",
+		DeviceHash: "and-dev-001",
+		Platform:   "android",
+	})
+	if respMiss.StatusCode != http.StatusOK || dataField(parsedMiss, "valid") != false || dataField(parsedMiss, "reason") != "unregistered" {
+		t.Fatalf("missing license revalidate unexpected: status=%d body=%+v", respMiss.StatusCode, parsedMiss)
+	}
+
+	// 6. Revoked license -> 200 valid=false reason=revoked.
+	revLic := &model.CADLicense{
+		LicenseKey:  "KEY-LIC-REV",
+		Status:      "revoked",
+		Platform:    "universal",
+		Product:     productCAD,
+		DeviceLimit: 3,
+	}
+	store.addLicense(revLic)
+	store.addInstall(&model.CADInstallation{LicenseID: &revLic.ID, DeviceHash: "and-r-1", Platform: "android"})
+	respLicRev, parsedLicRev := doJSON(t, app, "/api/cad/revalidate", model.CADRevalidateRequest{
+		LicenseKey: "KEY-LIC-REV",
+		DeviceHash: "and-r-1",
+		Platform:   "android",
+	})
+	if respLicRev.StatusCode != http.StatusOK || dataField(parsedLicRev, "valid") != false || dataField(parsedLicRev, "reason") != "revoked" {
+		t.Fatalf("revoked license revalidate unexpected: status=%d body=%+v", respLicRev.StatusCode, parsedLicRev)
+	}
+}
+
+func TestListDevicesAndAnalytics_PlatformBreakdown(t *testing.T) {
+	store := newFakeCADStore()
+	lic := &model.CADLicense{LicenseKey: "KEY-ANA", Status: "active", Platform: "universal", DeviceLimit: 3}
+	store.addLicense(lic)
+	store.addInstall(&model.CADInstallation{LicenseID: &lic.ID, DeviceHash: "m1", Platform: "macos"})
+	store.addInstall(&model.CADInstallation{LicenseID: &lic.ID, DeviceHash: "w1", Platform: "windows"})
+	store.addInstall(&model.CADInstallation{LicenseID: &lic.ID, DeviceHash: "a1", Platform: "android"})
+	store.addInstall(&model.CADInstallation{LicenseID: &lic.ID, DeviceHash: "a2", Platform: "android", Revoked: true})
+	app := newCADTestApp(store, &noopAudit{})
+
+	// Filter devices by platform=android (returns active+revoked Android rows, excludes macOS/Windows).
+	req := httptest.NewRequest(http.MethodGet, "/api/admin/cad/devices?platform=android", nil)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: 5 * time.Second})
+	if err != nil {
+		t.Fatalf("app.Test: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("devices?platform=android status = %d, want 200", resp.StatusCode)
+	}
+	var devBody struct {
+		Data []model.CADInstallation `json:"data"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&devBody)
+	if len(devBody.Data) != 2 {
+		t.Fatalf("android devices = %d, want 2", len(devBody.Data))
+	}
+	for _, d := range devBody.Data {
+		if d.Platform != "android" {
+			t.Fatalf("unexpected platform in android filter: %q", d.Platform)
+		}
+	}
+
+	// Reject unknown platform query param.
+	reqBad := httptest.NewRequest(http.MethodGet, "/api/admin/cad/devices?platform=linux", nil)
+	respBad, err := app.Test(reqBad, fiber.TestConfig{Timeout: 5 * time.Second})
+	if err != nil {
+		t.Fatalf("app.Test: %v", err)
+	}
+	if respBad.StatusCode != http.StatusBadRequest {
+		t.Fatalf("invalid platform filter status = %d, want 400", respBad.StatusCode)
+	}
+
+	// Analytics returns by_platform {macos:1, windows:1, android:1} (revoked excluded).
+	reqAna := httptest.NewRequest(http.MethodGet, "/api/admin/cad/analytics", nil)
+	respAna, err := app.Test(reqAna, fiber.TestConfig{Timeout: 5 * time.Second})
+	if err != nil {
+		t.Fatalf("app.Test: %v", err)
+	}
+	var anaBody struct {
+		Data model.CADAnalyticsSummary `json:"data"`
+	}
+	_ = json.NewDecoder(respAna.Body).Decode(&anaBody)
+	if anaBody.Data.ByPlatform.MacOS != 1 || anaBody.Data.ByPlatform.Windows != 1 || anaBody.Data.ByPlatform.Android != 1 {
+		t.Fatalf("unexpected by_platform: %+v", anaBody.Data.ByPlatform)
+	}
+}
+
+func TestTelemetry_AndroidExplicitAndDesktopV192Inference(t *testing.T) {
+	store := newFakeCADStore()
+	app := newCADTestApp(store, &noopAudit{})
+
+	// 1. Android sends explicit platform="android".
+	respA, _ := doJSON(t, app, "/api/cad/telemetry", model.CADTelemetryRequest{
+		InstallID:  "and-anon-1",
+		EventType:  "install",
+		Platform:   strPtr("android"),
+		AppVersion: strPtr("1.0.0"),
+		OSVersion:  strPtr("Android 16 (API 36)"),
+	})
+	if respA.StatusCode != http.StatusOK {
+		t.Fatalf("android telemetry status = %d, want 200", respA.StatusCode)
+	}
+
+	// 2. Desktop v1.9.2 omits platform -> still 200, inferred from OSVersion.
+	respMac, _ := doJSON(t, app, "/api/cad/telemetry", map[string]string{
+		"install_id":  "mac-anon-1",
+		"event_type":  "app_open",
+		"app_version": "1.9.2",
+		"os_version":  "macOS 15.2",
+	})
+	if respMac.StatusCode != http.StatusOK {
+		t.Fatalf("desktop v1.9.2 telemetry status = %d, want 200", respMac.StatusCode)
+	}
+	if len(store.events) != 2 {
+		t.Fatalf("events = %d, want 2", len(store.events))
+	}
+	if store.events[0].Platform == nil || *store.events[0].Platform != "android" {
+		t.Fatalf("event 0 platform = %v, want android", store.events[0].Platform)
+	}
+	if store.events[1].Platform == nil || *store.events[1].Platform != "macos" {
+		t.Fatalf("event 1 inferred platform = %v, want macos", store.events[1].Platform)
+	}
+}
+
+func TestCADRateLimiter_CGNATIPAndPerLicenseKeyBucket(t *testing.T) {
+	store := newFakeCADStore()
+	store.addLicense(&model.CADLicense{LicenseKey: "KEY-RL-1", Status: "active", Platform: "universal", DeviceLimit: 3})
+	store.addLicense(&model.CADLicense{LicenseKey: "KEY-RL-2", Status: "active", Platform: "universal", DeviceLimit: 3})
+	h := &CADHandler{repo: store, auditLog: &noopAudit{}}
+
+	ipLimit := mw.NewIPRateLimiter(5, time.Minute, false)
+	keyLimit := mw.NewIPRateLimiter(2, time.Minute, false)
+
+	app := fiber.New(fiber.Config{ErrorHandler: globalErrorHandler})
+	app.Post("/api/cad/revalidate", ipLimit.MiddlewareBy(mw.ClientIPKey), keyLimit.MiddlewareBy(cadLicenseRateLimitKey), h.Revalidate)
+
+	// 2 requests for KEY-RL-1 pass; 3rd request for KEY-RL-1 hits per-key 429 even from a different XFF IP.
+	for i := 1; i <= 3; i++ {
+		b, _ := json.Marshal(model.CADRevalidateRequest{LicenseKey: "KEY-RL-1", DeviceHash: "d1", Platform: "android"})
+		req := httptest.NewRequest(http.MethodPost, "/api/cad/revalidate", bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := app.Test(req, fiber.TestConfig{Timeout: 5 * time.Second})
+		if err != nil {
+			t.Fatalf("app.Test: %v", err)
+		}
+		want := http.StatusOK
+		if i == 3 {
+			want = http.StatusTooManyRequests
+		}
+		if resp.StatusCode != want {
+			t.Fatalf("KEY-RL-1 attempt %d status = %d, want %d", i, resp.StatusCode, want)
+		}
+	}
+
+	// Meanwhile, another user on the same CGNAT IP with KEY-RL-2 still succeeds (under IP limit of 5).
+	b2, _ := json.Marshal(model.CADRevalidateRequest{LicenseKey: "KEY-RL-2", DeviceHash: "d2", Platform: "android"})
+	req2 := httptest.NewRequest(http.MethodPost, "/api/cad/revalidate", bytes.NewReader(b2))
+	req2.Header.Set("Content-Type", "application/json")
+	resp2, err := app.Test(req2, fiber.TestConfig{Timeout: 5 * time.Second})
+	if err != nil {
+		t.Fatalf("app.Test: %v", err)
+	}
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("KEY-RL-2 on same CGNAT IP status = %d, want 200", resp2.StatusCode)
 	}
 }

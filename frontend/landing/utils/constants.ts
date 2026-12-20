@@ -89,11 +89,13 @@ export const LEADKU = {
 export const DOWNLOADS = {
     mac: 'https://assets.coreasia.id/CoreAsia-Download-Manager.dmg',
     windows: 'https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe',
+    android: 'https://assets.coreasia.id/CoreAsia-Download-Manager.apk',
     windowsBeta: true,
+    androidDirectApk: true,
 } as const
 
-// Harga lokal Indonesia (Mayar: QRIS, VA, E-Wallet) untuk CoreAsia Download Manager.
-// Hanya ditampilkan pada locale Bahasa Indonesia saat NUXT_PUBLIC_CAD_MAYAR_BUY_URL aktif.
+// Harga lokal Indonesia (Mayar: QRIS, VA, E-Wallet) untuk CoreAsia Download Manager Desktop
+// (1 Mac + 1 Windows). Hanya ditampilkan pada locale Bahasa Indonesia saat NUXT_PUBLIC_CAD_MAYAR_BUY_URL aktif.
 export const CAD_CHECKOUT_ID = {
     launchPriceIdr: 249_000,
     launchPriceDisplay: 'Rp249.000',
@@ -102,6 +104,18 @@ export const CAD_CHECKOUT_ID = {
     normalPriceDisplay: 'Rp299.000',
     globalPriceUsd: 29,
     globalPriceDisplay: '$29',
+} as const
+
+// Harga terpisah khusus SKU Android standalone (`cad_android`: 1 perangkat Android).
+// Terpusat di sini agar mudah disesuaikan sebelum publikasi live.
+export const CAD_ANDROID_PRICING = {
+    launchPriceIdr: 99_000,
+    launchPriceDisplay: 'Rp99.000',
+    launchQuota: 100,
+    normalPriceIdr: 149_000,
+    normalPriceDisplay: 'Rp149.000',
+    globalPriceUsd: 12,
+    globalPriceDisplay: '$12',
 } as const
 
 // Tautan halaman pendukung CoreAsia Download Manager.

@@ -81,8 +81,8 @@ func TestPurchaseWebhookGumroad_CADPurchaseAttributionAndDualEmail(t *testing.T)
 	if lic.Notes == nil || !strings.Contains(*lic.Notes, "ref=paywall-windroptable") || !strings.Contains(*lic.Notes, "utm_source=reddit") {
 		t.Fatalf("unexpected sanitized attribution notes: %v", lic.Notes)
 	}
-	if len(mailer.sent) != 1 || mailer.sent[0].delivery.WinDownloadURL == "" || mailer.sent[0].delivery.MacDownloadURL == "" {
-		t.Fatalf("CAD email must contain both Mac and Win links: %+v", mailer.sent)
+	if len(mailer.sent) != 1 || mailer.sent[0].delivery.WinDownloadURL == "" || mailer.sent[0].delivery.MacDownloadURL == "" || mailer.sent[0].delivery.AndroidDownloadURL != "" {
+		t.Fatalf("Desktop CAD email must contain Mac and Win links only (no Android): %+v", mailer.sent)
 	}
 
 	// Duplicate ping must be idempotent.
@@ -164,7 +164,7 @@ func TestPurchaseWebhookGumroad_MounterIsolationAndTestPingAndSellerCheck(t *tes
 	if mnt == nil || mnt.Product != productMounter || mnt.Platform != "macos" || mnt.DeviceLimit != 1 {
 		t.Fatalf("unexpected mounter row: %+v", mnt)
 	}
-	if len(mailer.sent) != 1 || mailer.sent[0].delivery.WinDownloadURL != "" || mailer.sent[0].delivery.MacDownloadURL != mounterDownloadURL {
+	if len(mailer.sent) != 1 || mailer.sent[0].delivery.WinDownloadURL != "" || mailer.sent[0].delivery.AndroidDownloadURL != "" || mailer.sent[0].delivery.MacDownloadURL != mounterDownloadURL {
 		t.Fatalf("mounter email must be Mac-only: %+v", mailer.sent)
 	}
 
@@ -382,5 +382,91 @@ func TestPurchaseWebhookGumroad_RefundDisputeAndGuards(t *testing.T) {
 	})
 	if respGhost.StatusCode != http.StatusOK || dataField(parsedGhost, "reason") != "not found" {
 		t.Fatalf("ghost refund response unexpected: status=%d body=%+v", respGhost.StatusCode, parsedGhost)
+	}
+}
+
+func TestPurchaseWebhookGumroad_StandaloneAndroidPurchaseAndRefund(t *testing.T) {
+	store := newFakeCADStore()
+	audit := &noopAudit{}
+	mailer := &stubMailer{}
+	h := &CADHandler{
+		repo:                  store,
+		auditLog:              audit,
+		email:                 mailer,
+		signer:                newTestSigner(t, 0x29),
+		mounterSigner:         newTestSigner(t, 0x33),
+		gumroadToken:          "gr-secret",
+		gumroadSeller:         "seller-123",
+		cadAndroidGumroadSlug: "cadm-android-custom",
+	}
+	app := newGumroadTestApp(h)
+
+	// 1. Purchase via default slug `cad-android` -> mints cad_android (android/1) + Android-only email.
+	resp1, parsed1 := postGumroadForm(t, app, "gr-secret", url.Values{
+		"seller_id":       {"seller-123"},
+		"sale_id":         {"sale-and-001"},
+		"email":           {"droid@global.io"},
+		"full_name":       {"Maya Lin"},
+		"permalink":       {"cad-android"},
+		"url_params[ref]": {"landing-android-en"},
+	})
+	if resp1.StatusCode != http.StatusOK || dataField(parsed1, "fulfilled") != true || dataField(parsed1, "emailed") != true {
+		t.Fatalf("gumroad cad-android purchase failed: status=%d body=%+v", resp1.StatusCode, parsed1)
+	}
+	lic1, _ := store.FindByOrderRef(context.Background(), "gumroad:sale-and-001")
+	if lic1 == nil || lic1.Product != productCADAndroid || lic1.Platform != "android" || lic1.DeviceLimit != 1 {
+		t.Fatalf("unexpected cad_android row: %+v", lic1)
+	}
+	if lic1.Notes == nil || !strings.Contains(*lic1.Notes, "ref=landing-android-en") {
+		t.Fatalf("missing android attribution note: %v", lic1.Notes)
+	}
+	if len(mailer.sent) != 1 || mailer.sent[0].delivery.AndroidDownloadURL == "" || mailer.sent[0].delivery.MacDownloadURL != "" || mailer.sent[0].delivery.WinDownloadURL != "" {
+		t.Fatalf("Gumroad cad_android email must be Android-only: %+v", mailer.sent)
+	}
+
+	// 2. Purchase via configured custom slug `cadm-android-custom` also resolves to cad_android.
+	resp2, _ := postGumroadForm(t, app, "gr-secret", url.Values{
+		"seller_id":         {"seller-123"},
+		"sale_id":           {"sale-and-002"},
+		"email":             {"droid2@global.io"},
+		"product_permalink": {"https://coreasia.gumroad.com/l/cadm-android-custom/"},
+	})
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("custom slug purchase status = %d, want 200", resp2.StatusCode)
+	}
+	lic2, _ := store.FindByOrderRef(context.Background(), "gumroad:sale-and-002")
+	if lic2 == nil || lic2.Product != productCADAndroid || lic2.Platform != "android" || lic2.DeviceLimit != 1 {
+		t.Fatalf("unexpected custom-slug cad_android row: %+v", lic2)
+	}
+
+	// 3. Cross-product guard: desktop slug `coreasia-download-manager` MUST NOT revoke a `cad_android` sale.
+	andInst := &model.CADInstallation{LicenseID: &lic1.ID, DeviceHash: "and-phone-1", Platform: "android"}
+	store.addInstall(andInst)
+	respMismatch, parsedMismatch := postGumroadForm(t, app, "gr-secret", url.Values{
+		"seller_id":     {"seller-123"},
+		"resource_name": {"refund"},
+		"sale_id":       {"sale-and-001"},
+		"permalink":     {"coreasia-download-manager"},
+	})
+	if respMismatch.StatusCode != http.StatusOK || dataField(parsedMismatch, "ignored") != "product mismatch" {
+		t.Fatalf("cross-product guard failed: status=%d body=%+v", respMismatch.StatusCode, parsedMismatch)
+	}
+	if lic1.Status != "active" || andInst.Revoked {
+		t.Fatal("cross-product mismatch must not revoke cad_android")
+	}
+
+	// 4. Matching slug full refund auto-revokes cad_android license + active Android device.
+	respRev, parsedRev := postGumroadForm(t, app, "gr-secret", url.Values{
+		"seller_id":                  {"seller-123"},
+		"resource_name":              {"refund"},
+		"sale_id":                    {"sale-and-001"},
+		"amount_refundable_in_cents": {"0"},
+		"permalink":                  {"cad-android"},
+	})
+	if respRev.StatusCode != http.StatusOK || dataField(parsedRev, "revoked") != true || dataField(parsedRev, "devices_revoked") != float64(1) {
+		t.Fatalf("cad_android refund revoke failed: status=%d body=%+v", respRev.StatusCode, parsedRev)
+	}
+	if lic1.Status != "revoked" || !andInst.Revoked {
+		t.Fatal("cad_android refund must revoke license and active Android installation")
 	}
 }

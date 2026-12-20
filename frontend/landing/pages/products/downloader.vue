@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { LINKS, MERCHANT, CAD_LINKS } from '~/utils/constants'
+import { LINKS, MERCHANT, CAD_LINKS, DOWNLOADS, CAD_CHECKOUT_ID, CAD_ANDROID_PRICING } from '~/utils/constants'
 import {
   buildCheckoutUrl,
   isIdrCheckoutEnabled,
-  resolveOtherDownload,
+  resolveAndroidCheckout,
+  resolveOtherDownloads,
   resolvePrimaryDownload,
+  type CadDownloadOs,
 } from '~/utils/cadCheckout'
 
 const { t, locale } = useCoreI18n()
@@ -12,15 +14,30 @@ const route = useRoute()
 const config = useRuntimeConfig()
 const analytics = useAnalytics()
 
-// Unduhan otomatis sesuai OS pengunjung (Windows/macOS); keduanya tetap bisa dipilih manual.
+// Unduhan otomatis sesuai OS pengunjung (Android/Windows/macOS); ketiganya selalu tersedia.
 const os = useOS()
 const primaryDl = computed(() =>
   resolvePrimaryDownload(os.value, {
     mac: t('solutions.downloader.hero.ctaMac') as string,
     win: t('solutions.downloader.hero.ctaWin') as string,
+    android: t('solutions.downloader.hero.ctaAndroid') as string,
   }),
 )
-const otherDl = computed(() => resolveOtherDownload(os.value))
+const otherDls = computed(() => resolveOtherDownloads(os.value))
+
+const detectedPlatformOs = computed<CadDownloadOs>(() =>
+  os.value === 'android' ? 'android' : os.value === 'windows' ? 'windows' : 'macos',
+)
+
+// Panduan Direct APK otomatis terbuka untuk pengunjung Android dan bisa dibuka siapa saja.
+const showApkGuide = ref(false)
+watch(
+  os,
+  (val) => {
+    if (val === 'android') showApkGuide.value = true
+  },
+  { immediate: true },
+)
 
 const pageTitle = computed(() => t('solutions.downloader.title') as string)
 const pageDescription = computed(() => t('solutions.downloader.description') as string)
@@ -39,14 +56,33 @@ useSchemaOrg([
   }),
 ])
 
-// Single Offer schema for Lifetime License ($29 USD).
+const checkoutQuery = computed(() => route.query as Record<string, string | null | undefined | Array<string | null | undefined>>)
+const mayarBaseUrl = computed(() => String(config.public.cadMayarBuyUrl || '').trim())
+const gumroadBuyHref = computed(() =>
+  buildCheckoutUrl(MERCHANT.buyUrl, `landing-${locale.value}`, checkoutQuery.value),
+)
+const mayarBuyHref = computed(() =>
+  buildCheckoutUrl(mayarBaseUrl.value, 'landing-id-mayar', checkoutQuery.value),
+)
+const androidCheckout = computed(() =>
+  resolveAndroidCheckout(
+    locale.value,
+    {
+      mayarUrl: String(config.public.cadAndroidMayarBuyUrl || ''),
+      gumroadUrl: String(config.public.cadAndroidGumroadBuyUrl || ''),
+    },
+    checkoutQuery.value,
+  ),
+)
+
+// Separate Offer schema entries for Desktop ($29 USD) and standalone Android ($12 USD) licenses.
 const softwareJsonLd = computed(() =>
   JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'CoreAsia Download Manager',
     applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'macOS (Apple Silicon), Windows 10/11',
+    operatingSystem: 'macOS (Apple Silicon), Windows 10/11, Android 8.0+',
     description: pageDescription.value,
     url: PAGE_URL,
     provider: {
@@ -54,13 +90,26 @@ const softwareJsonLd = computed(() =>
       name: 'PT Inti Asia Teknologi',
       url: 'https://coreasia.id',
     },
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'USD',
-      price: '29',
-      availability: 'https://schema.org/InStock',
-      url: MERCHANT.buyUrl,
-    },
+    offers: [
+      {
+        '@type': 'Offer',
+        name: 'Desktop License (1 Mac + 1 Windows)',
+        priceCurrency: 'USD',
+        price: String(CAD_CHECKOUT_ID.globalPriceUsd),
+        availability: 'https://schema.org/InStock',
+        url: MERCHANT.buyUrl,
+      },
+      {
+        '@type': 'Offer',
+        name: 'Android License (1 Android Device)',
+        priceCurrency: 'USD',
+        price: String(CAD_ANDROID_PRICING.globalPriceUsd),
+        availability: androidCheckout.value.gumroadHref
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/PreOrder',
+        url: androidCheckout.value.gumroadHref || `${PAGE_URL}#harga`,
+      },
+    ],
   }),
 )
 
@@ -88,9 +137,16 @@ const workflowAsideItems = computed(() => {
   const items = ((t('solutions.downloader.workflowAside.items') as Array<Record<string, string>>) || []).map(
     (x) => ({ ...x }),
   )
-  // Langkah 1 khusus-OS: pengunjung Windows dapat instruksi installer .exe (bukan .dmg/seret ke Applications).
   if (os.value === 'windows' && items[0]) {
     items[0].description = t('solutions.downloader.workflowAside.installWinDesc') as string
+  } else if (os.value === 'android') {
+    if (items[0]) {
+      items[0].description = t('solutions.downloader.workflowAside.installAndroidDesc') as string
+    }
+    if (items[1]) {
+      items[1].title = t('solutions.downloader.workflowAside.step2AndroidTitle') as string
+      items[1].description = t('solutions.downloader.workflowAside.step2AndroidDesc') as string
+    }
   }
   return items
 })
@@ -103,29 +159,70 @@ const workflowSteps = computed(() => {
   )
   if (os.value === 'windows' && items[0]) {
     items[0].description = t('solutions.downloader.workflow.installWinDesc') as string
+  } else if (os.value === 'android') {
+    if (items[0]) {
+      items[0].description = t('solutions.downloader.workflow.installAndroidDesc') as string
+    }
+    if (items[1]) {
+      items[1].title = t('solutions.downloader.workflow.step2AndroidTitle') as string
+      items[1].description = t('solutions.downloader.workflow.step2AndroidDesc') as string
+    }
   }
   return items
 })
-const platforms = computed(
-  () => (t('solutions.downloader.platforms.items') as Array<Record<string, any>>) || [],
+
+interface PlatformCardItem {
+  os: CadDownloadOs
+  title: string
+  specs: string
+  description: string
+  icon: string
+  badge: string
+  ctaLabel: string
+  available: boolean
+}
+
+const platforms = computed(() => {
+  const raw = (t('solutions.downloader.platforms.items') as PlatformCardItem[]) || []
+  const detected = detectedPlatformOs.value
+  // Seluruh 3 platform selalu tampil; platform pengunjung diposisikan di depan agar mudah dijangkau.
+  return [...raw].sort((a, b) => (a.os === detected ? -1 : b.os === detected ? 1 : 0))
+})
+
+function platformDownloadUrl(targetOs: CadDownloadOs): string {
+  if (targetOs === 'android') return DOWNLOADS.android
+  if (targetOs === 'windows') return DOWNLOADS.windows
+  return DOWNLOADS.mac
+}
+
+interface ApkGuideStep {
+  title: string
+  body: string
+}
+const apkGuideSteps = computed(
+  () => (t('solutions.downloader.directApkGuide.steps') as ApkGuideStep[]) || [],
 )
+
 const pricingPlans = computed(
   () => (t('solutions.downloader.pricing.plans') as Array<Record<string, any>>) || [],
 )
 const idrCheckoutCopy = computed(
   () => (t('solutions.downloader.pricing.idrCheckout') as Record<string, string> | undefined) || null,
 )
-const mayarBaseUrl = computed(() => String(config.public.cadMayarBuyUrl || '').trim())
+const androidIdrCheckoutCopy = computed(
+  () => (t('solutions.downloader.pricing.androidIdrCheckout') as Record<string, string> | undefined) || null,
+)
+const androidStandbyCopy = computed(
+  () => (t('solutions.downloader.pricing.androidStandby') as Record<string, string> | undefined) || null,
+)
 const showIdrCheckout = computed(
   () => Boolean(idrCheckoutCopy.value) && isIdrCheckoutEnabled(locale.value, mayarBaseUrl.value),
 )
-
-const checkoutQuery = computed(() => route.query as Record<string, string | null | undefined | Array<string | null | undefined>>)
-const gumroadBuyHref = computed(() =>
-  buildCheckoutUrl(MERCHANT.buyUrl, `landing-${locale.value}`, checkoutQuery.value),
-)
-const mayarBuyHref = computed(() =>
-  buildCheckoutUrl(mayarBaseUrl.value, 'landing-id-mayar', checkoutQuery.value),
+const showAndroidIdrPrice = computed(
+  () =>
+    locale.value === 'id'
+    && Boolean(androidIdrCheckoutCopy.value)
+    && (androidCheckout.value.showMayarIdr || !androidCheckout.value.gumroadHref),
 )
 
 function trackDownload(placement: string, targetOs: string, url: string) {
@@ -136,9 +233,9 @@ function trackDownload(placement: string, targetOs: string, url: string) {
   })
 }
 
-function trackCheckout(channel: 'gumroad_usd' | 'mayar_idr', url: string) {
-  analytics.trackCTAClick(`cad_buy_${channel}`, url, {
-    product: 'cad',
+function trackCheckout(sku: 'desktop' | 'android', channel: 'gumroad_usd' | 'mayar_idr', url: string) {
+  analytics.trackCTAClick(`cad_${sku}_buy_${channel}`, url, {
+    product: sku === 'android' ? 'cad_android' : 'cad',
     channel,
     locale: locale.value,
   })
@@ -190,6 +287,10 @@ const relatedItems = computed(
                   v-if="primaryDl.beta"
                   class="ml-1.5 rounded-full bg-white/25 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide"
                 >{{ t('solutions.downloader.hero.winBadge') }}</span>
+                <span
+                  v-else-if="primaryDl.directApk"
+                  class="ml-1.5 rounded-full bg-white/25 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide"
+                >{{ t('solutions.downloader.hero.androidBadge') }}</span>
                 <Icon name="lucide:arrow-down-to-line" class="h-4 w-4" />
               </a>
               <NuxtLink to="#harga" class="ca-btn-secondary">
@@ -198,11 +299,14 @@ const relatedItems = computed(
             </div>
             <p class="mt-3 text-sm text-[var(--ca-subtle)]">
               {{ t('solutions.downloader.hero.alsoOther') }}
-              <a
-                :href="otherDl.url"
-                class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
-                @click="trackDownload('hero_other', otherDl.os, otherDl.url)"
-              >{{ otherDl.label }}<template v-if="otherDl.beta"> ({{ t('solutions.downloader.hero.winBadge') }})</template></a>
+              <template v-for="(item, idx) in otherDls" :key="item.os">
+                <span v-if="idx > 0" class="mx-1.5 text-[var(--ca-subtle)]">·</span>
+                <a
+                  :href="item.url"
+                  class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
+                  @click="trackDownload('hero_other', item.os, item.url)"
+                >{{ item.label }}<template v-if="item.beta"> ({{ t('solutions.downloader.hero.winBadge') }})</template><template v-else-if="item.directApk"> ({{ t('solutions.downloader.hero.androidBadge') }})</template></a>
+              </template>
             </p>
 
             <div class="mt-6 flex flex-wrap gap-2">
@@ -272,7 +376,7 @@ const relatedItems = computed(
       </div>
     </section>
 
-    <!-- Cara Pakai — langkah demi langkah (visual) -->
+    <!-- Cara Pakai: langkah demi langkah (visual) -->
     <section id="cara-pakai" class="ca-section pt-0">
       <div class="ca-container">
         <div class="mb-8 text-center">
@@ -285,11 +389,28 @@ const relatedItems = computed(
 
         <!-- selalu 1 baris; di layar sempit horizontal-scroll (kartu tak menyusut) -->
         <div class="flex gap-5 overflow-x-auto pb-3 snap-x [scrollbar-width:thin]">
-          <!-- Langkah 1 (OS-aware: Windows Setup Wizard vs macOS Applications) -->
+          <!-- Langkah 1 (OS-aware: Android Direct APK vs Windows Setup Wizard vs macOS Applications) -->
           <article :ref="revealRef('fadeUp', 0)" class="ca-card overflow-hidden p-0 shrink-0 grow basis-[260px] snap-start">
             <div class="border-b border-[color:var(--ca-border)]">
               <svg
-                v-if="os === 'windows'"
+                v-if="os === 'android'"
+                viewBox="0 0 320 200"
+                class="block w-full"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect width="320" height="200" fill="#F6F3EC" />
+                <rect x="88" y="16" width="144" height="168" rx="22" fill="#14213D" />
+                <rect x="96" y="26" width="128" height="148" rx="14" fill="#ffffff" />
+                <rect x="138" y="32" width="44" height="4" rx="2" fill="#E4DECF" />
+                <rect x="138" y="50" width="44" height="44" rx="12" fill="#F59E0B" />
+                <path d="M160 61v20m0 0l-7.5-7.5m7.5 7.5l7.5-7.5" stroke="#14213D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+                <text x="160" y="112" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#14213D">Direct APK</text>
+                <text x="160" y="126" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#5B5848">Android 8.0+ · SHA-256</text>
+                <rect x="116" y="140" width="88" height="22" rx="11" fill="#F4B431" />
+                <text x="160" y="154" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#14213D">Install APK</text>
+              </svg>
+              <svg
+                v-else-if="os === 'windows'"
                 viewBox="0 0 320 200"
                 class="block w-full"
                 xmlns="http://www.w3.org/2000/svg"
@@ -333,7 +454,7 @@ const relatedItems = computed(
             </div>
           </article>
 
-          <!-- Langkah 2: Pasang extension browser -->
+          <!-- Langkah 2: Pasang extension browser / Share Sheet Android -->
           <article :ref="revealRef('fadeUp', 100)" class="ca-card overflow-hidden p-0 shrink-0 grow basis-[260px] snap-start">
             <div class="border-b border-[color:var(--ca-border)]">
               <svg viewBox="0 0 320 200" class="block w-full" xmlns="http://www.w3.org/2000/svg">
@@ -422,56 +543,143 @@ const relatedItems = computed(
       </div>
     </section>
 
-    <section class="ca-section pt-0">
+    <!-- 3 Platform Cards (macOS, Windows, Android 8.0+ Direct APK) + Direct APK Guide -->
+    <section id="platform" class="ca-section pt-0">
       <div class="ca-container">
-        <div class="grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-          <div>
-            <span class="ca-kicker">{{ t('solutions.downloader.platforms.label') }}</span>
-            <h2 class="ca-title mt-4">{{ t('solutions.downloader.platforms.title') }}</h2>
-            <p class="ca-copy mt-4 max-w-2xl">
-              {{ t('solutions.downloader.platforms.subtitle') }}
-            </p>
-          </div>
+        <div class="mb-8">
+          <span class="ca-kicker">{{ t('solutions.downloader.platforms.label') }}</span>
+          <h2 class="ca-title mt-4">{{ t('solutions.downloader.platforms.title') }}</h2>
+          <p class="ca-copy mt-3 max-w-3xl">
+            {{ t('solutions.downloader.platforms.subtitle') }}
+          </p>
+        </div>
 
-          <div class="grid gap-3 sm:grid-cols-2">
-            <article
-              v-for="platform in platforms"
-              :key="platform.title"
-              class="ca-card p-5"
-              :class="platform.available ? '' : 'opacity-70'"
-            >
-              <div class="flex items-start justify-between gap-3">
-                <div
-                  class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)]"
-                >
-                  <Icon :name="platform.icon" class="h-4 w-4 ca-tone-gold" />
-                </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <article
+            v-for="platform in platforms"
+            :key="platform.os"
+            class="ca-card flex flex-col p-5 transition"
+            :class="platform.os === detectedPlatformOs ? 'ring-2 ring-[color:var(--ca-gold-border)]' : ''"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div
+                class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)]"
+              >
+                <Icon :name="platform.icon" class="h-4 w-4 ca-tone-gold" />
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
                 <span
-                  v-if="platform.available"
-                  class="ca-pill-emerald px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em]"
+                  v-if="platform.os === detectedPlatformOs"
+                  class="ca-pill-gold px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.12em]"
                 >
-                  {{ platform.badge }}
+                  {{ t('solutions.downloader.platforms.recommendedBadge') }}
                 </span>
                 <span
-                  v-else
-                  class="shrink-0 rounded-full border border-[color:var(--ca-border)] px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[var(--ca-muted)]"
+                  class="ca-pill-emerald px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.12em]"
                 >
                   {{ platform.badge }}
                 </span>
               </div>
-              <h3 class="mt-4 text-base font-display font-semibold text-[var(--ca-text)]">
-                {{ platform.title }}
+            </div>
+            <h3 class="mt-4 text-base font-display font-semibold text-[var(--ca-text)]">
+              {{ platform.title }}
+            </h3>
+            <p class="mt-1 text-xs font-medium text-[var(--ca-subtle)]">
+              {{ platform.specs }}
+            </p>
+            <p class="mt-2 flex-1 text-sm leading-relaxed text-[var(--ca-muted)]">
+              {{ platform.description }}
+            </p>
+            <a
+              :href="platformDownloadUrl(platform.os)"
+              class="mt-5"
+              :class="platform.os === detectedPlatformOs ? 'ca-btn-primary' : 'ca-btn-secondary'"
+              @click="trackDownload('platform_card', platform.os, platformDownloadUrl(platform.os))"
+            >
+              {{ platform.ctaLabel }}
+              <Icon name="lucide:arrow-down-to-line" class="h-4 w-4" />
+            </a>
+          </article>
+        </div>
+
+        <!-- Collapsible Direct APK Install Guide -->
+        <div id="cara-pasang-apk" class="ca-card mt-6 overflow-hidden p-0">
+          <button
+            type="button"
+            class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6"
+            :aria-expanded="showApkGuide"
+            @click="showApkGuide = !showApkGuide"
+          >
+            <div class="flex flex-wrap items-center gap-3">
+              <Icon name="lucide:smartphone" class="h-5 w-5 ca-tone-gold shrink-0" />
+              <span class="font-display text-base font-semibold text-[var(--ca-text)] sm:text-lg">
+                {{ t('solutions.downloader.directApkGuide.title') }}
+              </span>
+              <span class="ca-pill-emerald px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.1em]">
+                {{ t('solutions.downloader.directApkGuide.badge') }}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-[var(--ca-muted)]">
+              <span class="hidden sm:inline">
+                {{ showApkGuide ? t('solutions.downloader.directApkGuide.toggleHide') : t('solutions.downloader.directApkGuide.toggleShow') }}
+              </span>
+              <Icon
+                name="lucide:chevron-down"
+                class="h-4 w-4 transition-transform duration-200"
+                :class="showApkGuide ? 'rotate-180' : ''"
+              />
+            </div>
+          </button>
+
+          <div
+            v-show="showApkGuide"
+            class="border-t border-[color:var(--ca-border)] px-5 py-5 sm:px-6 sm:py-6 space-y-5"
+          >
+            <div>
+              <h3 class="text-sm font-semibold text-[var(--ca-text)]">
+                {{ t('solutions.downloader.directApkGuide.whyTitle') }}
               </h3>
-              <p class="mt-2 text-sm leading-relaxed text-[var(--ca-muted)]">
-                {{ platform.description }}
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--ca-muted)]">
+                {{ t('solutions.downloader.directApkGuide.whyBody') }}
               </p>
-            </article>
+            </div>
+
+            <ol class="grid gap-3 md:grid-cols-3">
+              <li
+                v-for="(step, idx) in apkGuideSteps"
+                :key="step.title"
+                class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-4"
+              >
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] text-xs font-bold ca-tone-gold">
+                  {{ idx + 1 }}
+                </span>
+                <h4 class="mt-2.5 text-sm font-semibold text-[var(--ca-text)]">
+                  {{ step.title }}
+                </h4>
+                <p class="mt-1.5 text-xs leading-relaxed text-[var(--ca-muted)]">
+                  {{ step.body }}
+                </p>
+              </li>
+            </ol>
+
+            <div class="flex items-start gap-3 rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-4">
+              <Icon name="lucide:shield-check" class="mt-0.5 h-5 w-5 shrink-0 ca-tone-emerald" />
+              <div>
+                <p class="text-sm font-semibold text-[var(--ca-text)]">
+                  {{ t('solutions.downloader.directApkGuide.updaterTitle') }}
+                </p>
+                <p class="mt-1 text-xs leading-relaxed text-[var(--ca-muted)]">
+                  {{ t('solutions.downloader.directApkGuide.updaterBody') }}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <section id="harga" class="ca-section pt-0">
+      <div id="pricing" class="scroll-mt-24" />
       <div class="ca-container">
         <div ref="pricingHeader" class="mb-8 text-center">
           <span class="ca-kicker">{{ t('solutions.downloader.pricing.label') }}</span>
@@ -481,15 +689,15 @@ const relatedItems = computed(
           </p>
         </div>
 
-        <div class="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
+        <div class="mx-auto grid max-w-6xl gap-5 lg:grid-cols-3">
           <article
             v-for="(plan, index) in pricingPlans"
             :key="plan.name"
             :ref="revealRef('fadeUp', index * 100)"
             class="ca-card flex flex-col p-6 transition"
-            :class="plan.popular ? 'ring-2 ring-[color:var(--ca-gold-border)]' : ''"
+            :class="(plan.action === 'buy_android' && os === 'android') || (plan.action === 'buy_desktop' && os !== 'android') ? 'ring-2 ring-[color:var(--ca-gold-border)]' : ''"
           >
-            <div v-if="plan.popular" class="mb-3 flex flex-wrap items-center gap-2">
+            <div v-if="plan.action === 'buy_desktop'" class="mb-3 flex flex-wrap items-center gap-2">
               <span
                 class="ca-pill-gold px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em]"
               >
@@ -502,15 +710,44 @@ const relatedItems = computed(
                 {{ idrCheckoutCopy.badge }}
               </span>
             </div>
+            <div v-else-if="plan.action === 'buy_android'" class="mb-3 flex flex-wrap items-center gap-2">
+              <span
+                class="ca-pill-gold px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em]"
+              >
+                {{ t('solutions.downloader.pricing.androidLabel') }}
+              </span>
+              <span
+                v-if="showAndroidIdrPrice && androidIdrCheckoutCopy"
+                class="ca-pill-emerald px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em]"
+              >
+                {{ androidIdrCheckoutCopy.badge }}
+              </span>
+            </div>
 
             <h3 class="text-lg font-display font-bold text-[var(--ca-text)]">
               {{ plan.name }}
             </h3>
             <p class="mt-1 text-3xl font-bold text-[var(--ca-text)]">
-              {{ plan.action === 'buy' && showIdrCheckout && idrCheckoutCopy ? idrCheckoutCopy.price : plan.price }}
+              <template v-if="plan.action === 'buy_desktop' && showIdrCheckout && idrCheckoutCopy">
+                {{ idrCheckoutCopy.price }}
+              </template>
+              <template v-else-if="plan.action === 'buy_android' && showAndroidIdrPrice && androidIdrCheckoutCopy">
+                {{ androidIdrCheckoutCopy.price }}
+              </template>
+              <template v-else>
+                {{ plan.price }}
+              </template>
             </p>
             <p class="mt-2 text-sm text-[var(--ca-muted)]">
-              {{ plan.action === 'buy' && showIdrCheckout && idrCheckoutCopy ? idrCheckoutCopy.description : plan.description }}
+              <template v-if="plan.action === 'buy_desktop' && showIdrCheckout && idrCheckoutCopy">
+                {{ idrCheckoutCopy.description }}
+              </template>
+              <template v-else-if="plan.action === 'buy_android' && showAndroidIdrPrice && androidIdrCheckoutCopy">
+                {{ androidIdrCheckoutCopy.description }}
+              </template>
+              <template v-else>
+                {{ plan.description }}
+              </template>
             </p>
 
             <ul class="mt-5 flex-1 space-y-2.5">
@@ -527,20 +764,19 @@ const relatedItems = computed(
             <a
               v-if="plan.action === 'download'"
               :href="primaryDl.url"
-              class="mt-6"
-              :class="plan.popular ? 'ca-btn-primary' : 'ca-btn-secondary'"
+              class="mt-6 ca-btn-secondary"
               @click="trackDownload('pricing', primaryDl.os, primaryDl.url)"
             >
               {{ plan.cta }}
             </a>
-            <template v-else-if="plan.action === 'buy'">
+            <template v-else-if="plan.action === 'buy_desktop'">
               <template v-if="showIdrCheckout && idrCheckoutCopy">
                 <a
                   :href="mayarBuyHref"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="mt-6 ca-btn-primary"
-                  @click="trackCheckout('mayar_idr', mayarBuyHref)"
+                  @click="trackCheckout('desktop', 'mayar_idr', mayarBuyHref)"
                 >
                   {{ idrCheckoutCopy.ctaPrimary }}
                 </a>
@@ -549,7 +785,7 @@ const relatedItems = computed(
                   target="_blank"
                   rel="noopener noreferrer"
                   class="mt-3 text-center text-xs font-medium text-[var(--ca-subtle)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-text)]"
-                  @click="trackCheckout('gumroad_usd', gumroadBuyHref)"
+                  @click="trackCheckout('desktop', 'gumroad_usd', gumroadBuyHref)"
                 >
                   {{ idrCheckoutCopy.ctaGlobal }}
                 </a>
@@ -559,12 +795,57 @@ const relatedItems = computed(
                 :href="gumroadBuyHref"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="mt-6"
-                :class="plan.popular ? 'ca-btn-primary' : 'ca-btn-secondary'"
-                @click="trackCheckout('gumroad_usd', gumroadBuyHref)"
+                class="mt-6 ca-btn-primary"
+                @click="trackCheckout('desktop', 'gumroad_usd', gumroadBuyHref)"
               >
                 {{ plan.cta }}
               </a>
+            </template>
+            <template v-else-if="plan.action === 'buy_android'">
+              <template v-if="androidCheckout.showMayarIdr && androidIdrCheckoutCopy">
+                <a
+                  :href="androidCheckout.mayarHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-6 ca-btn-primary"
+                  @click="trackCheckout('android', 'mayar_idr', androidCheckout.mayarHref)"
+                >
+                  {{ androidIdrCheckoutCopy.ctaPrimary }}
+                </a>
+                <a
+                  v-if="androidCheckout.gumroadHref"
+                  :href="androidCheckout.gumroadHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-3 text-center text-xs font-medium text-[var(--ca-subtle)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-text)]"
+                  @click="trackCheckout('android', 'gumroad_usd', androidCheckout.gumroadHref)"
+                >
+                  {{ androidIdrCheckoutCopy.ctaGlobal }}
+                </a>
+              </template>
+              <a
+                v-else-if="androidCheckout.gumroadHref"
+                :href="androidCheckout.gumroadHref"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-6 ca-btn-primary"
+                @click="trackCheckout('android', 'gumroad_usd', androidCheckout.gumroadHref)"
+              >
+                {{ plan.cta }}
+              </a>
+              <template v-else>
+                <a
+                  :href="DOWNLOADS.android"
+                  class="mt-6"
+                  :class="os === 'android' ? 'ca-btn-primary' : 'ca-btn-secondary'"
+                  @click="trackDownload('pricing_android_standby', 'android', DOWNLOADS.android)"
+                >
+                  {{ androidStandbyCopy?.cta || plan.cta }}
+                </a>
+                <p v-if="androidStandbyCopy?.note" class="mt-2.5 text-center text-xs text-[var(--ca-subtle)]">
+                  {{ androidStandbyCopy.note }}
+                </p>
+              </template>
             </template>
           </article>
         </div>

@@ -1,4 +1,4 @@
-export type CadPlatformTag = 'macOS' | 'Windows' | 'Extension'
+export type CadPlatformTag = 'macOS' | 'Windows' | 'Android' | 'Extension'
 
 export interface CadChangelogEntry {
     version: string
@@ -16,27 +16,50 @@ export interface CadChangelogEntry {
 
 /**
  * Public release history for CoreAsia Download Manager (/downloader/changelog).
- * Mirrors CHANGELOG.md without disclosing internal engine or third-party vendor names.
+ * Mirrors public release milestones without disclosing internal engine or third-party platform names.
  */
 export const CAD_CHANGELOG: CadChangelogEntry[] = [
+    {
+        version: '1.0.0',
+        date: '2026-12-19',
+        platforms: ['Android'],
+        summary: {
+            id: 'Peluncuran CoreAsia Download Manager untuk Android 8.0+ (Direct APK) dengan lisensi Android mandiri (1 perangkat Android) dan pembaruan otomatis terverifikasi SHA-256.',
+            en: 'Launch of CoreAsia Download Manager for Android 8.0+ (Direct APK) with a standalone Android license (1 Android device) and SHA-256 verified self-updates.',
+        },
+        highlights: {
+            id: [
+                'Aplikasi Android 8.0+ (arm64-v8a) kini tersedia sebagai Direct APK di coreasia.id lengkap dengan Share Sheet instan, Quick Grab (Tile & Notifikasi), Media Grabber 4 kategori, dan pembaruan mandiri terverifikasi SHA-256 serta tanda tangan APK.',
+                'Hadir dengan Lisensi Android mandiri (1 perangkat Android, sekali bayar tanpa langganan, dapat dipindah 1 kali per 30 hari), terpisah dari Lisensi Desktop (1 Mac + 1 Windows).',
+                'Dukungan masa tenggang luring (offline grace) 14 hari pada perangkat Android beserta revalidasi latar belakang otomatis.',
+                'Halaman produk dan konsol admin diperbarui dengan deteksi OS Android otomatis, panduan pemasangan Direct APK, dan analitik perangkat lintas platform.',
+            ],
+            en: [
+                'Android 8.0+ (arm64-v8a) app now available as a Direct APK from coreasia.id with instant Share Sheet capture, Quick Grab shortcuts, 4-category Media Grabber, and built-in SHA-256 plus APK signature self-updater.',
+                'Ships with a standalone Android License (1 Android device, one-time payment with no subscription, transferable once every 30 days), separate from the Desktop License (1 Mac + 1 Windows).',
+                'Includes a 14-day offline grace window on Android with automatic background license revalidation.',
+                'Updated product page and admin console with automatic Android detection, Direct APK install guide, and cross-platform device analytics.',
+            ],
+        },
+    },
     {
         version: '1.9.2',
         date: '2026-12-18',
         platforms: ['macOS', 'Windows', 'Extension'],
         summary: {
             id: 'Pengikatan perangkat Windows lebih stabil saat ganti Wi-Fi/VPN, sinkronisasi lisensi lintas platform, dan perbaikan ekstensi peramban.',
-            en: 'More stable Windows device binding across Wi-Fi/VPN changes, dual-platform license polish, and browser extension reliability fixes.',
+            en: 'More stable Windows device binding across Wi-Fi/VPN changes, cross-platform license polish, and browser extension reliability fixes.',
         },
         highlights: {
             id: [
                 'Pengenal perangkat Windows kini membaca identitas sistem yang stabil sehingga ganti Wi-Fi, Ethernet, atau VPN tidak memicu konflik aktivasi (migrasi otomatis untuk pengguna v1.9.1 tanpa memakan kuota pindah perangkat).',
-                'Email pengiriman lisensi kini menyertakan tautan unduhan macOS & Windows sekaligus beserta panduan aktivasi cepat.',
+                'Email pengiriman lisensi kini menyertakan tautan unduhan lengkap beserta panduan aktivasi cepat.',
                 'Perbaikan deteksi media dan pembersihan izin ekstensi pada Chrome, Edge, dan Firefox.',
                 'Halaman panduan (FAQ) dan catatan rilis (Changelog) kini dapat diakses langsung dari coreasia.id.',
             ],
             en: [
                 'Windows device activation now binds to a stable system identifier so switching Wi-Fi, Ethernet, or VPN no longer triggers false device conflicts (existing v1.9.1 installs migrate automatically without using your transfer quota).',
-                'Purchase confirmation emails now include both macOS and Windows download links along with quick-start guidance.',
+                'Purchase confirmation emails now include direct installer links along with quick-start guidance.',
                 'Improved media detection and tightened extension permissions across Chrome, Edge, and Firefox.',
                 'Added dedicated FAQ and public Changelog pages on coreasia.id.',
             ],
@@ -47,17 +70,17 @@ export const CAD_CHANGELOG: CadChangelogEntry[] = [
         date: '2026-08-15',
         platforms: ['macOS', 'Windows'],
         summary: {
-            id: 'Satu lisensi kini mencakup 1 Mac + 1 PC Windows, perbaikan buka otomatis saat login di macOS, dan tampilan installer Windows yang diperbarui.',
-            en: 'One license now covers 1 Mac + 1 Windows PC, fixed Launch at Login on macOS, and a refreshed Windows installer.',
+            id: 'Dukungan lisensi ganda lintas platform macOS dan Windows, perbaikan buka otomatis saat login di macOS, dan tampilan installer Windows yang diperbarui.',
+            en: 'Cross-platform licensing for macOS and Windows, fixed Launch at Login on macOS, and a refreshed Windows installer.',
         },
         highlights: {
             id: [
-                'Kebijakan lisensi ganda: satu Lifetime License berlaku serentak untuk 1 Mac (Apple Silicon) dan 1 PC Windows (slot perangkat terpisah).',
+                'Dukungan aktivasi lintas sistem operasi dengan slot perangkat terpisah untuk macOS (Apple Silicon) dan Windows.',
                 'Perbaikan opsi jalankan otomatis saat login di macOS.',
                 'Installer Windows diperbarui dengan ikon CoreAsia dan alur pemasangan per-pengguna tanpa hak administrator.',
             ],
             en: [
-                'Dual-platform licensing: a single Lifetime License now activates simultaneously on 1 Mac (Apple Silicon) and 1 Windows PC with separate device slots.',
+                'Cross-platform activation with independent device slots for macOS (Apple Silicon) and Windows.',
                 'Fixed Launch at Login behavior on macOS.',
                 'Redesigned Windows installer featuring the CoreAsia icon and per-user installation without admin privileges.',
             ],

@@ -114,6 +114,13 @@ type PaymentsConfig struct {
 	GumroadPingToken string `yaml:"gumroad_ping_token" env:"GUMROAD_PING_TOKEN"`
 	// GumroadSellerID (opsional) — bila diisi, field seller_id ping harus cocok.
 	GumroadSellerID string `yaml:"gumroad_seller_id" env:"GUMROAD_SELLER_ID"`
+	// CADAndroidMayarProductID (opsional) — ID produk Mayar khusus SKU standalone
+	// CoreAsia Download Manager Android (`cad_android`). Jika kosong, deteksi tetap
+	// menggunakan substring "android" pada data.productName.
+	CADAndroidMayarProductID string `yaml:"cad_android_mayar_product_id" env:"CAD_ANDROID_MAYAR_PRODUCT_ID"`
+	// CADAndroidGumroadPermalink — slug produk Gumroad khusus SKU standalone
+	// CoreAsia Download Manager Android (`cad_android`). Default "cad-android".
+	CADAndroidGumroadPermalink string `yaml:"cad_android_gumroad_permalink" env:"CAD_ANDROID_GUMROAD_PERMALINK" env-default:"cad-android"`
 }
 
 type CORSConfig struct {

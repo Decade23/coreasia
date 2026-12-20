@@ -3,13 +3,15 @@
  * licenses, devices/installations, and analytics.
  */
 
+import type { CadPlatformCounts } from '~/utils/cadCheckout'
+
 export interface CadLicense {
   id: string
   key_masked: string
   email: string | null
   holder_name?: string | null
   tier: string
-  /** "cad" | "mounter" — baris lama tanpa field ini dianggap "cad". */
+  /** "cad" | "cad_android" | "mounter" — baris lama tanpa field ini dianggap "cad". */
   product?: string
   status: string
   order_ref: string | null
@@ -51,6 +53,8 @@ export interface CadSummary {
   unsold_pool: number
   total_devices: number
   active_devices: number
+  by_platform?: CadPlatformCounts
+  events_by_platform?: CadPlatformCounts
   by_version: CadCount[]
   by_os: CadCount[]
   by_country: CadCount[]
@@ -74,6 +78,7 @@ export const useCadConsole = () => {
   // refetch internal setelah mutasi (generate/import/revoke/delete) tetap memakai
   // filter yang sedang aktif di UI.
   const licenseProduct = ref('')
+  const devicePlatform = ref('')
 
   const fetchLicenses = async (product?: string) => {
     if (product !== undefined) licenseProduct.value = product
@@ -91,10 +96,14 @@ export const useCadConsole = () => {
     }
   }
 
-  const fetchDevices = async () => {
+  const fetchDevices = async (platform?: string) => {
+    if (platform !== undefined) devicePlatform.value = platform
     loading.value = true
     try {
-      const res = await api.get<CadDevice[]>('/admin/cad/devices')
+      const res = await api.get<CadDevice[]>(
+        '/admin/cad/devices',
+        devicePlatform.value ? { platform: devicePlatform.value } : undefined,
+      )
       devices.value = res.data || []
     } catch {
       toast.error(tc('cad.loadFailed'))

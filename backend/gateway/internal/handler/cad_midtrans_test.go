@@ -151,8 +151,8 @@ func TestPurchaseWebhookMidtrans_SignatureSettlementAndRefundRevoke(t *testing.T
 	if lic.Notes == nil || !strings.Contains(*lic.Notes, "ref=landing-id") || !strings.Contains(*lic.Notes, "channel=midtrans-fallback") {
 		t.Fatalf("unexpected notes: %v", lic.Notes)
 	}
-	if len(mailer.sent) != 1 || mailer.sent[0].delivery.WinDownloadURL == "" {
-		t.Fatalf("expected dual Mac+Win email, got %+v", mailer.sent)
+	if len(mailer.sent) != 1 || mailer.sent[0].delivery.WinDownloadURL == "" || mailer.sent[0].delivery.AndroidDownloadURL != "" {
+		t.Fatalf("expected Mac+Win only email, got %+v", mailer.sent)
 	}
 
 	// 3. Duplicate settlement -> idempotent, zero extra email.

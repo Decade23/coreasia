@@ -99,6 +99,9 @@ func TestLicenseDeliveryDualPlatformVsMacOnlyAndEscaping(t *testing.T) {
 	if strings.Contains(cadHTML, "<script>") {
 		t.Fatal("license delivery HTML must escape license key")
 	}
+	if strings.Contains(cadHTML, "Android (.apk)") || strings.Contains(cadHTML, ".apk") {
+		t.Fatal("Desktop CAD HTML email must NOT contain Android APK link")
+	}
 	for _, want := range []string{
 		html.EscapeString(cadDelivery.LicenseKey),
 		cadDelivery.MacDownloadURL,
@@ -113,9 +116,56 @@ func TestLicenseDeliveryDualPlatformVsMacOnlyAndEscaping(t *testing.T) {
 		}
 	}
 	cadText := licenseDeliveryText(cadDelivery)
+	if strings.Contains(cadText, ".apk") || strings.Contains(cadText, "Android") {
+		t.Fatal("Desktop CAD text email must NOT contain Android link or mention")
+	}
 	for _, want := range []string{cadDelivery.MacDownloadURL, cadDelivery.WinDownloadURL, "1 Mac + 1 Windows", "hello@coreasia.id"} {
 		if !strings.Contains(cadText, want) {
 			t.Fatalf("CAD text email missing %q", want)
+		}
+	}
+
+	androidOnly := LicenseDelivery{
+		ProductName:        "CoreAsia Download Manager Android",
+		LicenseKey:         "CAD-AND-KEY-123",
+		MacDownloadURL:     "",
+		WinDownloadURL:     "",
+		AndroidDownloadURL: "https://assets.coreasia.id/CoreAsia-Download-Manager.apk",
+		SupportEmail:       "hello@coreasia.id",
+		RecoverURL:         "https://coreasia.id/downloader/recover",
+		FAQURL:             "https://coreasia.id/downloader/faq",
+	}
+	androidHTML := licenseDeliveryHTML(androidOnly)
+	for _, want := range []string{
+		androidOnly.ProductName,
+		androidOnly.LicenseKey,
+		androidOnly.AndroidDownloadURL,
+		"Unduh Android (.apk)",
+		"1 Lisensi = 1 Perangkat Android",
+		"Install unknown apps",
+	} {
+		if !strings.Contains(androidHTML, want) {
+			t.Fatalf("Android-only HTML email missing %q", want)
+		}
+	}
+	for _, banned := range []string{".dmg", ".exe", "macOS", "Windows", "1 Mac"} {
+		if strings.Contains(androidHTML, banned) {
+			t.Fatalf("Android-only HTML email must NOT mention %q", banned)
+		}
+	}
+	androidText := licenseDeliveryText(androidOnly)
+	for _, want := range []string{
+		androidOnly.AndroidDownloadURL,
+		"1 Lisensi = 1 Perangkat Android",
+		"Install unknown apps",
+	} {
+		if !strings.Contains(androidText, want) {
+			t.Fatalf("Android-only text email missing %q", want)
+		}
+	}
+	for _, banned := range []string{".dmg", ".exe", "macOS", "Windows", "1 Mac"} {
+		if strings.Contains(androidText, banned) {
+			t.Fatalf("Android-only text email must NOT mention %q", banned)
 		}
 	}
 
@@ -126,10 +176,46 @@ func TestLicenseDeliveryDualPlatformVsMacOnlyAndEscaping(t *testing.T) {
 		WinDownloadURL: "",
 	}
 	mounterHTML := licenseDeliveryHTML(mounterDelivery)
-	if strings.Contains(mounterHTML, "Windows (.exe)") || strings.Contains(mounterHTML, "1 Mac + 1 Windows") {
-		t.Fatal("Mounter email must NOT contain Windows installer or dual-platform text")
+	if strings.Contains(mounterHTML, "Windows (.exe)") || strings.Contains(mounterHTML, "Android (.apk)") || strings.Contains(mounterHTML, "1 Mac + 1 Windows") {
+		t.Fatal("Mounter email must NOT contain Windows/Android installer or multi-platform text")
 	}
 	if !strings.Contains(mounterHTML, mounterDelivery.MacDownloadURL) {
 		t.Fatal("Mounter HTML email missing macOS DMG link")
+	}
+
+	cadTriple := LicenseDelivery{
+		ProductName:        "CoreAsia Download Manager",
+		LicenseKey:         "CAD-TRIPLE-KEY-789",
+		MacDownloadURL:     "https://assets.coreasia.id/CoreAsia-Download-Manager.dmg",
+		WinDownloadURL:     "https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe",
+		AndroidDownloadURL: "https://assets.coreasia.id/CoreAsia-Download-Manager.apk",
+		SupportEmail:       "hello@coreasia.id",
+		RecoverURL:         "https://coreasia.id/downloader/recover",
+		FAQURL:             "https://coreasia.id/downloader/faq",
+	}
+	tripleHTML := licenseDeliveryHTML(cadTriple)
+	for _, want := range []string{
+		cadTriple.MacDownloadURL,
+		cadTriple.WinDownloadURL,
+		cadTriple.AndroidDownloadURL,
+		"Unduh Android (.apk)",
+		"1 Lisensi = 1 Mac + 1 Windows + 1 Android",
+		"Install unknown apps",
+	} {
+		if !strings.Contains(tripleHTML, want) {
+			t.Fatalf("CAD triple-platform HTML email missing %q", want)
+		}
+	}
+	tripleText := licenseDeliveryText(cadTriple)
+	for _, want := range []string{
+		cadTriple.MacDownloadURL,
+		cadTriple.WinDownloadURL,
+		cadTriple.AndroidDownloadURL,
+		"1 Lisensi = 1 Mac + 1 Windows + 1 Android",
+		"Install unknown apps",
+	} {
+		if !strings.Contains(tripleText, want) {
+			t.Fatalf("CAD triple-platform text email missing %q", want)
+		}
 	}
 }

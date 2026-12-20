@@ -21,20 +21,25 @@ func NewCADRepo(pool *pgxpool.Pool) *CADRepo {
 }
 
 func normalizeCADLicenseDefaults(l *model.CADLicense) {
-	if strings.TrimSpace(l.Product) == "" {
+	l.Product = strings.ToLower(strings.TrimSpace(l.Product))
+	if l.Product == "" {
 		l.Product = "cad"
 	}
 	if strings.TrimSpace(l.Platform) == "" {
-		if l.Product == "cad" {
+		switch l.Product {
+		case "cad":
 			l.Platform = "universal"
-		} else {
+		case "cad_android":
+			l.Platform = "android"
+		default:
 			l.Platform = "macos"
 		}
 	}
 	if l.DeviceLimit <= 0 {
-		if l.Product == "cad" {
+		switch l.Product {
+		case "cad":
 			l.DeviceLimit = 2
-		} else {
+		default:
 			l.DeviceLimit = 1
 		}
 	}
@@ -258,7 +263,7 @@ func (r *CADRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
-// ImportBatch inserts pre-generated CAD keys (universal, 1 Mac + 1 Windows),
+// ImportBatch inserts pre-generated CAD Desktop keys (universal, 1 Mac + 1 Windows),
 // skipping duplicates. Returns inserted count.
 func (r *CADRepo) ImportBatch(ctx context.Context, keys []string, tier string, createdBy *uuid.UUID) (int, error) {
 	if tier == "" {
@@ -280,7 +285,7 @@ func (r *CADRepo) ImportBatch(ctx context.Context, keys []string, tier string, c
 	return inserted, nil
 }
 
-// AssignNextUnsoldLicense claims a CAD license key from the unsold pool idempotently.
+// AssignNextUnsoldLicense claims a CAD Desktop license key from the unsold pool idempotently.
 // Checks both prefixed orderRef ("mayar:<txnID>") and legacyOrderRef ("<txnID>")
 // under a transaction-scoped advisory lock, and defensively ensures platform='universal'
 // and device_limit>=2 plus channel=mayar-id attribution notes.
@@ -384,8 +389,8 @@ func (r *CADRepo) FindInstallationByID(ctx context.Context, licenseID, installID
 }
 
 // FindActiveInstallationOther finds another ACTIVE device on the SAME platform.
-// Slot dihitung per platform (1 macOS + 1 Windows), jadi Mac yang aktif tidak
-// memblokir aktivasi di Windows — hanya Mac lain yang memblokir Mac.
+// Slot dihitung per platform (1 macOS + 1 Windows + 1 Android), jadi perangkat
+// aktif pada OS lain tidak saling memblokir — hanya perangkat lain pada OS sama.
 func (r *CADRepo) FindActiveInstallationOther(ctx context.Context, licenseID uuid.UUID, deviceHash, platform string) (*model.CADInstallation, error) {
 	var i model.CADInstallation
 	err := r.pool.QueryRow(ctx,
@@ -496,7 +501,8 @@ func (r *CADRepo) SetHolderName(ctx context.Context, licenseID uuid.UUID, name s
 	return err
 }
 
-// TouchInstallation refreshes last_seen + version info for an existing device.
+// TouchInstallation refreshes last_seen + version info for an existing device
+// and clears revoked (used by explicit Activate flow only).
 func (r *CADRepo) TouchInstallation(ctx context.Context, id uuid.UUID, appVersion, osVersion *string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE public.cad_installations SET last_seen=now(), app_version=COALESCE($2,app_version), os_version=COALESCE($3,os_version), revoked=false WHERE id=$1`,
@@ -504,23 +510,48 @@ func (r *CADRepo) TouchInstallation(ctx context.Context, id uuid.UUID, appVersio
 	return err
 }
 
-// ListInstallations returns recent devices (optionally filtered by license),
-// including the per-installation platform column for dual-platform display.
-func (r *CADRepo) ListInstallations(ctx context.Context, licenseID *uuid.UUID, limit int) ([]model.CADInstallation, error) {
+// TouchActiveInstallation refreshes last_seen + version info ONLY when the row
+// is currently active (revoked=false). NEVER clears revoked=true; returns rows
+// affected (0 means missing or concurrently revoked).
+func (r *CADRepo) TouchActiveInstallation(ctx context.Context, id uuid.UUID, appVersion, osVersion *string) (int64, error) {
+	ct, err := r.pool.Exec(ctx,
+		`UPDATE public.cad_installations
+		 SET last_seen=now(),
+		     app_version=COALESCE($2,app_version),
+		     os_version=COALESCE($3,os_version)
+		 WHERE id=$1 AND revoked=false`,
+		id, appVersion, osVersion)
+	if err != nil {
+		return 0, fmt.Errorf("touching active installation: %w", err)
+	}
+	return ct.RowsAffected(), nil
+}
+
+// ListInstallations returns recent devices (optionally filtered by license and/or
+// platform), including the per-installation platform column for multi-platform display.
+func (r *CADRepo) ListInstallations(ctx context.Context, licenseID *uuid.UUID, platform *string, limit int) ([]model.CADInstallation, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 200
 	}
-	var rows pgx.Rows
-	var err error
+	var conds []string
+	var args []any
 	if licenseID != nil {
-		rows, err = r.pool.Query(ctx,
-			`SELECT id, license_id, device_hash, platform, app_version, os_version, revoked, first_seen, last_seen
-			 FROM public.cad_installations WHERE license_id=$1 ORDER BY last_seen DESC LIMIT $2`, *licenseID, limit)
-	} else {
-		rows, err = r.pool.Query(ctx,
-			`SELECT id, license_id, device_hash, platform, app_version, os_version, revoked, first_seen, last_seen
-			 FROM public.cad_installations ORDER BY last_seen DESC LIMIT $1`, limit)
+		args = append(args, *licenseID)
+		conds = append(conds, fmt.Sprintf("license_id=$%d", len(args)))
 	}
+	if platform != nil && strings.TrimSpace(*platform) != "" {
+		args = append(args, strings.ToLower(strings.TrimSpace(*platform)))
+		conds = append(conds, fmt.Sprintf("platform=$%d", len(args)))
+	}
+	query := `SELECT id, license_id, device_hash, platform, app_version, os_version, revoked, first_seen, last_seen
+			  FROM public.cad_installations`
+	if len(conds) > 0 {
+		query += " WHERE " + strings.Join(conds, " AND ")
+	}
+	args = append(args, limit)
+	query += fmt.Sprintf(" ORDER BY last_seen DESC LIMIT $%d", len(args))
+
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("listing installations: %w", err)
 	}
@@ -541,9 +572,9 @@ func (r *CADRepo) ListInstallations(ctx context.Context, licenseID *uuid.UUID, l
 
 func (r *CADRepo) InsertEvent(ctx context.Context, e *model.CADTelemetryRequest, country *string) error {
 	_, err := r.pool.Exec(ctx,
-		`INSERT INTO public.cad_analytics_events (install_id, event_type, app_version, os_version, country)
-		 VALUES ($1,$2,$3,$4,$5)`,
-		e.InstallID, e.EventType, e.AppVersion, e.OSVersion, country)
+		`INSERT INTO public.cad_analytics_events (install_id, event_type, app_version, os_version, platform, country)
+		 VALUES ($1,$2,$3,$4,$5,$6)`,
+		e.InstallID, e.EventType, e.AppVersion, e.OSVersion, e.Platform, country)
 	return err
 }
 
@@ -559,6 +590,26 @@ func (r *CADRepo) Summary(ctx context.Context) (*model.CADAnalyticsSummary, erro
 	_ = r.pool.QueryRow(ctx, `SELECT count(*) FROM public.cad_licenses WHERE product='cad' AND status='active' AND order_ref IS NULL`).Scan(&s.UnsoldPool)
 	_ = r.pool.QueryRow(ctx, `SELECT count(*) FROM public.cad_installations WHERE revoked=false`).Scan(&s.TotalDevices)
 	_ = r.pool.QueryRow(ctx, `SELECT count(*) FROM public.cad_installations WHERE revoked=false AND last_seen > now() - interval '30 days'`).Scan(&s.ActiveDevices)
+
+	s.ByPlatform = r.platformBreakdown(ctx, `
+		SELECT lower(platform), count(*)
+		FROM public.cad_installations
+		WHERE revoked = false
+		GROUP BY lower(platform)`)
+	s.EventsByPlatform = r.platformBreakdown(ctx, `
+		SELECT COALESCE(
+		           NULLIF(lower(platform), ''),
+		           CASE
+		               WHEN lower(COALESCE(os_version, '')) LIKE 'android%' THEN 'android'
+		               WHEN lower(COALESCE(os_version, '')) LIKE 'windows%' THEN 'windows'
+		               WHEN lower(COALESCE(os_version, '')) LIKE 'macos%' OR lower(COALESCE(os_version, '')) LIKE 'darwin%' THEN 'macos'
+		               ELSE ''
+		           END
+		       ) AS plat,
+		       count(distinct install_id)
+		FROM public.cad_analytics_events
+		WHERE created_at > now() - interval '30 days'
+		GROUP BY plat`)
 
 	s.ByVersion = r.countBy(ctx, `SELECT COALESCE(app_version,'unknown'), count(*) FROM public.cad_installations WHERE revoked=false GROUP BY app_version ORDER BY count(*) DESC LIMIT 10`)
 	s.ByOS = r.countBy(ctx, `SELECT COALESCE(os_version,'unknown'), count(*) FROM public.cad_installations WHERE revoked=false GROUP BY os_version ORDER BY count(*) DESC LIMIT 10`)
@@ -582,7 +633,7 @@ func (r *CADRepo) Summary(ctx context.Context) (*model.CADAnalyticsSummary, erro
 		       ) AS src,
 		       count(*)
 		FROM public.cad_licenses
-		WHERE product = 'cad' AND order_ref IS NOT NULL
+		WHERE product IN ('cad', 'cad_android') AND order_ref IS NOT NULL
 		GROUP BY src
 		ORDER BY count(*) DESC
 		LIMIT 15`)
@@ -601,6 +652,21 @@ func (r *CADRepo) Summary(ctx context.Context) (*model.CADAnalyticsSummary, erro
 		}
 	}
 	return s, nil
+}
+
+func (r *CADRepo) platformBreakdown(ctx context.Context, query string) model.CADPlatformBreakdown {
+	var b model.CADPlatformBreakdown
+	for _, row := range r.countBy(ctx, query) {
+		switch strings.ToLower(strings.TrimSpace(row.Label)) {
+		case "macos":
+			b.MacOS = row.Count
+		case "windows":
+			b.Windows = row.Count
+		case "android":
+			b.Android = row.Count
+		}
+	}
+	return b
 }
 
 func (r *CADRepo) countBy(ctx context.Context, query string) []model.CADCount {
