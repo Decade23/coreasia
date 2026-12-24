@@ -283,10 +283,10 @@ func (h *CADHandler) productProfile(code string) (cadProductProfile, bool) {
 
 // cadAllowedEvents whitelists telemetry events; unknown events are rejected.
 var cadAllowedEvents = map[string]bool{
-	"install": true, "app_open": true, "activate": true,
+	"install": true, "app_open": true, "activate": true, "deactivate": true,
 	"download_started": true, "download_completed": true,
 	"format_selected": true, "update_applied": true, "crash": true,
-	"paywall_shown": true, "buy_click": true,
+	"trial_expired": true, "paywall_shown": true, "buy_click": true,
 }
 
 // ───────────────────────── Admin: licenses ─────────────────────────

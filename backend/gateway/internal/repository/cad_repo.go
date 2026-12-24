@@ -580,9 +580,12 @@ func (r *CADRepo) InsertEvent(ctx context.Context, e *model.CADTelemetryRequest,
 
 func (r *CADRepo) Summary(ctx context.Context) (*model.CADAnalyticsSummary, error) {
 	s := &model.CADAnalyticsSummary{
-		DailyActive: []model.CADTimePoint{},
-		Funnel30d:   []model.CADCount{},
-		SalesByRef:  []model.CADCount{},
+		TrialCohorts:     model.CADTrialCohortSummary{TrialWindowDays: 5},
+		DailyActive:      []model.CADTimePoint{},
+		DailyInstalls:    []model.CADTimePoint{},
+		DailyActivations: []model.CADTimePoint{},
+		Funnel30d:        []model.CADCount{},
+		SalesByRef:       []model.CADCount{},
 	}
 
 	_ = r.pool.QueryRow(ctx, `SELECT count(*) FROM public.cad_licenses`).Scan(&s.TotalLicenses)
@@ -590,6 +593,71 @@ func (r *CADRepo) Summary(ctx context.Context) (*model.CADAnalyticsSummary, erro
 	_ = r.pool.QueryRow(ctx, `SELECT count(*) FROM public.cad_licenses WHERE product='cad' AND status='active' AND order_ref IS NULL`).Scan(&s.UnsoldPool)
 	_ = r.pool.QueryRow(ctx, `SELECT count(*) FROM public.cad_installations WHERE revoked=false`).Scan(&s.TotalDevices)
 	_ = r.pool.QueryRow(ctx, `SELECT count(*) FROM public.cad_installations WHERE revoked=false AND last_seen > now() - interval '30 days'`).Scan(&s.ActiveDevices)
+
+	// Engagement windows: DAU (24h), WAU (7d), MAU (30d), and new install velocity.
+	_ = r.pool.QueryRow(ctx, `
+		SELECT
+			count(distinct install_id) FILTER (WHERE created_at > now() - interval '24 hours'),
+			count(distinct install_id) FILTER (WHERE created_at > now() - interval '7 days'),
+			count(distinct install_id),
+			count(distinct install_id) FILTER (WHERE event_type = 'install' AND created_at > now() - interval '7 days'),
+			count(distinct install_id) FILTER (WHERE event_type = 'install')
+		FROM public.cad_analytics_events
+		WHERE created_at > now() - interval '30 days'`).
+		Scan(
+			&s.Engagement.DAU,
+			&s.Engagement.WAU,
+			&s.Engagement.MAU,
+			&s.Engagement.Installs7d,
+			&s.Engagement.Installs30d,
+		)
+	s.Engagement.StickinessPct = pct1(s.Engagement.DAU, s.Engagement.MAU)
+
+	// 5-day free trial cohorts across unique anonymous installs seen in the last 30 days.
+	_ = r.pool.QueryRow(ctx, `
+		WITH cohorts AS (
+			SELECT
+				install_id,
+				min(created_at) AS first_seen,
+				bool_or(event_type = 'activate') AS is_activated,
+				bool_or(event_type = 'trial_expired') AS hit_expired
+			FROM public.cad_analytics_events
+			WHERE created_at > now() - interval '30 days'
+			GROUP BY install_id
+		)
+		SELECT
+			count(*) FILTER (WHERE NOT is_activated AND first_seen >= now() - interval '5 days'),
+			count(*) FILTER (WHERE NOT is_activated AND first_seen <  now() - interval '5 days'),
+			count(*) FILTER (WHERE is_activated),
+			count(*) FILTER (WHERE hit_expired)
+		FROM cohorts`).
+		Scan(
+			&s.TrialCohorts.ActiveTrials,
+			&s.TrialCohorts.ExpiredUnconverted,
+			&s.TrialCohorts.ConvertedPaid30d,
+			&s.TrialCohorts.TrialExpired30d,
+		)
+
+	// Download completion health and client stability over the last 30 days.
+	_ = r.pool.QueryRow(ctx, `
+		SELECT
+			count(*) FILTER (WHERE event_type = 'download_started'),
+			count(*) FILTER (WHERE event_type = 'download_completed'),
+			count(*) FILTER (WHERE event_type = 'crash'),
+			count(*) FILTER (WHERE event_type = 'update_applied')
+		FROM public.cad_analytics_events
+		WHERE created_at > now() - interval '30 days'`).
+		Scan(
+			&s.DownloadHealth.Started30d,
+			&s.DownloadHealth.Completed30d,
+			&s.DownloadHealth.Crashes30d,
+			&s.DownloadHealth.Updates30d,
+		)
+	if rate := pct1(s.DownloadHealth.Completed30d, s.DownloadHealth.Started30d); rate > 100 {
+		s.DownloadHealth.SuccessRatePct = 100
+	} else {
+		s.DownloadHealth.SuccessRatePct = rate
+	}
 
 	s.ByPlatform = r.platformBreakdown(ctx, `
 		SELECT lower(platform), count(*)
@@ -617,7 +685,13 @@ func (r *CADRepo) Summary(ctx context.Context) (*model.CADAnalyticsSummary, erro
 
 	s.Funnel30d = r.countBy(ctx, `
 		WITH stages(stage, ord) AS (
-			VALUES ('install', 1), ('download_started', 2), ('paywall_shown', 3), ('buy_click', 4), ('activate', 5)
+			VALUES
+				('install', 1),
+				('download_started', 2),
+				('download_completed', 3),
+				('paywall_shown', 4),
+				('buy_click', 5),
+				('activate', 6)
 		)
 		SELECT st.stage, COALESCE(count(distinct e.install_id), 0)
 		FROM stages st
@@ -625,6 +699,14 @@ func (r *CADRepo) Summary(ctx context.Context) (*model.CADAnalyticsSummary, erro
 		  ON e.event_type = st.stage AND e.created_at > now() - interval '30 days'
 		GROUP BY st.stage, st.ord
 		ORDER BY st.ord`)
+
+	funnelMap := make(map[string]int64, len(s.Funnel30d))
+	for _, row := range s.Funnel30d {
+		funnelMap[row.Label] = row.Count
+	}
+	s.TrialCohorts.ConversionRatePct = pct1(funnelMap["activate"], funnelMap["install"])
+	s.TrialCohorts.PaywallToBuyPct = pct1(funnelMap["buy_click"], funnelMap["paywall_shown"])
+	s.TrialCohorts.BuyToActivatePct = pct1(funnelMap["activate"], funnelMap["buy_click"])
 
 	s.SalesByRef = r.countBy(ctx, `
 		SELECT COALESCE(
@@ -638,20 +720,46 @@ func (r *CADRepo) Summary(ctx context.Context) (*model.CADAnalyticsSummary, erro
 		ORDER BY count(*) DESC
 		LIMIT 15`)
 
-	rows, err := r.pool.Query(ctx,
-		`SELECT to_char(created_at::date,'YYYY-MM-DD') AS d, count(distinct install_id)
-		 FROM public.cad_analytics_events WHERE created_at > now() - interval '14 days'
-		 GROUP BY d ORDER BY d`)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var tp model.CADTimePoint
-			if err := rows.Scan(&tp.Date, &tp.Count); err == nil {
-				s.DailyActive = append(s.DailyActive, tp)
-			}
+	s.DailyActive = r.dailySeries(ctx, `
+		SELECT to_char(created_at::date,'YYYY-MM-DD') AS d, count(distinct install_id)
+		FROM public.cad_analytics_events
+		WHERE created_at > now() - interval '14 days'
+		GROUP BY d ORDER BY d`)
+	s.DailyInstalls = r.dailySeries(ctx, `
+		SELECT to_char(created_at::date,'YYYY-MM-DD') AS d, count(distinct install_id)
+		FROM public.cad_analytics_events
+		WHERE event_type = 'install' AND created_at > now() - interval '14 days'
+		GROUP BY d ORDER BY d`)
+	s.DailyActivations = r.dailySeries(ctx, `
+		SELECT to_char(created_at::date,'YYYY-MM-DD') AS d, count(distinct install_id)
+		FROM public.cad_analytics_events
+		WHERE event_type = 'activate' AND created_at > now() - interval '14 days'
+		GROUP BY d ORDER BY d`)
+	return s, nil
+}
+
+func pct1(num, den int64) float64 {
+	if den <= 0 || num <= 0 {
+		return 0
+	}
+	raw := float64(num) * 100.0 / float64(den)
+	return float64(int64(raw*10+0.5)) / 10.0
+}
+
+func (r *CADRepo) dailySeries(ctx context.Context, query string) []model.CADTimePoint {
+	out := []model.CADTimePoint{}
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var tp model.CADTimePoint
+		if err := rows.Scan(&tp.Date, &tp.Count); err == nil {
+			out = append(out, tp)
 		}
 	}
-	return s, nil
+	return out
 }
 
 func (r *CADRepo) platformBreakdown(ctx context.Context, query string) model.CADPlatformBreakdown {

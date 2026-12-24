@@ -202,18 +202,54 @@ type CADPlatformBreakdown struct {
 	Android int64 `json:"android"`
 }
 
+// CADEngagementSummary tracks active usage and acquisition velocity across rolling windows.
+type CADEngagementSummary struct {
+	DAU           int64   `json:"dau"`
+	WAU           int64   `json:"wau"`
+	MAU           int64   `json:"mau"`
+	Installs7d    int64   `json:"installs_7d"`
+	Installs30d   int64   `json:"installs_30d"`
+	StickinessPct float64 `json:"stickiness_pct"`
+}
+
+// CADTrialCohortSummary breaks down the 5-day free trial pipeline and conversion efficiency.
+type CADTrialCohortSummary struct {
+	TrialWindowDays    int     `json:"trial_window_days"`
+	ActiveTrials       int64   `json:"active_trials"`
+	ExpiredUnconverted int64   `json:"expired_unconverted"`
+	ConvertedPaid30d   int64   `json:"converted_paid_30d"`
+	TrialExpired30d    int64   `json:"trial_expired_30d"`
+	ConversionRatePct  float64 `json:"conversion_rate_pct"`
+	PaywallToBuyPct    float64 `json:"paywall_to_buy_pct"`
+	BuyToActivatePct   float64 `json:"buy_to_activate_pct"`
+}
+
+// CADDownloadHealthSummary aggregates download completion reliability and client stability (30d).
+type CADDownloadHealthSummary struct {
+	Started30d     int64   `json:"started_30d"`
+	Completed30d   int64   `json:"completed_30d"`
+	SuccessRatePct float64 `json:"success_rate_pct"`
+	Crashes30d     int64   `json:"crashes_30d"`
+	Updates30d     int64   `json:"updates_30d"`
+}
+
 type CADAnalyticsSummary struct {
-	TotalLicenses    int64                `json:"total_licenses"`
-	ActiveLicenses   int64                `json:"active_licenses"`
-	UnsoldPool       int64                `json:"unsold_pool"`
-	TotalDevices     int64                `json:"total_devices"`
-	ActiveDevices    int64                `json:"active_devices"` // last 30 days
-	ByPlatform       CADPlatformBreakdown `json:"by_platform"`
-	EventsByPlatform CADPlatformBreakdown `json:"events_by_platform"`
-	ByVersion        []CADCount           `json:"by_version"`
-	ByOS             []CADCount           `json:"by_os"`
-	ByCountry        []CADCount           `json:"by_country"`   // unique installs per country (90d)
-	DailyActive      []CADTimePoint       `json:"daily_active"` // last 14 days
-	Funnel30d        []CADCount           `json:"funnel_30d"`   // unique installs by funnel stage (30d)
-	SalesByRef       []CADCount           `json:"sales_by_ref"` // sold CAD licenses grouped by ref/channel
+	TotalLicenses    int64                    `json:"total_licenses"`
+	ActiveLicenses   int64                    `json:"active_licenses"`
+	UnsoldPool       int64                    `json:"unsold_pool"`
+	TotalDevices     int64                    `json:"total_devices"`
+	ActiveDevices    int64                    `json:"active_devices"` // last 30 days
+	Engagement       CADEngagementSummary     `json:"engagement"`
+	TrialCohorts     CADTrialCohortSummary    `json:"trial_cohorts"`
+	DownloadHealth   CADDownloadHealthSummary `json:"download_health"`
+	ByPlatform       CADPlatformBreakdown     `json:"by_platform"`
+	EventsByPlatform CADPlatformBreakdown     `json:"events_by_platform"`
+	ByVersion        []CADCount               `json:"by_version"`
+	ByOS             []CADCount               `json:"by_os"`
+	ByCountry        []CADCount               `json:"by_country"`        // unique installs per country (90d)
+	DailyActive      []CADTimePoint           `json:"daily_active"`      // last 14 days
+	DailyInstalls    []CADTimePoint           `json:"daily_installs"`    // last 14 days
+	DailyActivations []CADTimePoint           `json:"daily_activations"` // last 14 days
+	Funnel30d        []CADCount               `json:"funnel_30d"`        // unique installs by funnel stage (30d)
+	SalesByRef       []CADCount               `json:"sales_by_ref"`      // sold CAD licenses grouped by ref/channel
 }

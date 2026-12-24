@@ -49,6 +49,51 @@ watch(devicePlatformFilter, val => cad.fetchDevices(val))
 const platformDeviceRows = computed(() => normalizePlatformBreakdown(summary.value?.by_platform))
 const platformEventRows = computed(() => normalizePlatformBreakdown(summary.value?.events_by_platform))
 
+type TrendMetric = 'active' | 'installs' | 'activations'
+const trendMetric = ref<TrendMetric>('active')
+
+const activeTrendRows = computed(() => {
+  if (trendMetric.value === 'installs') return summary.value?.daily_installs || []
+  if (trendMetric.value === 'activations') return summary.value?.daily_activations || []
+  return summary.value?.daily_active || []
+})
+
+const funnelStageLabel = (stage: string): string => {
+  const map: Record<string, string> = {
+    install: tc('cad.stageInstall'),
+    download_started: tc('cad.stageDownloadStarted'),
+    download_completed: tc('cad.stageDownloadCompleted'),
+    paywall_shown: tc('cad.stagePaywallShown'),
+    buy_click: tc('cad.stageBuyClick'),
+    activate: tc('cad.stageActivate'),
+  }
+  return map[stage] || stage
+}
+
+const funnelRows = computed(() => {
+  const raw = summary.value?.funnel_30d || []
+  const topCount = Math.max(0, raw[0]?.count ?? 0)
+  return raw.map((row, idx) => {
+    const prevCount = idx > 0 ? (raw[idx - 1]?.count ?? 0) : row.count
+    const stepPct = idx === 0
+      ? (row.count > 0 ? 100 : 0)
+      : prevCount > 0
+        ? Math.min(100, Math.round((row.count / prevCount) * 1000) / 10)
+        : 0
+    const overallPct = topCount > 0
+      ? Math.min(100, Math.round((row.count / topCount) * 1000) / 10)
+      : 0
+    return {
+      ...row,
+      displayLabel: funnelStageLabel(row.label),
+      stepPct,
+      overallPct,
+    }
+  })
+})
+
+const fmtPct = (v?: number | null) => `${(v ?? 0).toFixed(1)}%`
+
 const loadTab = async (t: Tab) => {
   tab.value = t
   if (t === 'analytics') await cad.fetchAnalytics()
@@ -216,7 +261,7 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
 
     <!-- ANALYTICS -->
     <div v-if="tab === 'analytics'" class="space-y-5">
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
         <div class="ca-card p-5">
           <p class="text-xs uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.totalLicenses') }}</p>
           <p class="mt-2 text-2xl font-bold text-[var(--ca-text)]">{{ summary?.total_licenses ?? 0 }}</p>
@@ -243,9 +288,187 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
           <p class="text-xs uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.activeDevices') }}</p>
           <p class="mt-2 text-2xl font-bold text-[var(--ca-text)]">{{ summary?.active_devices ?? 0 }}</p>
         </div>
+        <div class="ca-card p-5">
+          <p class="text-xs uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.conversionRate') }}</p>
+          <p class="mt-2 text-2xl font-bold text-emerald-400">
+            {{ fmtPct(summary?.trial_cohorts?.conversion_rate_pct) }}
+          </p>
+          <p class="mt-1 text-[0.7rem] text-[var(--ca-subtle)]">
+            {{ summary?.trial_cohorts?.converted_paid_30d ?? 0 }} / {{ summary?.engagement?.installs_30d ?? 0 }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Engagement & 5-Day Trial Cohorts -->
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div class="ca-card p-5">
+          <h3 class="mb-4 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.engagementTitle') }}</h3>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.dauLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-[var(--ca-text)]">{{ summary?.engagement?.dau ?? 0 }}</p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.wauLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-[var(--ca-text)]">{{ summary?.engagement?.wau ?? 0 }}</p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] uppercase tracking-wide text-[var(--ca-subtle)]">{{ tc('cad.mauLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-[var(--ca-text)]">{{ summary?.engagement?.mau ?? 0 }}</p>
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-3 gap-3 text-xs">
+            <div class="rounded-lg bg-[var(--ca-panel-bg-strong)] px-3 py-2">
+              <span class="block text-[var(--ca-subtle)]">{{ tc('cad.stickinessLabel') }}</span>
+              <span class="mt-0.5 block font-semibold text-[var(--ca-text)]">{{ fmtPct(summary?.engagement?.stickiness_pct) }}</span>
+            </div>
+            <div class="rounded-lg bg-[var(--ca-panel-bg-strong)] px-3 py-2">
+              <span class="block text-[var(--ca-subtle)]">{{ tc('cad.installs7dLabel') }}</span>
+              <span class="mt-0.5 block font-semibold text-[var(--ca-text)]">{{ summary?.engagement?.installs_7d ?? 0 }}</span>
+            </div>
+            <div class="rounded-lg bg-[var(--ca-panel-bg-strong)] px-3 py-2">
+              <span class="block text-[var(--ca-subtle)]">{{ tc('cad.installs30dLabel') }}</span>
+              <span class="mt-0.5 block font-semibold text-[var(--ca-text)]">{{ summary?.engagement?.installs_30d ?? 0 }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ca-card p-5">
+          <h3 class="mb-4 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.trialCohortsTitle') }}</h3>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] text-[var(--ca-subtle)]">{{ tc('cad.activeTrialsLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-amber-400">{{ summary?.trial_cohorts?.active_trials ?? 0 }}</p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] text-[var(--ca-subtle)]">{{ tc('cad.expiredUnconvertedLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-rose-400">{{ summary?.trial_cohorts?.expired_unconverted ?? 0 }}</p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] text-[var(--ca-subtle)]">{{ tc('cad.convertedPaidLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-emerald-400">{{ summary?.trial_cohorts?.converted_paid_30d ?? 0 }}</p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] text-[var(--ca-subtle)]">{{ tc('cad.trialExpiredHitLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-[var(--ca-text)]">{{ summary?.trial_cohorts?.trial_expired_30d ?? 0 }}</p>
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-3 text-xs">
+            <div class="flex items-center justify-between rounded-lg bg-[var(--ca-panel-bg-strong)] px-3 py-2">
+              <span class="text-[var(--ca-subtle)]">{{ tc('cad.paywallToBuyLabel') }}</span>
+              <span class="font-semibold text-[var(--ca-text)]">{{ fmtPct(summary?.trial_cohorts?.paywall_to_buy_pct) }}</span>
+            </div>
+            <div class="flex items-center justify-between rounded-lg bg-[var(--ca-panel-bg-strong)] px-3 py-2">
+              <span class="text-[var(--ca-subtle)]">{{ tc('cad.buyToActivateLabel') }}</span>
+              <span class="font-semibold text-[var(--ca-text)]">{{ fmtPct(summary?.trial_cohorts?.buy_to_activate_pct) }}</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="grid gap-4 lg:grid-cols-2">
+        <div class="ca-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.funnel30d') }}</h3>
+          <p v-if="!funnelRows.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
+          <div v-for="(row, idx) in funnelRows" :key="row.label" class="mb-3">
+            <div class="flex items-center justify-between gap-2 text-xs text-[var(--ca-muted)]">
+              <span class="font-medium text-[var(--ca-text)]">{{ row.displayLabel }}</span>
+              <span class="font-mono">
+                {{ row.count }}
+                <span v-if="idx > 0" class="ml-1 text-[var(--ca-subtle)]">({{ row.stepPct.toFixed(1) }}%)</span>
+              </span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div class="h-2 rounded-full bg-emerald-400" :style="{ width: barWidth(row.count, funnelRows) + '%' }" />
+            </div>
+          </div>
+        </div>
+
+        <div class="ca-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.downloadHealthTitle') }}</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] text-[var(--ca-subtle)]">{{ tc('cad.downloadsStartedLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-[var(--ca-text)]">{{ summary?.download_health?.started_30d ?? 0 }}</p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-3">
+              <p class="text-[0.7rem] text-[var(--ca-subtle)]">{{ tc('cad.downloadsCompletedLabel') }}</p>
+              <p class="mt-1 text-xl font-bold text-emerald-400">{{ summary?.download_health?.completed_30d ?? 0 }}</p>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
+              <span>{{ tc('cad.downloadSuccessLabel') }}</span>
+              <span class="font-mono font-semibold text-[var(--ca-text)]">{{ fmtPct(summary?.download_health?.success_rate_pct) }}</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div
+                class="h-2 rounded-full bg-teal-400"
+                :style="{ width: Math.min(100, Math.round(summary?.download_health?.success_rate_pct ?? 0)) + '%' }"
+              />
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-3 text-xs">
+            <div class="flex items-center justify-between rounded-lg bg-[var(--ca-panel-bg-strong)] px-3 py-2">
+              <span class="text-[var(--ca-subtle)]">{{ tc('cad.updatesAppliedLabel') }}</span>
+              <span class="font-semibold text-[var(--ca-text)]">{{ summary?.download_health?.updates_30d ?? 0 }}</span>
+            </div>
+            <div class="flex items-center justify-between rounded-lg bg-[var(--ca-panel-bg-strong)] px-3 py-2">
+              <span class="text-[var(--ca-subtle)]">{{ tc('cad.crashesLabel') }}</span>
+              <span
+                class="font-semibold"
+                :class="(summary?.download_health?.crashes_30d ?? 0) > 0 ? 'text-rose-400' : 'text-emerald-400'"
+              >{{ summary?.download_health?.crashes_30d ?? 0 }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ca-card p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.dailyTrendsTitle') }}</h3>
+            <div class="flex gap-1">
+              <button
+                v-for="opt in ([
+                  { key: 'active', label: tc('cad.trendActive') },
+                  { key: 'installs', label: tc('cad.trendInstalls') },
+                  { key: 'activations', label: tc('cad.trendActivations') },
+                ] as const)"
+                :key="opt.key"
+                type="button"
+                class="rounded-full px-2.5 py-1 text-[0.7rem] font-semibold transition"
+                :class="trendMetric === opt.key
+                  ? 'bg-[var(--ca-accent)] text-slate-950'
+                  : 'bg-[var(--ca-panel-bg-strong)] text-[var(--ca-muted)] hover:text-[var(--ca-text)]'"
+                @click="trendMetric = opt.key"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+          <p v-if="!activeTrendRows.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
+          <div v-for="row in activeTrendRows" :key="row.date" class="mb-2">
+            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
+              <span class="font-mono">{{ row.date }}</span><span>{{ row.count }}</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div class="h-2 rounded-full bg-[var(--ca-accent)]" :style="{ width: barWidth(row.count, activeTrendRows) + '%' }" />
+            </div>
+          </div>
+        </div>
+
+        <div class="ca-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.salesByRef') }}</h3>
+          <p v-if="!summary?.sales_by_ref?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
+          <div v-for="row in summary?.sales_by_ref || []" :key="row.label" class="mb-2">
+            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
+              <span class="truncate pr-2 font-mono">{{ row.label }}</span><span>{{ row.count }}</span>
+            </div>
+            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
+              <div class="h-2 rounded-full bg-amber-400" :style="{ width: barWidth(row.count, summary?.sales_by_ref || []) + '%' }" />
+            </div>
+          </div>
+        </div>
+
         <div class="ca-card p-5">
           <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.byPlatform') }}</h3>
           <div v-for="row in platformDeviceRows" :key="row.key" class="mb-2">
@@ -265,42 +488,6 @@ const tabs: { key: Tab; label: string; icon: string; perm: string }[] = [
             </div>
             <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
               <div class="h-2 rounded-full bg-teal-400" :style="{ width: barWidth(row.count, platformEventRows) + '%' }" />
-            </div>
-          </div>
-        </div>
-        <div class="ca-card p-5">
-          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.funnel30d') }}</h3>
-          <p v-if="!summary?.funnel_30d?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
-          <div v-for="row in summary?.funnel_30d || []" :key="row.label" class="mb-2">
-            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
-              <span class="font-mono">{{ row.label }}</span><span>{{ row.count }}</span>
-            </div>
-            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
-              <div class="h-2 rounded-full bg-emerald-400" :style="{ width: barWidth(row.count, summary?.funnel_30d || []) + '%' }" />
-            </div>
-          </div>
-        </div>
-        <div class="ca-card p-5">
-          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.salesByRef') }}</h3>
-          <p v-if="!summary?.sales_by_ref?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
-          <div v-for="row in summary?.sales_by_ref || []" :key="row.label" class="mb-2">
-            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
-              <span class="truncate pr-2 font-mono">{{ row.label }}</span><span>{{ row.count }}</span>
-            </div>
-            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
-              <div class="h-2 rounded-full bg-amber-400" :style="{ width: barWidth(row.count, summary?.sales_by_ref || []) + '%' }" />
-            </div>
-          </div>
-        </div>
-        <div class="ca-card p-5">
-          <h3 class="mb-3 text-sm font-semibold text-[var(--ca-text)]">{{ tc('cad.dailyActive') }}</h3>
-          <p v-if="!summary?.daily_active?.length" class="text-sm text-[var(--ca-muted)]">{{ tc('cad.noData') }}</p>
-          <div v-for="row in summary?.daily_active || []" :key="row.date" class="mb-2">
-            <div class="flex justify-between text-xs text-[var(--ca-muted)]">
-              <span class="font-mono">{{ row.date }}</span><span>{{ row.count }}</span>
-            </div>
-            <div class="mt-1 h-2 rounded-full bg-[var(--ca-panel-bg-strong)]">
-              <div class="h-2 rounded-full bg-[var(--ca-accent)]" :style="{ width: barWidth(row.count, summary?.daily_active || []) + '%' }" />
             </div>
           </div>
         </div>

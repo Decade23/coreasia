@@ -47,18 +47,51 @@ export interface CadTimePoint {
   count: number
 }
 
+export interface CadEngagementSummary {
+  dau: number
+  wau: number
+  mau: number
+  installs_7d: number
+  installs_30d: number
+  stickiness_pct: number
+}
+
+export interface CadTrialCohortSummary {
+  trial_window_days: number
+  active_trials: number
+  expired_unconverted: number
+  converted_paid_30d: number
+  trial_expired_30d: number
+  conversion_rate_pct: number
+  paywall_to_buy_pct: number
+  buy_to_activate_pct: number
+}
+
+export interface CadDownloadHealthSummary {
+  started_30d: number
+  completed_30d: number
+  success_rate_pct: number
+  crashes_30d: number
+  updates_30d: number
+}
+
 export interface CadSummary {
   total_licenses: number
   active_licenses: number
   unsold_pool: number
   total_devices: number
   active_devices: number
+  engagement?: CadEngagementSummary
+  trial_cohorts?: CadTrialCohortSummary
+  download_health?: CadDownloadHealthSummary
   by_platform?: CadPlatformCounts
   events_by_platform?: CadPlatformCounts
   by_version: CadCount[]
   by_os: CadCount[]
   by_country: CadCount[]
   daily_active: CadTimePoint[]
+  daily_installs?: CadTimePoint[]
+  daily_activations?: CadTimePoint[]
   funnel_30d: CadCount[]
   sales_by_ref: CadCount[]
 }

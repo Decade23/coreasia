@@ -834,18 +834,27 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         ctaMac: 'Download for macOS',
         ctaWin: 'Download for Windows',
         ctaAndroid: 'Download for Android (APK)',
-        winBadge: 'Beta',
+        winBadge: 'Stable',
         androidBadge: 'Direct APK',
         alsoOther: 'Also available for',
-        chips: ['macOS · Windows · Android', 'Separate Desktop & Android Licenses', 'Multi-connection', 'Privacy-first'],
+        chips: ['macOS · Windows · Android', '5-Day Free Trial', 'Multi-connection', 'Privacy-first'],
+      },
+      showcase: {
+        label: 'App Preview',
+        title: 'A fast workspace built for everyday downloads',
+        subtitle:
+          'Monitor live multi-connection throughput, organize your queue, and preview finished files in dark or light mode.',
+        darkLabel: 'Dark Mode',
+        lightLabel: 'Light Mode',
+        alt: 'CoreAsia Download Manager (CADM) running normally with active multi-connection downloads',
       },
       workflowAside: {
         label: 'How It Works',
         title: 'Start downloading in 4 steps',
         installWinDesc:
-          'Download the .exe installer from coreasia.id, run the setup wizard (per-user, no admin required), and launch the app. Try it free for 3 days.',
+          'Download the .exe installer from coreasia.id, run the setup wizard (per-user, no admin required), and launch the app. Try it free for 5 days.',
         installAndroidDesc:
-          'Download the Direct APK from coreasia.id, allow "Install unknown apps" on Android 8.0+, and launch the app. Try it free for 3 days.',
+          'Download the Direct APK from coreasia.id, allow "Install unknown apps" on Android 8.0+, and launch the app. Try it free for 5 days.',
         step2AndroidTitle: '2. Share a link or open Media Grabber',
         step2AndroidDesc:
           'Send links straight from the Android Share Sheet, tap Quick Grab, or open pages inside the built-in Media Grabber to capture media & documents.',
@@ -853,7 +862,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           {
             title: '1. Install & open the app',
             description:
-              'Download the .dmg from coreasia.id, drag it to your Applications folder, then launch it. Try it free for 3 days.',
+              'Download the .dmg from coreasia.id, drag it to your Applications folder, then launch it. Try it free for 5 days.',
           },
           {
             title: '2. Install the browser extension',
@@ -922,9 +931,9 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         subtitle:
           'Four simple steps: set it up once on Mac, Windows, or Android, then save files straight from your favorite browser or mobile apps.',
         installWinDesc:
-          'Download the .exe installer and follow the setup wizard (per-user, no admin). Try it free for 3 days.',
+          'Download the .exe installer and follow the setup wizard (per-user, no admin). Try it free for 5 days.',
         installAndroidDesc:
-          'Download the .apk from coreasia.id, allow "Install unknown apps", and install. Try it free for 3 days.',
+          'Download the .apk from coreasia.id, allow "Install unknown apps", and install. Try it free for 5 days.',
         step2AndroidTitle: 'Use Share Sheet or Media Grabber',
         step2AndroidDesc:
           'On Android, share links straight to CoreAsia via the Share Sheet, tap Quick Grab, or capture files using the built-in Media Grabber.',
@@ -932,7 +941,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           {
             title: 'Install the app',
             description:
-              'Download the .dmg and drag it to your Applications folder. Try it free for 3 days.',
+              'Download the .dmg and drag it to your Applications folder. Try it free for 5 days.',
           },
           {
             title: 'Install the browser extension',
@@ -974,9 +983,9 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             title: 'Windows 10 / 11 (64-bit)',
             specs: '64-bit · Per-user · .exe',
             description:
-              'Available now in Beta. Per-user .exe installer requiring no admin rights, with the same core experience and shared license key as macOS.',
+              'Per-user .exe installer requiring no admin rights, delivering the same fast multi-connection engine and shared Desktop license key as macOS.',
             icon: 'lucide:monitor',
-            badge: 'Beta · Available',
+            badge: 'Available',
             ctaLabel: 'Download .exe',
             available: true,
           },
@@ -1011,8 +1020,8 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             body: 'Open the downloaded .apk from your notification shade or Files app. When Android prompts you, tap Settings and toggle on "Allow from this source" for your browser.',
           },
           {
-            title: 'Install & start your 3-day free trial',
-            body: 'Tap Install and launch CoreAsia Download Manager. Every core feature works immediately for 3 days with no account, or activate your Android License.',
+            title: 'Install & start your 5-day free trial',
+            body: 'Tap Install and launch CoreAsia Download Manager. Every core feature works immediately for 5 days with no account, or activate your Android License.',
           },
         ],
         updaterTitle: 'Verified Built-in Auto-Updater (SHA-256 & APK Signature)',
@@ -1023,25 +1032,25 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         label: 'Pricing',
         title: 'Simple pricing, no subscription',
         subtitle:
-          'Try every feature free for 3 days. Then unlock a one-time Lifetime License for Desktop (1 Mac + 1 Windows) or standalone Android (1 device).',
+          'Try every feature free for 5 days. Then unlock a one-time Lifetime License for Desktop (1 Mac + 1 Windows) or standalone Android (1 device).',
         popularLabel: '1 Mac + 1 Windows',
         androidLabel: '1 Android Device',
         soonLabel: 'Coming soon',
-        refundNote: '14-day money-back guarantee · Desktop & Android licenses sold separately · Built by PT Inti Asia Teknologi.',
+        refundNote: 'Desktop & Android licenses sold separately · CoreAsia Download Manager (CADM).',
         idrCheckout: null,
         androidIdrCheckout: null,
         androidStandby: {
-          cta: 'Start 3-Day Free Trial (Download APK)',
-          note: 'Android checkout is opening soon. Download the APK to start your 3-day free trial or email hello@coreasia.id.',
+          cta: 'Start 5-Day Free Trial (Download APK)',
+          note: 'Android checkout is opening soon. Download the APK to start your 5-day free trial or email hello@coreasia.id.',
         },
         plans: [
           {
             name: 'Free Trial',
             action: 'download',
-            price: '3 Days',
+            price: '5 Days',
             description: 'Try every feature on macOS, Windows, or Android at no cost. Activate a license when the trial ends.',
             features: [
-              'Full access for 3 days',
+              'Full access for 5 days',
               'No credit card or account required',
               'Available for macOS, Windows & Android',
               'All core features, extensions & Share Sheet included',
@@ -1057,8 +1066,8 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             features: [
               'One-time payment, no subscription',
               '1 Mac (Apple Silicon) + 1 Windows PC',
-              'Chrome, Edge & Firefox extensions + all v1.x updates',
-              'Self-service device transfer & 14-day refund guarantee',
+              'Chrome, Edge & Firefox extensions + all v2.x updates',
+              'Self-service device transfer & instant activation',
             ],
             cta: 'Buy Desktop ($29)',
           },
@@ -1072,7 +1081,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
               'One-time payment for 1 Android phone',
               'Share Sheet, Quick Grab & 4-category Media Grabber',
               '14-day offline grace & SHA-256 verified auto-updates',
-              'Transferable 1x/30 days & 14-day refund guarantee',
+              'Transferable 1x/30 days & instant activation',
             ],
             cta: 'Buy Android ($12)',
           },
@@ -1095,9 +1104,9 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             icon: 'lucide:lock',
           },
           {
-            title: 'Made by PT Inti Asia Teknologi',
+            title: 'CoreAsia Download Manager (CADM)',
             description:
-              'Built by PT Inti Asia Teknologi (CoreAsia). Need license recovery or technical help? Email hello@coreasia.id.',
+              'Need help recovering a license key, switching devices, or troubleshooting? Contact CoreAsia Download Manager support at hello@coreasia.id.',
             icon: 'lucide:badge-check',
           },
         ],
@@ -1128,7 +1137,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       cta: {
         title: 'Ready to save media & files from the web faster?',
         subtitle:
-          'Download CoreAsia Download Manager for macOS, Windows, or Android 8.0+ (Direct APK) and try it free for 3 days.',
+          'Download CoreAsia Download Manager for macOS, Windows, or Android 8.0+ (Direct APK) and try it free for 5 days.',
         ctaPrimary: 'Download Free (3-Day Trial)',
         ctaSecondary: 'hello@coreasia.id',
         faqLabel: 'FAQ & Guide',
@@ -2910,11 +2919,11 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         trial: {
           title: '7. Trial Period',
-          content: 'The 3-day free trial is tracked using a local timestamp on your device. No account or payment method is required to use the trial.',
+          content: 'The 5-day free trial is tracked using a local timestamp on your device. No account or payment method is required to use the trial.',
         },
         diagnostics: {
           title: '8. Pseudonymized Technical Diagnostics',
-          content: 'To monitor release reliability and fix crashes, CAD sends minimal technical events using a random pseudonymized installation identifier (install_id: not linked to your personal identity). You can disable diagnostics at any time under Settings → Diagnostics. Events are strictly limited to 10 event types: install, app_open, activate, download_started, download_completed, format_selected, update_applied, crash, paywall_shown, and buy_click: along with app version, OS version, and coarse country code (derived at the network edge without storing raw IP addresses in the event table). We NEVER send URLs, filenames, download contents, or browsing history. Diagnostic records are retained for at most 12 months, and deletion may be requested via {email}.',
+          content: 'To monitor release reliability and fix crashes, CAD sends minimal technical events using a random pseudonymized installation identifier (install_id: not linked to your personal identity). You can disable diagnostics at any time under Settings → General. Events are strictly limited to 12 event types: install, app_open, activate, deactivate, download_started, download_completed, format_selected, update_applied, crash, trial_expired, paywall_shown, and buy_click: along with app version, OS version, and coarse country code (derived at the network edge without storing raw IP addresses in the event table). We NEVER send URLs, filenames, download contents, or browsing history. Diagnostic records are retained for at most 12 months, and deletion may be requested via {email}.',
         },
         legalBasis: {
           title: '9. Legal Bases & Cross-Border Transfers',
@@ -2983,7 +2992,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         trial: {
           title: '4. Trial Period',
-          content: 'CAD offers a free 3-day trial with all core features enabled. After the trial ends, you need to activate a Lifetime License to continue using the app. The trial is tracked using a local timestamp on your device.',
+          content: 'CAD offers a free 5-day trial with all core features enabled. After the trial ends, you need to activate a Lifetime License to continue using the app. The trial is tracked using a local timestamp on your device.',
         },
         pricing: {
           title: '5. Payment and Licensing',
@@ -2996,7 +3005,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         },
         refund: {
           title: '6. Refund Policy',
-          content: 'We offer a 14 (fourteen)-day money-back guarantee from the date of a Lifetime license purchase: no reason required, declined only where abuse is established: plus a free 3-day trial before purchase. Outside that window, requests are reviewed case-by-case, in particular for technical issues that make the app unusable and that we cannot resolve. When a refund or dispute is approved, the related license legally ends and is no longer valid for use. Purchases are processed by {mor} as Merchant of Record. This policy does not limit your mandatory statutory consumer rights under applicable law. Full terms, exceptions, and how to request are set out in our Refund Policy at coreasia.id/downloader/refund; in case of any conflict, the Refund Policy prevails. Contact us at {email}.',
+          content: 'We offer a 14 (fourteen)-day money-back guarantee from the date of a Lifetime license purchase: no reason required, declined only where abuse is established: plus a free 5-day trial before purchase. Outside that window, requests are reviewed case-by-case, in particular for technical issues that make the app unusable and that we cannot resolve. When a refund or dispute is approved, the related license legally ends and is no longer valid for use. Purchases are processed by {mor} as Merchant of Record. This policy does not limit your mandatory statutory consumer rights under applicable law. Full terms, exceptions, and how to request are set out in our Refund Policy at coreasia.id/downloader/refund; in case of any conflict, the Refund Policy prevails. Contact us at {email}.',
         },
         acceptableUse: {
           title: '7. Acceptable Use',
@@ -3099,11 +3108,11 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       sections: {
         intro: {
           title: '1. Overview',
-          content: 'This policy explains the refund terms for Lifetime License purchases of CoreAsia Download Manager ("CAD") from {company}, covering both the Desktop License (1 Mac + 1 Windows PC) and the standalone Android License (1 Android device). We provide a free 3-day trial before you buy and a 14-day money-back guarantee for all Lifetime Licenses. This policy is offered in addition to, and does not limit, your mandatory consumer rights under applicable law. Your purchase is processed by {mor} as Merchant of Record.',
+          content: 'This policy explains the refund terms for Lifetime License purchases of CoreAsia Download Manager ("CAD") from {company}, covering both the Desktop License (1 Mac + 1 Windows PC) and the standalone Android License (1 Android device). We provide a free 5-day trial before you buy and a 14-day money-back guarantee for all Lifetime Licenses. This policy is offered in addition to, and does not limit, your mandatory consumer rights under applicable law. Your purchase is processed by {mor} as Merchant of Record.',
         },
         trialFirst: {
           title: '2. Try It Free First',
-          content: 'CAD offers a free 3-day trial before purchase. We recommend using this trial to confirm compatibility with your device and needs before buying. The trial is offered as a goodwill gesture and does not limit your cancellation or mandatory consumer rights. Your license key is delivered electronically immediately after purchase.',
+          content: 'CAD offers a free 5-day trial before purchase. We recommend using this trial to confirm compatibility with your device and needs before buying. The trial is offered as a goodwill gesture and does not limit your cancellation or mandatory consumer rights. Your license key is delivered electronically immediately after purchase.',
         },
         guarantee: {
           title: '3. 14-Day Money-Back Guarantee',
@@ -3172,19 +3181,15 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       categories: [
         {
           id: 'install',
-          label: 'Installation & OS Warnings',
+          label: 'Installation & Devices',
           items: [
+            {
+              q: 'How do I install CoreAsia Download Manager on macOS & Windows?',
+              a: 'On macOS, download the .dmg from coreasia.id, drag CoreAsia Download Manager into your Applications folder, and open it. On Windows, download the .exe installer and follow the per-user setup wizard (no admin privileges required).',
+            },
             {
               q: 'How do I install CoreAsia Download Manager on Android (Direct APK)?',
               a: 'Download CoreAsia-Download-Manager.apk directly from coreasia.id (assets.coreasia.id), open the file, and enable "Allow install unknown apps" for your browser. The app supports Android 8.0+ (arm64-v8a) and includes a built-in auto-updater that verifies SHA-256 checksums and the APK signing certificate automatically.',
-            },
-            {
-              q: 'macOS says the app is from an "unidentified developer" (Gatekeeper). Is it safe?',
-              a: 'Yes, as long as you downloaded directly from coreasia.id or assets.coreasia.id. While our organization Developer ID notarization is being finalized, right-click CoreAsia Download Manager in your Applications folder → choose Open → click Open once. macOS will remember your choice for future launches.',
-            },
-            {
-              q: 'Windows shows a blue SmartScreen warning ("Windows protected your PC"). Why?',
-              a: 'The Windows build is currently in Beta while official code signing is being rolled out in the next milestone. SmartScreen warns by default on unsigned new apps. Confirm the download came from assets.coreasia.id, then click "More info" → "Run anyway". The installer runs per-user and never requests admin privileges.',
             },
             {
               q: 'Which operating systems and chips are supported?',
@@ -3206,11 +3211,11 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             },
             {
               q: 'What does "Lifetime License" include? Are there annual fees?',
-              a: 'No subscriptions or annual renewals. You pay once for the current major version line (v1.x), including all minor features and bug-fix updates. Optional upgrades to a future major version (e.g., v2.0) may be offered separately.',
+              a: 'No subscriptions or annual renewals. You pay once for the current major version line (v2.x), including all minor features and bug-fix updates. Optional upgrades to a future major version may be offered separately.',
             },
             {
-              q: 'How does the 3-day Free Trial work?',
-              a: 'Download and open the app. Every core feature works immediately for 3 days with no account and no credit card. When the trial ends, enter your license key under Settings → License.',
+              q: 'How does the 5-day Free Trial work?',
+              a: 'Download and open the app. Every core feature works immediately for 5 days with no account and no credit card. When the trial ends, enter your license key under Settings → License.',
             },
             {
               q: 'Why must the activation email match my purchase email?',
@@ -3284,10 +3289,10 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       title: 'CoreAsia Download Manager Changelog',
       description: 'Official release notes for CoreAsia Download Manager on macOS, Windows, Android Direct APK, and Chrome/Edge/Firefox extensions: new features, stability fixes, and security updates.',
       kicker: 'Public Changelog',
-      subtitle: 'Release history for macOS (Apple Silicon), Windows (Beta), Android 8.0+ (Direct APK), and companion browser extensions.',
+      subtitle: 'Release history for macOS (Apple Silicon), Windows, Android 8.0+ (Direct APK), and companion browser extensions.',
       downloadCta: 'Download Latest',
       faqCta: 'Read FAQ',
-      cadenceNote: 'The app notifies you whenever a new release is available (with automatic SHA-256 & APK signature checks on Android). All v1.x updates are included with your Lifetime License.',
+      cadenceNote: 'The app notifies you whenever a new release is available (with automatic SHA-256 & APK signature checks on Android). All v2.x updates are included with your Lifetime License.',
     },
     downloaderCheckout: {
       title: 'CoreAsia Download Manager Checkout',

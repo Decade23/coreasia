@@ -630,18 +630,27 @@ const ID_CONTENT = {
         ctaMac: 'Unduh untuk macOS',
         ctaWin: 'Unduh untuk Windows',
         ctaAndroid: 'Unduh untuk Android (APK)',
-        winBadge: 'Beta',
+        winBadge: 'Stabil',
         androidBadge: 'Direct APK',
         alsoOther: 'Juga tersedia untuk',
-        chips: ['macOS · Windows · Android', 'Lisensi Desktop & Android Terpisah', 'Multi-koneksi', 'Privasi-first'],
+        chips: ['macOS · Windows · Android', 'Coba Gratis 5 Hari', 'Multi-koneksi', 'Privasi-first'],
+      },
+      showcase: {
+        label: 'Tampilan Aplikasi',
+        title: 'Antarmuka cepat untuk memantau semua unduhan',
+        subtitle:
+          'Pantau kecepatan multi-koneksi secara langsung, kelola antrean, dan pratinjau file yang selesai dalam tema gelap maupun terang.',
+        darkLabel: 'Tema Gelap',
+        lightLabel: 'Tema Terang',
+        alt: 'Tampilan CoreAsia Download Manager (CADM) berjalan normal menampilkan unduhan aktif multi-koneksi',
       },
       workflowAside: {
         label: 'Cara Kerja',
         title: 'Mulai mengunduh dalam 4 langkah',
         installWinDesc:
-          'Unduh installer .exe dari coreasia.id, jalankan wizard (per-user, tanpa hak admin), lalu buka aplikasi. Coba gratis selama 3 hari.',
+          'Unduh installer .exe dari coreasia.id, jalankan wizard (per-user, tanpa hak admin), lalu buka aplikasi. Coba gratis selama 5 hari.',
         installAndroidDesc:
-          'Unduh Direct APK dari coreasia.id, izinkan pemasangan dari sumber ini di Android 8.0+, lalu buka aplikasi. Coba gratis 3 hari.',
+          'Unduh Direct APK dari coreasia.id, izinkan pemasangan dari sumber ini di Android 8.0+, lalu buka aplikasi. Coba gratis 5 hari.',
         step2AndroidTitle: '2. Bagikan tautan atau buka Media Grabber',
         step2AndroidDesc:
           'Kirim tautan langsung lewat Share Sheet Android, gunakan Quick Grab, atau buka halaman di Media Grabber bawaan untuk menangkap media & dokumen.',
@@ -649,7 +658,7 @@ const ID_CONTENT = {
           {
             title: '1. Pasang & buka aplikasi',
             description:
-              'Unduh file .dmg dari coreasia.id, seret ke folder Applications, lalu jalankan. Coba gratis selama 3 hari.',
+              'Unduh file .dmg dari coreasia.id, seret ke folder Applications, lalu jalankan. Coba gratis selama 5 hari.',
           },
           {
             title: '2. Pasang ekstensi browser',
@@ -718,9 +727,9 @@ const ID_CONTENT = {
         subtitle:
           'Empat langkah sederhana: pasang sekali di Mac, Windows, atau Android, lalu simpan berkas langsung dari browser atau aplikasi favorit Anda.',
         installWinDesc:
-          'Unduh installer .exe lalu ikuti wizard pemasangan (per-user, tanpa hak admin). Coba gratis 3 hari.',
+          'Unduh installer .exe lalu ikuti wizard pemasangan (per-user, tanpa hak admin). Coba gratis 5 hari.',
         installAndroidDesc:
-          'Unduh file .apk dari coreasia.id, aktifkan izin "Install unknown apps", lalu pasang. Coba gratis 3 hari.',
+          'Unduh file .apk dari coreasia.id, aktifkan izin "Install unknown apps", lalu pasang. Coba gratis 5 hari.',
         step2AndroidTitle: 'Gunakan Share Sheet atau Media Grabber',
         step2AndroidDesc:
           'Di Android, bagikan tautan langsung ke CoreAsia lewat Share Sheet, ketuk Quick Grab, atau tangkap berkas lewat Media Grabber bawaan.',
@@ -728,7 +737,7 @@ const ID_CONTENT = {
           {
             title: 'Pasang aplikasi',
             description:
-              'Unduh file .dmg lalu seret ke folder Applications. Coba gratis 3 hari.',
+              'Unduh file .dmg lalu seret ke folder Applications. Coba gratis 5 hari.',
           },
           {
             title: 'Pasang ekstensi browser',
@@ -770,9 +779,9 @@ const ID_CONTENT = {
             title: 'Windows 10 / 11 (64-bit)',
             specs: '64-bit · Per-user · .exe',
             description:
-              'Tersedia dalam rilis Beta. Installer .exe per-user tanpa hak admin, mencakup fitur inti yang sama dan memakai lisensi yang sama dengan macOS.',
+              'Installer .exe per-user tanpa hak admin dengan seluruh fitur inti multi-koneksi dan memakai lisensi Desktop yang sama dengan macOS.',
             icon: 'lucide:monitor',
-            badge: 'Beta · Tersedia',
+            badge: 'Tersedia',
             ctaLabel: 'Unduh .exe',
             available: true,
           },
@@ -807,8 +816,8 @@ const ID_CONTENT = {
             body: 'Buka berkas .apk dari notifikasi atau Pengelola Berkas. Saat Android meminta izin, ketuk Settings lalu aktifkan "Allow from this source" (Izinkan instalasi dari sumber ini) untuk browser Anda.',
           },
           {
-            title: 'Pasang & mulai coba gratis 3 hari',
-            body: 'Ketuk Install lalu buka CoreAsia Download Manager. Seluruh fitur inti langsung aktif selama 3 hari tanpa akun, atau aktifkan Lisensi Android Anda.',
+            title: 'Pasang & mulai coba gratis 5 hari',
+            body: 'Ketuk Install lalu buka CoreAsia Download Manager. Seluruh fitur inti langsung aktif selama 5 hari tanpa akun, atau aktifkan Lisensi Android Anda.',
           },
         ],
         updaterTitle: 'Pembaruan Mandiri Terverifikasi (SHA-256 & Tanda Tangan APK)',
@@ -819,11 +828,11 @@ const ID_CONTENT = {
         label: 'Harga',
         title: 'Harga sederhana, tanpa langganan',
         subtitle:
-          'Coba gratis 3 hari dengan seluruh fitur aktif. Setelah itu, pilih lisensi sekali bayar untuk Desktop (1 Mac + 1 Windows) atau Android (1 perangkat) secara terpisah.',
+          'Coba gratis 5 hari dengan seluruh fitur aktif. Setelah itu, pilih lisensi sekali bayar untuk Desktop (1 Mac + 1 Windows) atau Android (1 perangkat) secara terpisah.',
         popularLabel: '1 Mac + 1 Windows',
         androidLabel: '1 Perangkat Android',
         soonLabel: 'Segera hadir',
-        refundNote: 'Jaminan uang kembali 14 hari · Lisensi Desktop & Android dijual terpisah · Dikelola PT Inti Asia Teknologi.',
+        refundNote: 'Lisensi Desktop & Android dijual terpisah · CoreAsia Download Manager (CADM).',
         idrCheckout: {
           badge: 'Harga Peluncuran Desktop',
           price: 'Rp249.000',
@@ -841,17 +850,17 @@ const ID_CONTENT = {
           ctaGlobal: 'Atau bayar USD ($12) via Gumroad',
         },
         androidStandby: {
-          cta: 'Coba Gratis 3 Hari (Unduh APK)',
-          note: 'Checkout Android segera dibuka. Unduh APK untuk coba gratis 3 hari atau hubungi hello@coreasia.id.',
+          cta: 'Coba Gratis 5 Hari (Unduh APK)',
+          note: 'Checkout Android segera dibuka. Unduh APK untuk coba gratis 5 hari atau hubungi hello@coreasia.id.',
         },
         plans: [
           {
             name: 'Free Trial',
             action: 'download',
-            price: '3 Hari',
+            price: '5 Hari',
             description: 'Coba semua fitur di macOS, Windows, maupun Android tanpa biaya. Setelah masa coba berakhir, aktifkan lisensi.',
             features: [
-              'Akses penuh selama 3 hari',
+              'Akses penuh selama 5 hari',
               'Tanpa kartu kredit atau akun',
               'Tersedia untuk macOS, Windows & Android',
               'Semua fitur inti, ekstensi & Share Sheet aktif',
@@ -867,8 +876,8 @@ const ID_CONTENT = {
             features: [
               'Sekali bayar, tanpa biaya berlangganan',
               '1 Mac (Apple Silicon) + 1 PC Windows',
-              'Ekstensi Chrome, Edge & Firefox + update v1.x',
-              'Pindah perangkat mandiri & jaminan refund 14 hari',
+              'Ekstensi Chrome, Edge & Firefox + pembaruan v2.x',
+              'Pindah perangkat mandiri & aktivasi instan',
             ],
             cta: 'Beli Desktop ($29)',
           },
@@ -882,7 +891,7 @@ const ID_CONTENT = {
               'Sekali bayar untuk 1 perangkat Android',
               'Share Sheet, Quick Grab & Media Grabber 4 kategori',
               'Masa tenggang luring 14 hari & auto-update SHA-256',
-              'Pindah HP 1 kali per 30 hari & jaminan refund 14 hari',
+              'Pindah HP 1 kali per 30 hari & aktivasi instan',
             ],
             cta: 'Beli Android ($12)',
           },
@@ -905,9 +914,9 @@ const ID_CONTENT = {
             icon: 'lucide:lock',
           },
           {
-            title: 'Dibuat oleh PT Inti Asia Teknologi',
+            title: 'CoreAsia Download Manager (CADM)',
             description:
-              'Dikembangkan oleh PT Inti Asia Teknologi (CoreAsia). Butuh bantuan pemulihan lisensi atau dukungan teknis? Hubungi hello@coreasia.id.',
+              'Butuh bantuan pemulihan kunci lisensi, pindah perangkat, atau pertanyaan teknis? Hubungi tim dukungan CoreAsia Download Manager di hello@coreasia.id.',
             icon: 'lucide:badge-check',
           },
         ],
@@ -3006,11 +3015,11 @@ const ID_CONTENT = {
         },
         trial: {
           title: '7. Masa Coba (Trial)',
-          content: 'Masa coba (trial) gratis 3 hari dihitung menggunakan cap waktu lokal di perangkat Anda. Anda tidak perlu membuat akun atau memasukkan kartu kredit untuk menjalankan trial.',
+          content: 'Masa coba (trial) gratis 5 hari dihitung menggunakan cap waktu lokal di perangkat Anda. Anda tidak perlu membuat akun atau memasukkan kartu kredit untuk menjalankan trial.',
         },
         diagnostics: {
           title: '8. Diagnostik Teknis Ter-pseudonim',
-          content: 'Untuk memantau keandalan rilis dan memperbaiki crash, CAD mengirimkan event teknis ringkas menggunakan pengenal instalasi acak yang di-pseudonimkan (install_id, bukan identitas pribadi Anda). Anda dapat mematikan diagnostik kapan saja melalui Settings → Diagnostics. Daftar lengkap event yang mungkin dikirim hanya terbatas pada 10 jenis: install, app_open, activate, download_started, download_completed, format_selected, update_applied, crash, paywall_shown, dan buy_click: disertai versi aplikasi, versi OS, dan kode negara tingkat jaringan (dari header Cloudflare, tanpa menyimpan alamat IP penuh di tabel event). Kami TIDAK pernah mengirim URL, nama file, isi unduhan, atau riwayat browsing. Data diagnostik disimpan maksimal 12 bulan, dan Anda dapat meminta penghapusan lewat {email}.',
+          content: 'Untuk memantau keandalan rilis dan memperbaiki crash, CAD mengirimkan event teknis ringkas menggunakan pengenal instalasi acak yang di-pseudonimkan (install_id, bukan identitas pribadi Anda). Anda dapat mematikan diagnostik kapan saja melalui Settings → General. Daftar lengkap event yang mungkin dikirim hanya terbatas pada 12 jenis: install, app_open, activate, deactivate, download_started, download_completed, format_selected, update_applied, crash, trial_expired, paywall_shown, dan buy_click: disertai versi aplikasi, versi OS, dan kode negara tingkat jaringan (dari header Cloudflare, tanpa menyimpan alamat IP penuh di tabel event). Kami TIDAK pernah mengirim URL, nama file, isi unduhan, atau riwayat browsing. Data diagnostik disimpan maksimal 12 bulan, dan Anda dapat meminta penghapusan lewat {email}.',
         },
         legalBasis: {
           title: '9. Dasar Pemrosesan & Transfer Lintas Negara',
@@ -3078,7 +3087,7 @@ const ID_CONTENT = {
         },
         trial: {
           title: '4. Masa Coba (Trial)',
-          content: 'CAD menyediakan masa coba (trial) gratis selama 3 hari dengan seluruh fitur aktif. Setelah masa coba berakhir, Anda perlu mengaktifkan Lifetime License untuk melanjutkan pemakaian. Masa coba dihitung menggunakan cap waktu lokal di perangkat Anda.',
+          content: 'CAD menyediakan masa coba (trial) gratis selama 5 hari dengan seluruh fitur aktif. Setelah masa coba berakhir, Anda perlu mengaktifkan Lifetime License untuk melanjutkan pemakaian. Masa coba dihitung menggunakan cap waktu lokal di perangkat Anda.',
         },
         pricing: {
           title: '5. Pembayaran dan Lisensi',
@@ -3092,7 +3101,7 @@ const ID_CONTENT = {
         },
         refund: {
           title: '6. Kebijakan Pengembalian Dana (Refund)',
-          content: 'Kami menyediakan jaminan uang kembali 14 (empat belas) hari sejak tanggal pembelian lisensi Lifetime: tanpa perlu memberi alasan, dan hanya ditolak bila terbukti penyalahgunaan: serta masa coba gratis 3 hari sebelum pembelian. Di luar jendela tersebut, permintaan ditinjau berdasarkan keadaan masing-masing kasus, terutama untuk masalah teknis yang membuat aplikasi tidak dapat digunakan dan tidak dapat kami selesaikan. Saat pengembalian dana atau sengketa disetujui, lisensi terkait berakhir secara hukum dan tidak lagi sah digunakan. Pembelian diproses oleh {mor} sebagai Merchant of Record. Kebijakan ini tidak mengurangi hak konsumen wajib Anda menurut hukum yang berlaku. Ketentuan lengkap, pengecualian, dan cara mengajukan diatur dalam Kebijakan Refund kami di coreasia.id/downloader/refund; bila terdapat perbedaan, Kebijakan Refund yang berlaku. Hubungi kami di {email}.',
+          content: 'Kami menyediakan jaminan uang kembali 14 (empat belas) hari sejak tanggal pembelian lisensi Lifetime: tanpa perlu memberi alasan, dan hanya ditolak bila terbukti penyalahgunaan: serta masa coba gratis 5 hari sebelum pembelian. Di luar jendela tersebut, permintaan ditinjau berdasarkan keadaan masing-masing kasus, terutama untuk masalah teknis yang membuat aplikasi tidak dapat digunakan dan tidak dapat kami selesaikan. Saat pengembalian dana atau sengketa disetujui, lisensi terkait berakhir secara hukum dan tidak lagi sah digunakan. Pembelian diproses oleh {mor} sebagai Merchant of Record. Kebijakan ini tidak mengurangi hak konsumen wajib Anda menurut hukum yang berlaku. Ketentuan lengkap, pengecualian, dan cara mengajukan diatur dalam Kebijakan Refund kami di coreasia.id/downloader/refund; bila terdapat perbedaan, Kebijakan Refund yang berlaku. Hubungi kami di {email}.',
         },
         acceptableUse: {
           title: '7. Penggunaan yang Dapat Diterima',
@@ -3195,11 +3204,11 @@ const ID_CONTENT = {
       sections: {
         intro: {
           title: '1. Ringkasan',
-          content: 'Kebijakan ini menjelaskan ketentuan pengembalian dana untuk pembelian Lifetime License CoreAsia Download Manager ("CAD") dari {company}, baik Lisensi Desktop (1 Mac + 1 PC Windows) maupun Lisensi Android mandiri (1 perangkat Android). Kami menyediakan masa coba gratis 3 hari sebelum membeli dan jaminan uang kembali 14 hari untuk seluruh lisensi Lifetime. Kebijakan ini berlaku untuk pembelian global melalui {mor} (Merchant of Record) maupun pembelian lokal Indonesia melalui Mayar, tanpa mengurangi hak konsumen wajib Anda menurut hukum yang berlaku.',
+          content: 'Kebijakan ini menjelaskan ketentuan pengembalian dana untuk pembelian Lifetime License CoreAsia Download Manager ("CAD") dari {company}, baik Lisensi Desktop (1 Mac + 1 PC Windows) maupun Lisensi Android mandiri (1 perangkat Android). Kami menyediakan masa coba gratis 5 hari sebelum membeli dan jaminan uang kembali 14 hari untuk seluruh lisensi Lifetime. Kebijakan ini berlaku untuk pembelian global melalui {mor} (Merchant of Record) maupun pembelian lokal Indonesia melalui Mayar, tanpa mengurangi hak konsumen wajib Anda menurut hukum yang berlaku.',
         },
         trialFirst: {
           title: '2. Coba Gratis Dulu',
-          content: 'CAD menyediakan masa coba gratis 3 hari sebelum pembelian. Kami menyarankan Anda menggunakan masa coba ini untuk memastikan kompatibilitas dengan perangkat dan kebutuhan Anda sebelum membeli. Masa coba ini disediakan sebagai bentuk niat baik dan tidak mengurangi hak pembatalan atau hak konsumen wajib Anda. License key dikirim secara elektronik segera setelah pembelian.',
+          content: 'CAD menyediakan masa coba gratis 5 hari sebelum pembelian. Kami menyarankan Anda menggunakan masa coba ini untuk memastikan kompatibilitas dengan perangkat dan kebutuhan Anda sebelum membeli. Masa coba ini disediakan sebagai bentuk niat baik dan tidak mengurangi hak pembatalan atau hak konsumen wajib Anda. License key dikirim secara elektronik segera setelah pembelian.',
         },
         guarantee: {
           title: '3. Jaminan Uang Kembali 14 Hari',
@@ -3268,19 +3277,15 @@ const ID_CONTENT = {
       categories: [
         {
           id: 'install',
-          label: 'Pemasangan & Peringatan OS',
+          label: 'Pemasangan & Perangkat',
           items: [
+            {
+              q: 'Bagaimana cara memasang CoreAsia Download Manager di macOS & Windows?',
+              a: 'Di macOS, unduh file .dmg dari coreasia.id lalu seret CoreAsia Download Manager ke folder Applications dan buka aplikasinya. Di Windows, unduh installer .exe lalu jalankan wizard pemasangan (per-user, tanpa hak administrator) sampai selesai.',
+            },
             {
               q: 'Bagaimana cara memasang CoreAsia Download Manager di Android (Direct APK)?',
               a: 'Unduh CoreAsia-Download-Manager.apk langsung dari coreasia.id (assets.coreasia.id), ketuk berkasnya, lalu aktifkan izin "Allow install unknown apps" (Izinkan instalasi dari sumber ini) untuk browser Anda. Aplikasi mendukung Android 8.0+ (arm64-v8a) dan dilengkapi pembaruan mandiri yang memverifikasi checksum SHA-256 serta sertifikat tanda tangan APK secara otomatis.',
-            },
-            {
-              q: 'Di macOS muncul peringatan "unidentified developer" / Gatekeeper. Apakah aman?',
-              a: 'Ya, aman selama Anda mengunduh langsung dari coreasia.id atau assets.coreasia.id. Sementara proses sertifikat Developer ID organisasi selesai, klik kanan pada aplikasi CoreAsia Download Manager di folder Applications → pilih Open → klik Open sekali. Setelah itu macOS akan mengingat pilihan Anda dan membukanya seperti biasa.',
-            },
-            {
-              q: 'Di Windows muncul layar biru Windows Defender SmartScreen ("Windows protected your PC"). Kenapa?',
-              a: 'Versi Windows saat ini berstatus Beta dan penandatanganan kode (code signing) resmi sedang disiapkan pada gelombang rilis berikutnya. Karena itu SmartScreen menampilkan peringatan untuk aplikasi baru. Pastikan berkas berasal dari assets.coreasia.id, lalu klik "More info" → "Run anyway". Installer berjalan per-user tanpa meminta hak administrator.',
             },
             {
               q: 'Perangkat apa saja yang didukung?',
@@ -3302,11 +3307,11 @@ const ID_CONTENT = {
             },
             {
               q: 'Apa arti "Lifetime License"? Apakah ada biaya tahunan?',
-              a: 'Tidak ada langganan bulanan atau tahunan. Anda bayar sekali untuk seluruh lini versi mayor saat ini (v1.x) termasuk seluruh pembaruan fitur minor dan perbaikan bug. Versi mayor mendatang (jika suatu saat dirilis, mis. v2.0) bersifat opsional.',
+              a: 'Tidak ada langganan bulanan atau tahunan. Anda bayar sekali untuk seluruh lini versi mayor saat ini (v2.x) termasuk seluruh pembaruan fitur minor dan perbaikan bug. Versi mayor mendatang bersifat opsional.',
             },
             {
-              q: 'Bagaimana cara kerja Free Trial 3 hari?',
-              a: 'Unduh dan jalankan aplikasi. Seluruh fitur inti langsung aktif selama 3 hari tanpa membuat akun dan tanpa kartu kredit. Setelah 3 hari berakhir, Anda cukup memasukkan kunci lisensi di menu Settings → License.',
+              q: 'Bagaimana cara kerja Free Trial 5 hari?',
+              a: 'Unduh dan jalankan aplikasi. Seluruh fitur inti langsung aktif selama 5 hari tanpa membuat akun dan tanpa kartu kredit. Setelah 5 hari berakhir, Anda cukup memasukkan kunci lisensi di menu Settings → License.',
             },
             {
               q: 'Kenapa email saat aktivasi harus sama dengan email pembelian?',
@@ -3384,10 +3389,10 @@ const ID_CONTENT = {
       title: 'Catatan Rilis CoreAsia Download Manager',
       description: 'Riwayat pembaruan CoreAsia Download Manager untuk macOS, Windows, Android Direct APK, dan ekstensi browser: fitur baru, peningkatan stabilitas, dan perbaikan keamanan.',
       kicker: 'Changelog Publik',
-      subtitle: 'Catatan pembaruan resmi untuk aplikasi macOS (Apple Silicon), Windows (Beta), Android 8.0+ (Direct APK), dan ekstensi Chrome, Edge & Firefox.',
+      subtitle: 'Catatan pembaruan resmi untuk aplikasi macOS (Apple Silicon), Windows, Android 8.0+ (Direct APK), dan ekstensi Chrome, Edge & Firefox.',
       downloadCta: 'Unduh Versi Terbaru',
       faqCta: 'Baca FAQ',
-      cadenceNote: 'Aplikasi memberi notifikasi saat rilis baru tersedia (di Android disertai verifikasi SHA-256 & tanda tangan APK otomatis). Pembaruan lini v1.x gratis bagi seluruh pemilik Lifetime License.',
+      cadenceNote: 'Aplikasi memberi notifikasi saat rilis baru tersedia (di Android disertai verifikasi SHA-256 & tanda tangan APK otomatis). Pembaruan lini v2.x gratis bagi seluruh pemilik Lifetime License.',
     },
     downloaderCheckout: {
       title: 'Checkout CoreAsia Download Manager',

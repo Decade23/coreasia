@@ -1001,7 +1001,7 @@ func TestTelemetry_PaywallAndBuyClickWhitelisted(t *testing.T) {
 	store := newFakeCADStore()
 	app := newCADTestApp(store, &noopAudit{})
 
-	for _, ev := range []string{"paywall_shown", "buy_click"} {
+	for _, ev := range []string{"paywall_shown", "buy_click", "trial_expired", "deactivate"} {
 		resp, _ := doJSON(t, app, "/api/cad/telemetry", model.CADTelemetryRequest{
 			InstallID: "inst-abc-123",
 			EventType: ev,
@@ -1011,8 +1011,8 @@ func TestTelemetry_PaywallAndBuyClickWhitelisted(t *testing.T) {
 			t.Fatalf("event %q status = %d, want 200", ev, resp.StatusCode)
 		}
 	}
-	if len(store.events) != 2 {
-		t.Fatalf("recorded events = %d, want 2", len(store.events))
+	if len(store.events) != 4 {
+		t.Fatalf("recorded events = %d, want 4", len(store.events))
 	}
 
 	resp, _ := doJSON(t, app, "/api/cad/telemetry", model.CADTelemetryRequest{

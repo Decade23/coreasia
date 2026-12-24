@@ -85,12 +85,12 @@ export const LEADKU = {
 } as const
 
 // Unduhan installer CoreAsia Download Manager per-OS (di-host di R2/assets.coreasia.id).
-// Halaman produk memilih otomatis via useOS(); Windows masih BETA sampai code-signing aktif.
+// Halaman produk memilih otomatis via useOS().
 export const DOWNLOADS = {
     mac: 'https://assets.coreasia.id/CoreAsia-Download-Manager.dmg',
     windows: 'https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe',
     android: 'https://assets.coreasia.id/CoreAsia-Download-Manager.apk',
-    windowsBeta: true,
+    windowsBeta: false,
     androidDirectApk: true,
 } as const
 

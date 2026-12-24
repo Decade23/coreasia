@@ -31,6 +31,7 @@ const detectedPlatformOs = computed<CadDownloadOs>(() =>
 
 // Panduan Direct APK otomatis terbuka untuk pengunjung Android dan bisa dibuka siapa saja.
 const showApkGuide = ref(false)
+const showcaseTheme = ref<'dark' | 'light'>('dark')
 watch(
   os,
   (val) => {
@@ -87,7 +88,7 @@ const softwareJsonLd = computed(() =>
     url: PAGE_URL,
     provider: {
       '@type': 'Organization',
-      name: 'PT Inti Asia Teknologi',
+      name: 'CoreAsia Download Manager',
       url: 'https://coreasia.id',
     },
     offers: [
@@ -339,6 +340,59 @@ const relatedItems = computed(
               </article>
             </div>
           </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pratinjau Aplikasi Berjalan Normal (Dark & Light) -->
+    <section id="pratinjau" class="ca-section pt-0">
+      <div class="ca-container">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span class="ca-kicker">{{ t('solutions.downloader.showcase.label') }}</span>
+            <h2 class="ca-title mt-4">{{ t('solutions.downloader.showcase.title') }}</h2>
+            <p class="ca-copy mt-3 max-w-2xl">
+              {{ t('solutions.downloader.showcase.subtitle') }}
+            </p>
+          </div>
+          <div
+            class="inline-flex rounded-full border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] p-1"
+            role="group"
+            :aria-label="t('solutions.downloader.showcase.label') as string"
+          >
+            <button
+              type="button"
+              class="rounded-full px-4 py-1.5 text-xs font-semibold transition"
+              :class="showcaseTheme === 'dark'
+                ? 'bg-amber-400 text-slate-950 shadow-sm'
+                : 'text-[var(--ca-muted)] hover:text-[var(--ca-text)]'"
+              @click="showcaseTheme = 'dark'"
+            >
+              {{ t('solutions.downloader.showcase.darkLabel') }}
+            </button>
+            <button
+              type="button"
+              class="rounded-full px-4 py-1.5 text-xs font-semibold transition"
+              :class="showcaseTheme === 'light'
+                ? 'bg-amber-400 text-slate-950 shadow-sm'
+                : 'text-[var(--ca-muted)] hover:text-[var(--ca-text)]'"
+              @click="showcaseTheme = 'light'"
+            >
+              {{ t('solutions.downloader.showcase.lightLabel') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="ca-card overflow-hidden p-2 sm:p-3">
+          <img
+            :src="showcaseTheme === 'dark' ? '/images/cadm/cadm-desktop-dark.webp' : '/images/cadm/cadm-desktop-light.webp'"
+            :alt="t('solutions.downloader.showcase.alt') as string"
+            width="1280"
+            height="780"
+            loading="eager"
+            decoding="async"
+            class="block w-full rounded-xl border border-[color:var(--ca-border)]"
+          >
         </div>
       </div>
     </section>

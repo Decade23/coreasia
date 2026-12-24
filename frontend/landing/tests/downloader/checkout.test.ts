@@ -127,7 +127,7 @@ describe('CAD checkout helper, 3-platform downloads & attribution', () => {
   })
 
   it('resolves OS-aware primary & other downloads across macOS, Windows, and Android Direct APK', () => {
-    expect(constants.DOWNLOADS.windowsBeta).toBe(true)
+    expect(constants.DOWNLOADS.windowsBeta).toBe(false)
     expect(constants.DOWNLOADS.android).toBe('https://assets.coreasia.id/CoreAsia-Download-Manager.apk')
     expect(constants.DOWNLOADS.androidDirectApk).toBe(true)
 
@@ -143,7 +143,7 @@ describe('CAD checkout helper, 3-platform downloads & attribution', () => {
     const winPrimary = resolvePrimaryDownload('windows', labels)
     expect(winPrimary.os).toBe('windows')
     expect(winPrimary.url).toBe(constants.DOWNLOADS.windows)
-    expect(winPrimary.beta).toBe(true)
+    expect(winPrimary.beta).toBe(false)
     expect(resolveOtherDownloads('windows').map(d => d.os)).toEqual(['macos', 'android'])
 
     const macPrimary = resolvePrimaryDownload('mac', labels)
@@ -153,7 +153,7 @@ describe('CAD checkout helper, 3-platform downloads & attribution', () => {
     expect(resolveOtherDownloads('mac').map(d => d.os)).toEqual(['windows', 'android'])
 
     expect(resolveOtherDownload('windows').os).toBe('macos')
-    expect(resolveOtherDownload('macos').beta).toBe(true)
+    expect(resolveOtherDownload('macos').beta).toBe(false)
   })
 })
 
@@ -182,10 +182,18 @@ describe('CAD Console by_platform analytics & device platform filter contract', 
 
     expect(composableSrc).toContain('by_platform?: CadPlatformCounts')
     expect(composableSrc).toContain('events_by_platform?: CadPlatformCounts')
+    expect(composableSrc).toContain('engagement?: CadEngagementSummary')
+    expect(composableSrc).toContain('trial_cohorts?: CadTrialCohortSummary')
+    expect(composableSrc).toContain('download_health?: CadDownloadHealthSummary')
+    expect(composableSrc).toContain('daily_installs?: CadTimePoint[]')
+    expect(composableSrc).toContain('daily_activations?: CadTimePoint[]')
     expect(composableSrc).toContain('platform: devicePlatform.value')
 
     expect(consolePageSrc).toContain('summary.value?.by_platform')
     expect(consolePageSrc).toContain('summary.value?.events_by_platform')
+    expect(consolePageSrc).toContain('summary?.trial_cohorts?.active_trials')
+    expect(consolePageSrc).toContain('summary?.engagement?.dau')
+    expect(consolePageSrc).toContain('summary?.download_health?.success_rate_pct')
     expect(consolePageSrc).toContain("value: 'android'")
     expect(consolePageSrc).toContain("value: 'cad_android'")
     expect(consolePageSrc).toContain('CAD Android')
@@ -213,6 +221,9 @@ describe('CAD constants & landing page hygiene', () => {
     expect(src).not.toContain('CoreAsia-Download-Manager.apk')
     expect(src).not.toContain('—')
     expect(src).not.toMatch(EMOJI_RE)
+    expect(src).not.toContain('PT Inti Asia Teknologi')
+    expect(src).toContain('/images/cadm/cadm-desktop-dark.webp')
+    expect(src).toContain('/images/cadm/cadm-desktop-light.webp')
     expect(src).toContain('showApkGuide')
     expect(src).toContain('solutions.downloader.directApkGuide.title')
     expect(src).toContain('Android 8.0+')
@@ -338,8 +349,17 @@ describe('CAD bilingual content, EN regional firewall, standalone Android pricin
       expect(text).toContain('127.0.0.1:15151')
       expect(text).toContain('paywall_shown')
       expect(text).toContain('buy_click')
+      expect(text).toContain('trial_expired')
+      expect(text).toContain('deactivate')
       expect(text).not.toMatch(/OFF by default|MATI secara default/i)
     }
+
+    expect(collectStrings(contentId.solutions.downloader).join('\n')).not.toContain('PT Inti Asia Teknologi')
+    expect(collectStrings(contentEn.solutions.downloader).join('\n')).not.toContain('PT Inti Asia Teknologi')
+    expect(collectStrings(contentId.solutions.downloader).join('\n')).toContain('5 hari')
+    expect(collectStrings(contentEn.solutions.downloader).join('\n')).toContain('5 days')
+    expect(collectStrings(contentId.legal.downloaderFaq).join('\n')).not.toMatch(/SmartScreen|unidentified developer|code signing/i)
+    expect(collectStrings(contentEn.legal.downloaderFaq).join('\n')).not.toMatch(/SmartScreen|unidentified developer|code signing/i)
   })
 
   it('maintains ID/EN parity for FAQ (incl. Android & 14-day grace) and changelog v1.0.0 Android launch', () => {
