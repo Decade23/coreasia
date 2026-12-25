@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -21,11 +22,12 @@ import (
 )
 
 type Server struct {
-	app            *fiber.App
-	cfg            *config.Config
-	pool           *pgxpool.Pool
-	rdb            *redis.Client
-	stopLeadkuSync func()
+	app             *fiber.App
+	cfg             *config.Config
+	pool            *pgxpool.Pool
+	rdb             *redis.Client
+	stopLeadkuSync  func()
+	stopCADPlaySync func()
 }
 
 func NewServer(cfg *config.Config, pool *pgxpool.Pool, rdb *redis.Client) *Server {
@@ -191,6 +193,9 @@ func (s *Server) setupRoutes() {
 			s.cfg.Midtrans.IsProduction,
 		),
 	)
+	cadPlaySync := service.NewCADPlaySync(repository.NewCADPlayRepo(s.pool))
+	s.stopCADPlaySync = cadPlaySync.Start(context.Background())
+	cadPlayHandler := NewCADPlayHandler(cadPlaySync, auditLogRepo)
 
 	// Auth middleware
 	authMiddleware := mw.AuthMiddleware(jwtProvider, deviceRepo)
@@ -313,6 +318,9 @@ func (s *Server) setupRoutes() {
 	admin.Post("/leadku/play-report", mw.RequirePermission(rbac.LeadkuSettings), leadkuMobile.ImportPlay)
 
 	admin.Get("/cad/analytics", mw.RequirePermission(rbac.CADAnalyticsView), cadHandler.Analytics)
+	admin.Get("/cad/play/overview", mw.RequirePermission(rbac.CADAnalyticsView), cadPlayHandler.Overview)
+	admin.Post("/cad/play/sync", mw.RequirePermission(rbac.CADLicensesUpdate), cadPlayHandler.Sync)
+	admin.Post("/cad/play/reviews/:reviewId/reply", mw.RequirePermission(rbac.CADLicensesUpdate), cadPlayHandler.ReplyReview)
 
 	// CAD public (app-facing) — desktop & Android apps call these; no admin auth.
 	// CGNAT-safe IP bucket (150/min/IP) plus per-license_key bucket (30/min/key)
@@ -323,10 +331,12 @@ func (s *Server) setupRoutes() {
 	cadLicenseKeyLimit := mw.NewIPRateLimiter(30, time.Minute, cadIsDev)
 	api.Post("/cad/activate", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadLicenseKeyLimit.MiddlewareBy(cadLicenseRateLimitKey), cadHandler.Activate)
 	api.Post("/cad/revalidate", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadLicenseKeyLimit.MiddlewareBy(cadLicenseRateLimitKey), cadHandler.Revalidate)
+	api.Post("/cad/validate", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadLicenseKeyLimit.MiddlewareBy(cadLicenseRateLimitKey), cadHandler.Revalidate)
 	api.Post("/cad/deactivate", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadHandler.Deactivate)
 	api.Post("/cad/telemetry", cadPublicIPLimit.MiddlewareBy(mw.ClientIPKey), cadHandler.Telemetry)
 
 	// CAD purchase webhooks — public, secured by shared-secret token / signature
+	api.Post("/cad/play/rtdn", cadPlayHandler.RTDNWebhook)
 	api.Post("/cad/purchase/mayar", cadHandler.PurchaseWebhookMayar)
 	api.Post("/cad/purchase/gumroad", cadHandler.PurchaseWebhookGumroad)
 	// Dormant Midtrans fallback checkout & webhook (returns 503 unless MIDTRANS_SERVER_KEY is set)
@@ -461,6 +471,9 @@ func (s *Server) Start() error {
 func (s *Server) Shutdown() error {
 	if s.stopLeadkuSync != nil {
 		s.stopLeadkuSync()
+	}
+	if s.stopCADPlaySync != nil {
+		s.stopCADPlaySync()
 	}
 	return s.app.Shutdown()
 }
