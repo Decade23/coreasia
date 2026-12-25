@@ -436,18 +436,24 @@ func TestCADPlaySync_FullEndToEndWithHTTPTestServer(t *testing.T) {
 			_, _ = w.Write([]byte(`{"name":"apps/id.coreasia.downloader/crashRateMetricSet","freshnessInfo":{"freshnesses":[{"aggregationPeriod":"DAILY","latestEndTime":{"year":2026,"month":12,"day":24}}]}}`))
 
 		case r.Method == http.MethodPost && r.URL.Path == "/v1beta1/apps/id.coreasia.downloader/crashRateMetricSet:query":
-			_, _ = w.Write([]byte(`{"rows":[{"startTime":{"year":2026,"month":12,"day":23},"metricValues":[{"metric":"userPerceivedCrashRate7dUserWeighted","decimalValue":{"value":"0.0024"}},{"metric":"distinctUsers","decimalValue":{"value":"410"}}]}]}`))
+			_, _ = w.Write([]byte(`{"rows":[{"startTime":{"year":2026,"month":12,"day":23},"metrics":[{"metric":"userPerceivedCrashRate7dUserWeighted","decimalValue":{"value":"0.0024"}},{"metric":"distinctUsers","decimalValue":{"value":"410"}}]}]}`))
 
 		case r.Method == http.MethodPost && r.URL.Path == "/v1beta1/apps/id.coreasia.downloader/anrRateMetricSet:query":
-			_, _ = w.Write([]byte(`{"rows":[{"startTime":{"year":2026,"month":12,"day":23},"metricValues":[{"metric":"userPerceivedAnrRate7dUserWeighted","decimalValue":{"value":"0.0011"}},{"metric":"distinctUsers","decimalValue":{"value":"410"}}]}]}`))
+			_, _ = w.Write([]byte(`{"rows":[{"startTime":{"year":2026,"month":12,"day":23},"metrics":[{"metric":"userPerceivedAnrRate7dUserWeighted","decimalValue":{"value":"0.0011"}},{"metric":"distinctUsers","decimalValue":{"value":"410"}}]}]}`))
 
 		case r.Method == http.MethodPost && r.URL.Path == "/v1beta1/apps/id.coreasia.downloader/slowStartRateMetricSet:query":
 			var body playMetricQueryReq
 			_ = json.NewDecoder(r.Body).Decode(&body)
-			if len(body.Dimensions) == 0 || body.Dimensions[0] != "startType" || !strings.Contains(body.Filter, "COLD") {
-				t.Errorf("slowStartRateMetricSet missing required COLD startType filter: %+v", body)
+			if len(body.Dimensions) == 0 || body.Dimensions[0] != "startType" {
+				t.Errorf("slowStartRateMetricSet missing required startType dimension: %+v", body)
 			}
-			_, _ = w.Write([]byte(`{"rows":[{"startTime":{"year":2026,"month":12,"day":23},"dimensionValues":[{"dimension":"startType","stringValue":"COLD"}],"metricValues":[{"metric":"slowStartRate7dUserWeighted","decimalValue":{"value":"0.0185"}},{"metric":"distinctUsers","decimalValue":{"value":"390"}}]}]}`))
+			// Mirror real Google Play Reporting API v1beta1: quoted enum literal `'COLD'` returns HTTP 400.
+			if strings.Contains(body.Filter, "'") {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(`{"error":{"code":400,"message":"Invalid value for dimension startType: 'COLD'"}}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"rows":[{"startTime":{"year":2026,"month":12,"day":23},"dimensions":[{"dimension":"startType","stringValue":"WARM"}],"metrics":[{"metric":"slowStartRate7dUserWeighted","decimalValue":{"value":"0.0999"}},{"metric":"distinctUsers","decimalValue":{"value":"999"}}]},{"startTime":{"year":2026,"month":12,"day":23},"dimensions":[{"dimension":"startType","stringValue":"COLD"}],"metrics":[{"metric":"slowStartRate7dUserWeighted","decimalValue":{"value":"0.0185"}},{"metric":"distinctUsers","decimalValue":{"value":"390"}}]}]}`))
 
 		case r.Method == http.MethodPost && r.URL.Path == "/v1beta1/apps/id.coreasia.downloader/stuckBackgroundWakelockRateMetricSet:query":
 			_, _ = w.Write([]byte(`{"rows":[{"startTime":{"year":2026,"month":12,"day":23},"metricValues":[{"metric":"stuckBgWakelockRate7dUserWeighted","decimalValue":{"value":"0.0005"}},{"metric":"distinctUsers","decimalValue":{"value":"410"}}]}]}`))

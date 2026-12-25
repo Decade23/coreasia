@@ -680,25 +680,45 @@ type playMetricQueryResp struct {
 	Rows []playMetricRow `json:"rows"`
 }
 
-type playMetricRow struct {
-	StartTime       playDateObj `json:"startTime"`
-	DimensionValues []struct {
-		Dimension   string `json:"dimension"`
-		StringValue string `json:"stringValue"`
-	} `json:"dimensionValues"`
-	MetricValues []struct {
-		Metric       string `json:"metric"`
-		DecimalValue *struct {
-			Value string `json:"value"`
-		} `json:"decimalValue"`
-	} `json:"metricValues"`
+type playDimVal struct {
+	Dimension   string `json:"dimension"`
+	StringValue string `json:"stringValue"`
 }
 
-func (s *CADPlaySync) fetchFreshnessEndDate(ctx context.Context, client *http.Client, base string, now time.Time) (time.Time, *time.Time) {
+type playMetVal struct {
+	Metric       string `json:"metric"`
+	DecimalValue *struct {
+		Value string `json:"value"`
+	} `json:"decimalValue"`
+}
+
+type playMetricRow struct {
+	StartTime       playDateObj  `json:"startTime"`
+	Dimensions      []playDimVal `json:"dimensions"`
+	DimensionValues []playDimVal `json:"dimensionValues"`
+	Metrics         []playMetVal `json:"metrics"`
+	MetricValues    []playMetVal `json:"metricValues"`
+}
+
+func (r *playMetricRow) allDimensions() []playDimVal {
+	if len(r.Dimensions) > 0 {
+		return r.Dimensions
+	}
+	return r.DimensionValues
+}
+
+func (r *playMetricRow) allMetrics() []playMetVal {
+	if len(r.Metrics) > 0 {
+		return r.Metrics
+	}
+	return r.MetricValues
+}
+
+func (s *CADPlaySync) fetchMetricSetEndDate(ctx context.Context, client *http.Client, base, metricSet string, now time.Time) (time.Time, *time.Time) {
 	// Default safe Play Vitals date (Pacific Time T-2 days).
 	fallbackEnd := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -2)
 
-	endpoint := fmt.Sprintf("%s/v1beta1/apps/%s/crashRateMetricSet", base, url.PathEscape(s.packageName))
+	endpoint := fmt.Sprintf("%s/v1beta1/apps/%s/%s", base, url.PathEscape(s.packageName), metricSet)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return fallbackEnd, nil
@@ -802,18 +822,16 @@ func (s *CADPlaySync) queryMetricSet(
 	var chosenDate time.Time
 	for i := range parsed.Rows {
 		row := &parsed.Rows[i]
-		if requireDimKey != "" && len(row.DimensionValues) > 0 {
+		dims := row.allDimensions()
+		if requireDimKey != "" {
 			matched := false
-			hasKey := false
-			for _, dv := range row.DimensionValues {
-				if dv.Dimension == requireDimKey {
-					hasKey = true
-					if strings.EqualFold(dv.StringValue, requireDimVal) {
-						matched = true
-					}
+			for _, dv := range dims {
+				if dv.Dimension == requireDimKey && strings.EqualFold(dv.StringValue, requireDimVal) {
+					matched = true
+					break
 				}
 			}
-			if hasKey && !matched {
+			if !matched {
 				continue
 			}
 		}
@@ -829,8 +847,9 @@ func (s *CADPlaySync) queryMetricSet(
 		return 0, 0, nil
 	}
 
-	vals := make(map[string]float64, len(chosen.MetricValues))
-	for _, mv := range chosen.MetricValues {
+	mets := chosen.allMetrics()
+	vals := make(map[string]float64, len(mets))
+	for _, mv := range mets {
 		if mv.DecimalValue == nil {
 			continue
 		}
@@ -986,15 +1005,21 @@ func (s *CADPlaySync) searchErrorIssues(ctx context.Context, client *http.Client
 
 func (s *CADPlaySync) pullVitals(ctx context.Context, client *http.Client, now time.Time) error {
 	base := strings.TrimRight(s.reportingBaseURL, "/")
-	endDate, freshUntil := s.fetchFreshnessEndDate(ctx, client, base, now)
-	startDate := endDate.AddDate(0, 0, -7)
+	endDate, freshUntil := s.fetchMetricSetEndDate(ctx, client, base, "crashRateMetricSet", now)
 	if freshUntil == nil {
 		t := endDate
 		freshUntil = &t
 	}
+	windowFor := func(metricSet string) (time.Time, time.Time) {
+		if ed, fu := s.fetchMetricSetEndDate(ctx, client, base, metricSet, now); fu != nil {
+			return ed.AddDate(0, 0, -7), ed
+		}
+		return endDate.AddDate(0, 0, -7), endDate
+	}
 
+	s1, e1 := endDate.AddDate(0, 0, -7), endDate
 	crashPct, du1, err := s.queryMetricSet(
-		ctx, client, base, "crashRateMetricSet", startDate, endDate, nil, "",
+		ctx, client, base, "crashRateMetricSet", s1, e1, nil, "",
 		[]string{"userPerceivedCrashRate7dUserWeighted", "userPerceivedCrashRate", "crashRate7dUserWeighted", "crashRate", "distinctUsers"},
 		[]string{"userPerceivedCrashRate7dUserWeighted", "crashRate7dUserWeighted", "userPerceivedCrashRate", "crashRate"},
 		"", "",
@@ -1003,8 +1028,9 @@ func (s *CADPlaySync) pullVitals(ctx context.Context, client *http.Client, now t
 		return err
 	}
 
+	s2, e2 := windowFor("anrRateMetricSet")
 	anrPct, du2, err := s.queryMetricSet(
-		ctx, client, base, "anrRateMetricSet", startDate, endDate, nil, "",
+		ctx, client, base, "anrRateMetricSet", s2, e2, nil, "",
 		[]string{"userPerceivedAnrRate7dUserWeighted", "userPerceivedAnrRate", "anrRate7dUserWeighted", "anrRate", "distinctUsers"},
 		[]string{"userPerceivedAnrRate7dUserWeighted", "anrRate7dUserWeighted", "userPerceivedAnrRate", "anrRate"},
 		"", "",
@@ -1013,9 +1039,13 @@ func (s *CADPlaySync) pullVitals(ctx context.Context, client *http.Client, now t
 		return err
 	}
 
+	// Google Play Reporting API v1beta1 rejects quoted enum literals in `filter`
+	// (400 Invalid value for dimension startType: 'COLD'). Query with dimensions=["startType"]
+	// and empty filter (only 3 start types per day), then select startType == "COLD" in Go.
+	s3, e3 := windowFor("slowStartRateMetricSet")
 	slowStartPct, du3, err := s.queryMetricSet(
-		ctx, client, base, "slowStartRateMetricSet", startDate, endDate,
-		[]string{"startType"}, "startType = 'COLD'",
+		ctx, client, base, "slowStartRateMetricSet", s3, e3,
+		[]string{"startType"}, "",
 		[]string{"slowStartRate7dUserWeighted", "slowStartRate", "distinctUsers"},
 		[]string{"slowStartRate7dUserWeighted", "slowStartRate"},
 		"startType", "COLD",
@@ -1024,8 +1054,9 @@ func (s *CADPlaySync) pullVitals(ctx context.Context, client *http.Client, now t
 		return err
 	}
 
+	s4, e4 := windowFor("stuckBackgroundWakelockRateMetricSet")
 	wakelockPct, du4, err := s.queryMetricSet(
-		ctx, client, base, "stuckBackgroundWakelockRateMetricSet", startDate, endDate, nil, "",
+		ctx, client, base, "stuckBackgroundWakelockRateMetricSet", s4, e4, nil, "",
 		[]string{"stuckBgWakelockRate7dUserWeighted", "stuckBgWakelockRate", "distinctUsers"},
 		[]string{"stuckBgWakelockRate7dUserWeighted", "stuckBgWakelockRate"},
 		"", "",
