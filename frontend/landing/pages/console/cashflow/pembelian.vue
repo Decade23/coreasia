@@ -148,6 +148,16 @@ useConsoleRemah().pasang(() => [
       </template>
     </ConsolePageHeader>
     <p class="max-w-3xl text-sm text-[var(--ca-muted)]">{{ tcf('pembelian.ket') }}</p>
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--ca-info-border)] bg-[var(--ca-info-bg)] px-4 py-3 text-sm text-[var(--ca-text)]"
+      role="note"
+      data-uji="pembelian-info-pendapatan"
+    >
+      <span class="min-w-0 flex-1">{{ tcf('pembelian.bannerPendapatan') }}</span>
+      <NuxtLink to="/console/cashflow/pendapatan" class="ca-btn-secondary shrink-0 text-xs font-bold">
+        {{ tcf('pembelian.bannerPendapatanTautan') }}
+      </NuxtLink>
+    </div>
 
     <div v-if="belumAktif" class="flex items-start gap-3 rounded-xl border border-dashed border-[color:var(--ca-border)] px-4 py-5 text-sm text-[var(--ca-muted)]" role="status" data-uji="pembelian-belum-aktif">
       <Icon name="lucide:hourglass" class="mt-0.5 h-5 w-5 shrink-0 text-[var(--ca-subtle)]" aria-hidden="true" />

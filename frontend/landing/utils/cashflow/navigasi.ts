@@ -32,6 +32,7 @@ export interface PintuNav {
 export const PINTU_CASHFLOW: readonly PintuNav[] = [
   { kunci: 'ringkasan', halaman: [
     { kunci: 'ringkasan', jalur: '/console/cashflow', ikon: 'lucide:gauge' },
+    { kunci: 'pendapatan', jalur: '/console/cashflow/pendapatan', ikon: 'lucide:wallet' },
     { kunci: 'laporan', jalur: '/console/cashflow/laporan', ikon: 'lucide:chart-column' },
     { kunci: 'whatsapp', jalur: '/console/cashflow/whatsapp', ikon: 'lucide:message-circle' },
     { kunci: 'gerai', jalur: '/console/cashflow/gerai', ikon: 'lucide:store' },
@@ -47,6 +48,7 @@ export const PINTU_CASHFLOW: readonly PintuNav[] = [
     { kunci: 'domi', jalur: '/console/cashflow/domi', ikon: 'lucide:life-buoy' },
     { kunci: 'paket', jalur: '/console/cashflow/paket', ikon: 'lucide:tags' },
     { kunci: 'pembelian', jalur: '/console/cashflow/pembelian', ikon: 'lucide:receipt' },
+    { kunci: 'asisten', jalur: '/console/cashflow/asisten', ikon: 'lucide:sparkles' },
   ] },
   { kunci: 'kabar', halaman: [
     { kunci: 'pengumuman', jalur: '/console/cashflow/pengumuman', ikon: 'lucide:megaphone' },

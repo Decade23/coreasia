@@ -48,6 +48,6 @@ export const useCashflowSupabase = () => {
     return memuat
   }
 
-  /* `url`: asal tautan berkas foto lampiran diperiksa terhadapnya (0122). */
-  return { ambil, terkonfigurasi, url }
+  /* `url` dan `anon`: dipakai oleh lampiran (0122), uji push admin, dan stream Domi Admin. */
+  return { ambil, terkonfigurasi, url, anon }
 }

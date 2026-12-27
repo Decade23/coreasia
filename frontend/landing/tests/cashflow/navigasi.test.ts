@@ -45,9 +45,9 @@ const TINGKAT_ATAS = readdirSync(HALAMAN)
 describe('peta navigasi CashFlow', () => {
   it('lima pintu dengan urutan dan isi yang disepakati', () => {
     expect(PINTU_CASHFLOW.map(p => [p.kunci, p.halaman.map(h => h.kunci)])).toEqual([
-      ['ringkasan', ['ringkasan', 'laporan', 'whatsapp', 'gerai', 'langganan']],
+      ['ringkasan', ['ringkasan', 'pendapatan', 'laporan', 'whatsapp', 'gerai', 'langganan']],
       ['orang', ['pengguna', 'ruang', 'aktivitas', 'corongWa']],
-      ['domi', ['domi', 'paket', 'pembelian']],
+      ['domi', ['domi', 'paket', 'pembelian', 'asisten']],
       ['kabar', ['pengumuman', 'dukungan', 'kasus']],
       ['operasional', ['kesehatan', 'sakelar', 'hapusAkun', 'audit']],
     ])
@@ -69,11 +69,11 @@ describe('peta navigasi CashFlow', () => {
 
   it('jalur menu tidak berubah dari sebelum pengelompokan', () => {
     expect(Object.fromEntries(HALAMAN_CASHFLOW.map(h => [h.kunci, h.jalur]))).toEqual({
-      ringkasan: '/console/cashflow', laporan: '/console/cashflow/laporan', whatsapp: '/console/cashflow/whatsapp', gerai: '/console/cashflow/gerai', langganan: '/console/cashflow/langganan', pengguna: '/console/cashflow/pengguna', corongWa: '/console/cashflow/corong',
+      ringkasan: '/console/cashflow', pendapatan: '/console/cashflow/pendapatan', laporan: '/console/cashflow/laporan', whatsapp: '/console/cashflow/whatsapp', gerai: '/console/cashflow/gerai', langganan: '/console/cashflow/langganan', pengguna: '/console/cashflow/pengguna', corongWa: '/console/cashflow/corong',
       aktivitas: '/console/cashflow/aktivitas', ruang: '/console/cashflow/ruang', kesehatan: '/console/cashflow/kesehatan',
       sakelar: '/console/cashflow/sakelar', pengumuman: '/console/cashflow/pengumuman', kasus: '/console/cashflow/kasus',
       hapusAkun: '/console/cashflow/hapus-akun', audit: '/console/cashflow/audit', dukungan: '/console/cashflow/dukungan',
-      domi: '/console/cashflow/domi', paket: '/console/cashflow/paket', pembelian: '/console/cashflow/pembelian',
+      domi: '/console/cashflow/domi', paket: '/console/cashflow/paket', pembelian: '/console/cashflow/pembelian', asisten: '/console/cashflow/asisten',
     })
   })
 
@@ -93,6 +93,7 @@ describe('peta navigasi CashFlow', () => {
   it('pintu aktif untuk tiap rute', () => {
     const harap: Record<string, string> = {
       '/console/cashflow': 'ringkasan',
+      '/console/cashflow/pendapatan': 'ringkasan',
       '/console/cashflow/laporan': 'ringkasan',
       '/console/cashflow/whatsapp': 'ringkasan',
       '/console/cashflow/gerai': 'ringkasan',
@@ -109,6 +110,7 @@ describe('peta navigasi CashFlow', () => {
       '/console/cashflow/domi': 'domi',
       '/console/cashflow/paket': 'domi',
       '/console/cashflow/pembelian': 'domi',
+      '/console/cashflow/asisten': 'domi',
       '/console/cashflow/pengumuman': 'kabar',
       '/console/cashflow/dukungan': 'kabar',
       '/console/cashflow/kasus': 'kabar',

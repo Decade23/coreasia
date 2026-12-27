@@ -79,6 +79,7 @@ onMounted(() => { document.fonts?.ready.then(tampilkanAktif).catch(() => {}) })
 watch(() => route.path, () => nextTick(tampilkanAktif))
 
 const paletBuka = ref(false)
+const domiLaci = useCashflowDomiLaci()
 /* Daftar lewat aksiDaftar bila ada (lihat RIWAYAT di pengguna/[id].vue). */
 const keDaftar = () => (props.aksiDaftar ? props.aksiDaftar() : navigateTo(indeks.daftarTerakhir.value))
 useCashflowPintasan([
@@ -119,11 +120,24 @@ onMounted(() => { if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.use
           <NuxtLink v-else :to="tujuan(p.halaman[0]!)" :aria-current="kiniPintu(p)" :data-pintu="p.kunci">{{ tcf(`pintu.${p.kunci}`) }}</NuxtLink>
         </li>
       </ul>
-      <button type="button" class="cf-nav-cari" :aria-label="tcf('palet.judul')" data-uji="cf-nav-cari" @click="paletBuka = true">
-        <Icon name="lucide:search" class="h-4 w-4" aria-hidden="true" />
-        <span class="cf-nav-cari-teks">{{ tcf('palet.tombol') }}</span>
-        <kbd>{{ tombolMeta }} K</kbd>
-      </button>
+      <div class="cf-nav-aksi">
+        <CashflowNotifPopover />
+        <button
+          type="button"
+          class="cf-nav-domi"
+          :aria-label="tcf('asisten.tombolNav')"
+          data-uji="cf-nav-domi"
+          @click="domiLaci.buka()"
+        >
+          <Icon name="lucide:sparkles" class="h-4 w-4" aria-hidden="true" />
+          <span class="cf-nav-domi-teks">{{ tcf('asisten.tombolNav') }}</span>
+        </button>
+        <button type="button" class="cf-nav-cari" :aria-label="tcf('palet.judul')" data-uji="cf-nav-cari" @click="paletBuka = true">
+          <Icon name="lucide:search" class="h-4 w-4" aria-hidden="true" />
+          <span class="cf-nav-cari-teks">{{ tcf('palet.tombol') }}</span>
+          <kbd>{{ tombolMeta }} K</kbd>
+        </button>
+      </div>
     </div>
     <ul v-if="halamanBaris.length" class="cf-nav-bawah" data-uji="cf-nav-halaman" @keydown="panah">
       <li v-for="h in halamanBaris" :key="h.kunci">
@@ -137,6 +151,7 @@ onMounted(() => { if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.use
     </ul>
   </nav>
   <CashflowPalet :show="paletBuka" :aksi-daftar="aksiDaftar" @close="paletBuka = false" />
+  <CashflowDomiAdminLaci :show="domiLaci.terbuka.value" :prompt-awal="domiLaci.promptAwal.value" @close="domiLaci.tutup()" />
 </template>
 
 <!-- Tidak scoped: NuxtLink dirender komponen lain. Semua aturan berawalan .cf-nav,
@@ -165,8 +180,17 @@ onMounted(() => { if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.use
 }
 .cf-nav-pintu a:hover { background: var(--cf-awan); color: var(--cf-tinta); }
 .cf-nav-pintu a[aria-current] { background: var(--cf-inti); color: var(--cf-on-inti); }
+.cf-nav-aksi {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+}
+.cf-nav-domi {
+  display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px;
+  border: 0; border-radius: 999px; background: transparent; color: var(--cf-tinta);
+  font-weight: 700; white-space: nowrap; transition: background-color 0.15s, color 0.15s;
+}
+.cf-nav-domi:hover { background: var(--cf-awan); }
 .cf-nav-cari {
-  display: inline-flex; align-items: center; gap: 8px; height: 40px; margin-left: auto; padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px;
   border: 0; border-radius: 999px; background: var(--cf-awan); color: var(--cf-tinta2);
   font-weight: 600; white-space: nowrap; transition: color 0.15s;
 }
@@ -196,7 +220,8 @@ onMounted(() => { if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.use
   .cf-nav-pintu { order: 3; flex: 0 0 100%; }
   .cf-nav-pintu a { background: var(--cf-awan); }
   .cf-nav-pintu a[aria-current] { background: var(--cf-inti); }
-  .cf-nav-cari-teks, .cf-nav-cari kbd { display: none; }
+  .cf-nav-cari-teks, .cf-nav-cari kbd, .cf-nav-domi-teks { display: none; }
+  .cf-nav-domi { width: 38px; justify-content: center; padding: 0; }
   .cf-nav-cari { width: 40px; justify-content: center; padding: 0; }
   .cf-nav-bawah { padding: 0 8px; }
 }

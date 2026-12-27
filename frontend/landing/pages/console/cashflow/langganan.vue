@@ -26,18 +26,27 @@ import {
   type BatalPro, type PeriodeLangganan, type RekapLangganan,
 } from '~/adapters/cashflowLangganan'
 import { opsiDari } from '~/adapters/cashflowLaporan'
+import { keAnalitikMonetisasi, type AnalitikMonetisasi } from '~/adapters/cashflowPendapatan'
 import type { SkemaQuery } from '~/adapters/cashflowQuery'
 
 definePageMeta({ layout: 'console', middleware: ['console', 'cashflow-admin'] })
 
+const TAB_LANGGANAN = ['aktif', 'batal'] as const
+type TabLangganan = typeof TAB_LANGGANAN[number]
+
 const { tcf } = useCashflowI18n()
 const { tc } = useConsoleI18n()
 const api = useCashflowAdmin()
+const sesi = useCashflowSesi()
 const { memuat, galat, pesanGalat, muat, aksi, batal } = useCashflowMuat({ awal: true })
 
-const SKEMA = { hari: { jenis: 'pilihan', opsi: PERIODE_LANGGANAN, bawaan: '90' } } as const satisfies SkemaQuery
+const SKEMA = {
+  tab: { jenis: 'pilihan', opsi: TAB_LANGGANAN, bawaan: 'aktif' },
+  hari: { jenis: 'pilihan', opsi: PERIODE_LANGGANAN, bawaan: '90' },
+} as const satisfies SkemaQuery
 const { nilai: q, setel } = useCashflowQuery(SKEMA)
 
+const analitik = shallowRef<AnalitikMonetisasi | null>(null)
 const rekap = shallowRef<RekapLangganan | null>(null)
 const daftar = shallowRef<BatalPro[]>([])
 const lanjut = ref<string | null>(null)
@@ -49,6 +58,14 @@ const belumAktif = computed(() => galat.value?.jenis === 'belum-aktif')
 /** Halaman pertama beserta rekapnya. Daftar lama dibuang lebih dulu,
  *  supaya baris rentang lama tidak tampil di bawah rentang baru. */
 const muatAwal = () => {
+  if (q.value.tab === 'aktif') {
+    analitik.value = null
+    return muat(async (terbaru) => {
+      const res = await api.analitikMonetisasi(Number(q.value.hari), true, sesi.boleh('cashflow:pii'))
+      if (!terbaru()) return
+      analitik.value = keAnalitikMonetisasi(res)
+    })
+  }
   daftar.value = []
   rekap.value = null
   lanjut.value = null
@@ -62,6 +79,7 @@ const muatAwal = () => {
   })
 }
 watch(() => q.value.hari, () => { void muatAwal() })
+watch(() => q.value.tab, () => { void muatAwal() })
 onMounted(() => { void muatAwal() })
 onBeforeUnmount(batal)
 
@@ -82,7 +100,9 @@ const muatLagi = async () => {
   }
 }
 
+const opsiTab = computed(() => opsiDari(TAB_LANGGANAN, t => tcf(`langganan.tab.${t}`) as string))
 const opsi = computed(() => opsiDari(PERIODE_LANGGANAN, h => tcf('langganan.hari')(h) as string))
+const pilihTab = (tab: TabLangganan) => { void setel({ tab }) }
 const pilih = (hari: PeriodeLangganan) => { void setel({ hari }) }
 
 useConsoleRemah().pasang(() => [
@@ -104,8 +124,11 @@ useConsoleRemah().pasang(() => [
         </button>
       </template>
     </ConsolePageHeader>
-    <p class="max-w-3xl text-sm text-[var(--ca-muted)]">{{ tcf('langganan.ket') }}</p>
-    <CashflowSegmen :opsi="opsi" :nilai="q.hari" :label="tcf('langganan.periode')" @pilih="pilih" />
+    <div class="flex flex-wrap items-center gap-2.5">
+      <CashflowSegmen :opsi="opsiTab" :nilai="q.tab" :label="tcf('langganan.tabLabel')" @pilih="pilihTab" />
+      <CashflowSegmen :opsi="opsi" :nilai="q.hari" :label="tcf('langganan.periode')" @pilih="pilih" />
+    </div>
+    <p v-if="q.tab === 'batal'" class="max-w-3xl text-sm text-[var(--ca-muted)]">{{ tcf('langganan.ket') }}</p>
 
     <CashflowKeadaan
       v-if="belumAktif" jenis="belum-aktif" :judul="tcf('langganan.belumAktifJudul')" :pesan="tcf('langganan.belumAktif')"
@@ -116,6 +139,16 @@ useConsoleRemah().pasang(() => [
       v-else-if="pesanGalat" jenis="galat" :judul="tcf('umum.galatJudul')" :pesan="pesanGalat"
       :label-ulang="tcf('langganan.cobaLagi')" :sibuk="memuat" data-uji="langganan-galat" @ulang="muatAwal"
     />
+
+    <template v-else-if="q.tab === 'aktif'">
+      <CashflowKeadaan v-if="memuat && !analitik" jenis="memuat" :pesan="tcf('umum.memuat')" :baris="4" :kolom="6" />
+      <CashflowLanggananAktif
+        v-else-if="analitik"
+        :ringkas="analitik.pelangganPro.ringkas"
+        :pro-aktif="analitik.ringkasProfit.proAktif"
+        :daftar="analitik.pelangganPro.aktif"
+      />
+    </template>
 
     <template v-else>
       <CashflowLanggananRingkas v-if="rekap" :rekap="rekap" :hari="q.hari" />

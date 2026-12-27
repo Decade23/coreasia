@@ -10,10 +10,14 @@
  * v2 hanya mengirim banyaknya; daftar utuhnya dibuka di Sakelar, dengan alasan.
  */
 definePageMeta({ layout: 'console', middleware: ['console', 'cashflow-admin'] })
-import { keCorong, keKohort, keSeri30Hari, keKeberhasilan, angka } from '~/adapters/cashflow'
+import { keCorong, keKohort, keSeri30Hari, keKeberhasilan, angka, rupiah } from '~/adapters/cashflow'
 import type { StatsDTO, Keberhasilan, RetensiDTO, CorongDTO } from '~/adapters/cashflow'
+import {
+  formatPersen, keAnalitikMonetisasi, keLaporanPendapatan,
+  type AnalitikMonetisasi, type LaporanPendapatan,
+} from '~/adapters/cashflowPendapatan'
 import { kunciKeadaan, namaPanggilan, waktuSapaan, type TingkatWa, type WaktuSapaan } from '~/utils/cashflow/sapaan'
-const { tcf } = useCashflowI18n()
+const { tcf, bahasa } = useCashflowI18n()
 const api = useCashflowAdmin()
 const { memuat, galat, pesanGalat, muat } = useCashflowMuat({ awal: true })
 
@@ -21,10 +25,18 @@ const stats = ref<StatsDTO | null>(null)
 const keberhasilan = ref<Keberhasilan | null>(null)
 const corong = ref<CorongDTO[]>([])
 const retensi = ref<RetensiDTO[]>([])
+const pendapatan = shallowRef<LaporanPendapatan | null>(null)
+const monetisasi = shallowRef<AnalitikMonetisasi | null>(null)
 
 const muatRingkasan = () => muat(async () => {
   const [s, k, c, r] = await Promise.all([api.stats(), api.ukuranKeberhasilan(), api.corong(90), api.retensi(6)])
   stats.value = s; keberhasilan.value = keKeberhasilan(k); corong.value = c; retensi.value = r
+  const [lap, mon] = await Promise.allSettled([
+    api.laporanPendapatan(30, true, false),
+    api.analitikMonetisasi(30, true, false),
+  ])
+  pendapatan.value = lap.status === 'fulfilled' ? keLaporanPendapatan(lap.value) : null
+  monetisasi.value = mon.status === 'fulfilled' ? keAnalitikMonetisasi(mon.value) : null
 })
 onMounted(muatRingkasan)
 
@@ -51,6 +63,9 @@ const langkahCorong = computed(() => keCorong(corong.value).map(l => ({
   label: tcf(`ringkasan.langkah.${l.kunci}`), nilai: l.jumlah, persen: l.persenDariSebelumnya,
 })))
 const kohort = computed(() => keKohort(retensi.value))
+const risikoChurnJumlah = computed(() => monetisasi.value?.pelangganPro.ringkas.risikoChurn ?? pendapatan.value?.proAktif.risikoChurn ?? 0)
+const batalPaywallJumlah = computed(() => monetisasi.value?.corongPaywall.percobaanBatal.length ?? 0)
+const marginRingkas = computed(() => formatPersen(monetisasi.value?.ringkasProfit.marginPeriodePersen ?? null, bahasa.value))
 </script>
 
 <template>
@@ -83,6 +98,64 @@ const kohort = computed(() => keKohort(retensi.value))
         <CashflowStatTile icon="lucide:layers" warna="sky" :label="tcf('ringkasan.ruang')" :nilai="angka(stats.total_ruang)" />
       </div>
 
+      <!-- Ringkasan Monetisasi & Profit (non-blocking bila RPC tersedia) -->
+      <section v-if="pendapatan" class="space-y-3" data-uji="ringkasan-monetisasi">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-display text-base font-bold text-[var(--ca-text)]">{{ tcf('ringkasan.monetisasi.judul') }}</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <NuxtLink to="/console/cashflow/pendapatan" class="ca-btn-secondary !px-3 !py-1.5 text-xs font-semibold">
+              {{ tcf('ringkasan.monetisasi.lihatPendapatan') }}
+            </NuxtLink>
+            <NuxtLink to="/console/cashflow/asisten" class="ca-btn-secondary !px-3 !py-1.5 text-xs font-semibold">
+              {{ tcf('ringkasan.monetisasi.tanyaDomi') }}
+            </NuxtLink>
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <CashflowStatTile
+            icon="lucide:wallet"
+            warna="amber"
+            :label="tcf('ringkasan.monetisasi.omzetJudul')"
+            :nilai="rupiah(pendapatan.periode.totalKotor)"
+            :keterangan="tcf('ringkasan.monetisasi.omzetKet')(rupiah(pendapatan.kemarin.totalKotor), rupiah(pendapatan.periode.totalBersih))"
+          />
+          <CashflowStatTile
+            icon="lucide:crown"
+            warna="sky"
+            :label="tcf('ringkasan.monetisasi.mrrJudul')"
+            :nilai="rupiah(pendapatan.proAktif.mrrIdr)"
+            :keterangan="tcf('ringkasan.monetisasi.mrrKet')(angka(pendapatan.proAktif.berbayarAktif), angka(risikoChurnJumlah))"
+          />
+          <CashflowStatTile
+            icon="lucide:trending-up"
+            :warna="pendapatan.periode.profitBersihIdr >= 0 ? 'emerald' : 'rose'"
+            :label="tcf('ringkasan.monetisasi.profitJudul')"
+            :nilai="rupiah(pendapatan.periode.profitBersihIdr)"
+            :keterangan="tcf('ringkasan.monetisasi.profitKet')(rupiah(pendapatan.periode.biayaAiIdr), marginRingkas)"
+          />
+        </div>
+        <div v-if="risikoChurnJumlah > 0 || batalPaywallJumlah > 0" class="grid gap-3 md:grid-cols-2">
+          <div
+            v-if="risikoChurnJumlah > 0"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--ca-danger-border)] bg-[var(--ca-danger-bg)] px-4 py-3 text-xs text-[var(--ca-text)]"
+          >
+            <span>{{ tcf('ringkasan.monetisasi.awasChurn')(angka(risikoChurnJumlah)) }}</span>
+            <NuxtLink to="/console/cashflow/langganan?tab=aktif" class="font-bold underline-offset-2 hover:underline">
+              {{ tcf('ringkasan.monetisasi.tinjauChurn') }}
+            </NuxtLink>
+          </div>
+          <div
+            v-if="batalPaywallJumlah > 0"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--ca-gold-border)] bg-[var(--ca-gold-bg)] px-4 py-3 text-xs text-[var(--ca-text)]"
+          >
+            <span>{{ tcf('ringkasan.monetisasi.awasBatal')(angka(batalPaywallJumlah)) }}</span>
+            <NuxtLink to="/console/cashflow/pendapatan?tab=paywall" class="font-bold underline-offset-2 hover:underline">
+              {{ tcf('ringkasan.monetisasi.tinjauPaywall') }}
+            </NuxtLink>
+          </div>
+        </div>
+      </section>
+
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section class="ca-console-dialog min-w-0 p-5">
           <h2 class="font-display text-base font-bold text-[var(--ca-text)]">{{ tcf('ringkasan.perHari') }}</h2>
@@ -95,6 +168,12 @@ const kohort = computed(() => keKohort(retensi.value))
           <h2 class="font-display text-base font-bold text-[var(--ca-text)]">{{ tcf('ringkasan.aksesCepat') }}</h2>
           <p class="mt-1 text-xs text-[var(--ca-subtle)]">{{ tcf('ringkasan.aksesCepatKet') }}</p>
           <div class="mt-4 divide-y divide-[color:var(--ca-border)]">
+            <NuxtLink to="/console/cashflow/pendapatan" class="flex items-center justify-between gap-3 py-3 text-sm font-semibold text-[var(--ca-text)] hover:text-[var(--ca-brand-deep)]">
+              {{ tcf('nav.pendapatan') }} <Icon name="lucide:chevron-right" class="h-4 w-4" aria-hidden="true" />
+            </NuxtLink>
+            <NuxtLink to="/console/cashflow/asisten" class="flex items-center justify-between gap-3 py-3 text-sm font-semibold text-[var(--ca-text)] hover:text-[var(--ca-brand-deep)]">
+              {{ tcf('nav.asisten') }} <Icon name="lucide:chevron-right" class="h-4 w-4" aria-hidden="true" />
+            </NuxtLink>
             <NuxtLink to="/console/cashflow/hapus-akun" class="flex items-center justify-between gap-3 py-3 text-sm font-semibold text-[var(--ca-text)] hover:text-[var(--ca-brand-deep)]">
               {{ tcf('nav.hapusAkun') }} <Icon name="lucide:chevron-right" class="h-4 w-4" aria-hidden="true" />
             </NuxtLink>

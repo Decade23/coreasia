@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { adaMigrasi, fungsiTerakhir, pohonContoh, pohonDengan, semuaPohonJsonb, urutPohon } from './migrasi'
+import { adaMigrasi, adaMigrasiNomor, fungsiTerakhir, pohonContoh, pohonDengan, semuaPohonJsonb, urutPohon } from './migrasi'
 import {
   ALASAN_LAPORAN_SALDO, ASAL_DUKUNG, BAGIAN_LAPORAN, JAWABAN_ASAL, JENIS_LAPORAN, KOLOM_URUT_HARIAN, METRIK_HARIAN,
   MODE_SALDO, RENTANG_LAPORAN, URUT_SALDO, URUT_SALDO_PENGGUNA, URUT_SALDO_RUANG,
@@ -43,11 +43,21 @@ const BARIS_HARI = {
   tanggal: '2026-11-17', pendaftar: 2, aktif: 3, pencatat: 2, transaksi: 6, tanya_domi: 5, penanya_domi: 2,
   beli_kredit: 1, beli_rupiah: 29000, dukung_lunas: 2, dukung_rupiah: 75000,
 }
+const BARIS_HARI_PRO = {
+  ...BARIS_HARI,
+  pro_beli: 1, pro_kotor: 35000, pro_bersih: 29750, total_omzet_kotor: 139000, total_omzet_bersih: 133750,
+}
 const { tanggal: _t, ...RINGKAS_HARI } = BARIS_HARI
+const { tanggal: _tp, ...RINGKAS_HARI_PRO } = BARIS_HARI_PRO
 const HARIAN: HarianDTO = {
   hari: 7, dari: '2026-11-11', sampai: '2026-11-17',
   baris: [BARIS_HARI, { ...BARIS_HARI, tanggal: '2026-11-11', transaksi: '4', beli_rupiah: '0' }],
   ringkas: RINGKAS_HARI,
+}
+const HARIAN_PRO: HarianDTO = {
+  hari: 7, dari: '2026-11-11', sampai: '2026-11-17',
+  baris: [BARIS_HARI_PRO, { ...BARIS_HARI_PRO, tanggal: '2026-11-11', transaksi: '4', beli_rupiah: '0' }],
+  ringkas: RINGKAS_HARI_PRO,
 }
 const DUKUNG: DukungDTO = {
   hari: 30, dari: '2026-10-19', sampai: '2026-11-17', ketuk_pertama: '2026-11-15',
@@ -91,25 +101,24 @@ const galatDi = (badan: string): string[] =>
   [...new Set([...badan.matchAll(/errcode\s*=\s*'(\w+)'(?:,\s*hint\s*=\s*'([\w-]+)')?/g)].map(m => `${m[1]}:${m[2] ?? ''}`))].sort()
 
 describe.skipIf(!adaMigrasi)('kontrak RPC Laporan = migrasi CashFlow', () => {
-  it('tiga RPC grafik di 20261119110000 (harian diganti 20261119150000), saldo di 20261119111000, semuanya definer dengan search_path', () => {
-    /* admin_laporan_harian diganti 20261119150000 (hitungan Domi tanpa giliran
-       lokal). Bentuk jawabannya tetap, diperiksa uji di bawah. */
+  it('tiga RPC grafik di 20261119110000 (harian diganti 20261119150000 atau 20261227231000), saldo di 20261119111000, semuanya definer dengan search_path', () => {
     const berkas: Record<string, RegExp> = {
       admin_laporan_jam_ramai: /^20261119110000_/,
-      admin_laporan_harian: /^20261119150000_/,
+      admin_laporan_harian: /^(?:20261119150000|20261227231000)_/,
       admin_laporan_dukung: /^20261119110000_/,
     }
     for (const [n, pola] of Object.entries(berkas)) {
       expect(fungsiTerakhir(n).berkas, n).toMatch(pola)
-      expect(fungsiTerakhir(n).kepala, n).toMatch(/returns jsonb\s+language plpgsql\s+stable\s+security definer\s+set search_path = public/i)
+      expect(fungsiTerakhir(n).kepala, n).toMatch(/returns jsonb\s+language plpgsql\s+stable\s+security definer\s+set search_path = '?public'?/i)
     }
     expect(fungsiTerakhir('admin_laporan_saldo').berkas).toMatch(/^20261119111000_/)
     expect(fungsiTerakhir('admin_laporan_saldo').kepala).toMatch(/returns jsonb language plpgsql volatile security definer set search_path = public/i)
   })
 
   it('bentuk jawaban jam ramai, harian, dukung = DTO contoh', () => {
+    const contohHarian = adaMigrasiNomor('20261227231000') ? HARIAN_PRO : HARIAN
     expect(urutPohon(pohonDengan(fungsiTerakhir('admin_laporan_jam_ramai').badan, 'sel', 'total'))).toEqual(urutPohon(pohonContoh(JAM)))
-    expect(urutPohon(pohonDengan(fungsiTerakhir('admin_laporan_harian').badan, 'baris', 'ringkas'))).toEqual(urutPohon(pohonContoh(HARIAN)))
+    expect(urutPohon(pohonDengan(fungsiTerakhir('admin_laporan_harian').badan, 'baris', 'ringkas'))).toEqual(urutPohon(pohonContoh(contohHarian)))
     expect(urutPohon(pohonDengan(fungsiTerakhir('admin_laporan_dukung').badan, 'harian', 'asal'))).toEqual(urutPohon(pohonContoh(DUKUNG)))
   })
 

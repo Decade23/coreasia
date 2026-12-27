@@ -83,6 +83,8 @@ export interface BarisHarianDTO {
   tanggal: string; pendaftar: Angka; aktif: Angka; pencatat: Angka; transaksi: Angka
   tanya_domi: Angka; penanya_domi: Angka; beli_kredit: Angka; beli_rupiah: Angka
   dukung_lunas: Angka; dukung_rupiah: Angka
+  pro_beli?: Angka; pro_kotor?: Angka; pro_bersih?: Angka
+  total_omzet_kotor?: Angka; total_omzet_bersih?: Angka
 }
 export interface HarianDTO {
   hari: Angka; dari: string; sampai: string; baris: BarisHarianDTO[]; ringkas: Omit<BarisHarianDTO, 'tanggal'>
@@ -171,19 +173,30 @@ export function tingkatSel(nilai: number, maks: number): 0 | 1 | 2 | 3 | 4 {
 }
 
 export const METRIK_HARIAN = [
-  'pendaftar', 'aktif', 'pencatat', 'transaksi', 'tanya_domi', 'beli_kredit', 'dukung_lunas',
+  'pendaftar', 'aktif', 'pencatat', 'transaksi', 'tanya_domi', 'pro_beli', 'beli_kredit', 'dukung_lunas',
 ] as const
 export type MetrikHarian = typeof METRIK_HARIAN[number]
 export interface BarisHarian {
   tanggal: string; pendaftar: number; aktif: number; pencatat: number; transaksi: number
   tanyaDomi: number; penanyaDomi: number; beliKredit: number; beliRupiah: number; dukungLunas: number; dukungRupiah: number
+  proBeli: number; proKotor: number; proBersih: number; totalOmzetKotor: number; totalOmzetBersih: number
 }
 export interface Harian { baris: BarisHarian[]; ringkas: Omit<BarisHarian, 'tanggal'>; dari: string; sampai: string }
-const barisHarian = (b: Partial<BarisHarianDTO> | null | undefined): Omit<BarisHarian, 'tanggal'> => ({
-  pendaftar: n(b?.pendaftar), aktif: n(b?.aktif), pencatat: n(b?.pencatat), transaksi: n(b?.transaksi),
-  tanyaDomi: n(b?.tanya_domi), penanyaDomi: n(b?.penanya_domi), beliKredit: n(b?.beli_kredit), beliRupiah: n(b?.beli_rupiah),
-  dukungLunas: n(b?.dukung_lunas), dukungRupiah: n(b?.dukung_rupiah),
-})
+const barisHarian = (b: Partial<BarisHarianDTO> | null | undefined): Omit<BarisHarian, 'tanggal'> => {
+  const beliRupiah = n(b?.beli_rupiah)
+  const dukungRupiah = n(b?.dukung_rupiah)
+  const proBeli = n(b?.pro_beli)
+  const proKotor = n(b?.pro_kotor)
+  const proBersih = n(b?.pro_bersih)
+  const totalOmzetKotor = b?.total_omzet_kotor !== undefined ? n(b.total_omzet_kotor) : proKotor + beliRupiah + dukungRupiah
+  const totalOmzetBersih = b?.total_omzet_bersih !== undefined ? n(b.total_omzet_bersih) : proBersih + beliRupiah + dukungRupiah
+  return {
+    pendaftar: n(b?.pendaftar), aktif: n(b?.aktif), pencatat: n(b?.pencatat), transaksi: n(b?.transaksi),
+    tanyaDomi: n(b?.tanya_domi), penanyaDomi: n(b?.penanya_domi), beliKredit: n(b?.beli_kredit), beliRupiah,
+    dukungLunas: n(b?.dukung_lunas), dukungRupiah,
+    proBeli, proKotor, proBersih, totalOmzetKotor, totalOmzetBersih,
+  }
+}
 export function keHarian(d: HarianDTO | null | undefined): Harian {
   const baris = (d?.baris ?? [])
     .filter(b => typeof b?.tanggal === 'string')
@@ -194,7 +207,7 @@ export function keHarian(d: HarianDTO | null | undefined): Harian {
 /** Kunci kamus → kolom domain. */
 export const KOLOM_METRIK: Readonly<Record<MetrikHarian, keyof Omit<BarisHarian, 'tanggal'>>> = {
   pendaftar: 'pendaftar', aktif: 'aktif', pencatat: 'pencatat', transaksi: 'transaksi',
-  tanya_domi: 'tanyaDomi', beli_kredit: 'beliKredit', dukung_lunas: 'dukungLunas',
+  tanya_domi: 'tanyaDomi', pro_beli: 'proBeli', beli_kredit: 'beliKredit', dukung_lunas: 'dukungLunas',
 }
 export const seriHarian = (h: Harian, m: MetrikHarian): number[] => h.baris.map(b => b[KOLOM_METRIK[m]])
 /** Banyaknya hari yang tidak nol: grafik garis baru bermakna mulai tiga titik. */
@@ -480,7 +493,7 @@ export function keHariIniLive(o: {
 
 // ── Advanced Sort Multi-Kolom Tabel Laporan Harian ───────────────────────
 export const KOLOM_URUT_HARIAN = [
-  'tanggal', 'pendaftar', 'aktif', 'pencatat', 'transaksi', 'tanya_domi', 'beli_kredit', 'dukung_lunas',
+  'tanggal', 'pendaftar', 'aktif', 'pencatat', 'transaksi', 'tanya_domi', 'pro_beli', 'beli_kredit', 'dukung_lunas',
 ] as const
 export type KolomUrutHarian = typeof KOLOM_URUT_HARIAN[number]
 export type ArahUrutHarian = 'desc' | 'asc'

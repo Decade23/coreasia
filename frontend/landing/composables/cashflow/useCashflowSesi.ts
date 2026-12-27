@@ -82,7 +82,7 @@ let pengingatIzin: ReturnType<typeof setTimeout> | undefined
 const JEDA_PERPANJANG_MS = 30_000
 
 export const useCashflowSesi = () => {
-  const { ambil, terkonfigurasi, url: supabaseUrl } = useCashflowSupabase()
+  const { ambil, terkonfigurasi, url: supabaseUrl, anon: supabaseAnonKey } = useCashflowSupabase()
   const sibuk = useState<boolean>('cf_sibuk_sesi', () => false)
   /** Email admin console yang sesinya dibuat — untuk tampilan; buktinya di server. */
   const pelaku = useState<string>('cf_pelaku', () => '')
@@ -229,5 +229,5 @@ export const useCashflowSesi = () => {
     }
   }
 
-  return { ambil, sibuk, pelaku, izin, tepercaya, boleh, perluSambung, terkonfigurasi, siapkan, sambung, keluar, supabaseUrl }
+  return { ambil, sibuk, pelaku, izin, tepercaya, boleh, perluSambung, terkonfigurasi, siapkan, sambung, keluar, supabaseUrl, supabaseAnonKey }
 }

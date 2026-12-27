@@ -243,6 +243,7 @@ const kartuHarian = computed(() => {
     pencatat: tcf('laporan.harian.ketPencatat'),
     transaksi: tcf('laporan.harian.ketTransaksi'),
     tanya_domi: tcf('laporan.harian.ketTanya')(angka(h.ringkas.penanyaDomi)),
+    pro_beli: tcf('laporan.harian.ketPro')(rupiah(h.ringkas.proKotor)),
     beli_kredit: tcf('laporan.harian.ketBeli')(rupiah(h.ringkas.beliRupiah)),
     dukung_lunas: tcf('laporan.harian.ketDukung')(rupiah(h.ringkas.dukungRupiah)),
   }
@@ -259,6 +260,7 @@ const KOLOM_TABEL_HARIAN: ReadonlyArray<{ urut: KolomUrutHarian; kamus: string; 
   { urut: 'pencatat', kamus: 'pencatat', kanan: true },
   { urut: 'transaksi', kamus: 'transaksi', kanan: true },
   { urut: 'tanya_domi', kamus: 'tanya', kanan: true },
+  { urut: 'pro_beli', kamus: 'pro', kanan: true },
   { urut: 'beli_kredit', kamus: 'beli', kanan: true },
   { urut: 'dukung_lunas', kamus: 'dukung', kanan: true },
 ]
@@ -810,6 +812,7 @@ useConsoleRemah().pasang(() => [
               <td class="cf-ka">{{ angka(b.pencatat) }}</td>
               <td class="cf-ka cf-kuat">{{ angka(b.transaksi) }}</td>
               <td class="cf-ka">{{ angka(b.tanyaDomi) }}</td>
+              <td class="cf-ka">{{ angka(b.proBeli) }}<span v-if="b.proKotor" class="cf-dua">{{ rpRingkas(b.proKotor) }}</span></td>
               <td class="cf-ka">{{ angka(b.beliKredit) }}<span v-if="b.beliRupiah" class="cf-dua">{{ rpRingkas(b.beliRupiah) }}</span></td>
               <td class="cf-ka">{{ angka(b.dukungLunas) }}<span v-if="b.dukungRupiah" class="cf-dua">{{ rpRingkas(b.dukungRupiah) }}</span></td>
             </tr>

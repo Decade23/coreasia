@@ -127,6 +127,20 @@ import type { DaftarBatalProDTO } from '~/adapters/cashflowLangganan'
 import { BATAS_DAFTAR_LANGGANAN } from '~/adapters/cashflowLangganan'
 import type { AiCadanganDTO } from '~/adapters/cashflowAiCadangan'
 import { tanpaKunci } from '~/adapters/cashflowAiCadangan'
+import type { AnalitikMonetisasiDTO, LaporanPendapatanDTO, ProRingkasDTO } from '~/adapters/cashflowPendapatan'
+import {
+  keHasilUjiPushAdmin,
+  type AdminNotifDaftarDTO,
+  type HasilUjiPushAdmin,
+  type HasilUjiPushAdminDTO,
+} from '~/adapters/cashflowNotif'
+import {
+  parseSseChunk,
+  type DomiAdminPesanDTO,
+  type DomiAdminRiwayatDTO,
+  type EventSseDomiAdmin,
+  type HasilSelesaiDomiAdminDTO,
+} from '~/adapters/cashflowDomiAdmin'
 
 interface OpsiDaftarPengguna {
   limit: number; offset: number; cari: string; segmen: string; urut: string; arah: string
@@ -367,6 +381,62 @@ export const useCashflowAdmin = () => {
     }
     if ('galat' in h) throw h.galat
     return h.data
+  }
+
+  /** Panggil Edge Function langsung dengan fetch (mendukung SSE stream & AbortSignal). */
+  async function fetchFungsiEdge(
+    nama: string,
+    badan: Record<string, unknown>,
+    opsi: { terima?: string; signal?: AbortSignal } = {},
+  ): Promise<Response> {
+    const baseUrl = (sesiKonsol.supabaseUrl ?? '').replace(/\/+$/, '')
+    const anonKey = sesiKonsol.supabaseAnonKey ?? ''
+    if (!baseUrl || !anonKey) {
+      throw new GalatAdmin('konfigurasi', 'Modul CashFlow belum dikonfigurasi.')
+    }
+    const kirim = async (): Promise<Response> => {
+      const sb = await pastikanSesi()
+      const { data } = await sb.auth.getSession()
+      const token = data.session?.access_token ?? ''
+      if (!token) throw new GalatAdmin('sesi', 'Sesi CashFlow tidak ditemukan.')
+      return fetch(`${baseUrl}/functions/v1/${nama}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          apikey: anonKey,
+          'content-type': 'application/json',
+          ...(opsi.terima ? { accept: opsi.terima } : {}),
+        },
+        body: JSON.stringify(badan),
+        signal: opsi.signal,
+      })
+    }
+
+    let res = await kirim()
+    if (res.status === 401 && !opsi.signal?.aborted) {
+      const sb = await pastikanSesi()
+      await sb.auth.signOut({ scope: 'local' }).catch(() => {})
+      const s = await sesiKonsol.sambung()
+      if (s.ok) res = await kirim()
+    }
+    return res
+  }
+
+  function petakanGalatEdge(status: number, badan: unknown, bawaan: string): GalatAdmin {
+    const b = badan && typeof badan === 'object' ? (badan as { galat?: unknown; pesan?: unknown; hint?: unknown }) : {}
+    const kode = teks(b.galat)
+    const pesan = teks(b.pesan) || bawaan
+    const hint = teks(b.hint)
+    if (status === 401) return new GalatAdmin('sesi', 'Sesi tidak dikenali.', kode || 'tanpa-sesi')
+    if (status === 403) {
+      if (kode === 'sesi-konsol') return new GalatAdmin('sesi', 'Sesi console berakhir.', 'sesi-konsol')
+      if (kode === 'tanpa-hak' || hint === 'izin-kurang') return new GalatAdmin('izin', pesan, hint || 'izin-kurang')
+      return new GalatAdmin('bukan-admin', pesan, hint)
+    }
+    if (status === 404) return new GalatAdmin('belum-aktif', 'Fitur belum aktif di server.', kode || 'belum-aktif')
+    if (status === 503 && kode === 'belum-terpasang') return new GalatAdmin('belum-aktif', pesan, kode)
+    if (status === 400) return new GalatAdmin('argumen', pesan, kode)
+    return new GalatAdmin('lain', pesan, kode)
   }
 
   return {
@@ -804,5 +874,113 @@ export const useCashflowAdmin = () => {
      *  di audit. Server lama menjawab PGRST202: halaman menulis "belum aktif". */
     proBatalDaftar: (hari = 90, batas = BATAS_DAFTAR_LANGGANAN, sebelum: string | null = null) =>
       rpc<DaftarBatalProDTO>('admin_pro_batal_daftar', { p_hari: hari, p_batas: batas, p_sebelum: sebelum }),
+
+    // ── monetisasi, pendapatan, profit, notifikasi, dan Domi AI Admin ───
+    laporanPendapatan: (hari: number, tanpaInternal = true, terbuka = true) =>
+      rpc<LaporanPendapatanDTO>('admin_laporan_pendapatan', {
+        p_hari: hari, p_tanpa_internal: tanpaInternal, p_terbuka: terbuka,
+      }),
+    analitikMonetisasi: (hari: number, tanpaInternal = true, terbuka = true) =>
+      rpc<AnalitikMonetisasiDTO>('admin_analitik_monetisasi', {
+        p_hari: hari, p_tanpa_internal: tanpaInternal, p_terbuka: terbuka,
+      }),
+    proRingkas: () => rpc<ProRingkasDTO>('admin_pro_ringkas'),
+    notifDaftar: (batas = 40) => rpc<AdminNotifDaftarDTO>('admin_notif_daftar', { p_batas: batas }),
+    notifTandaiBaca: (sampai: string | null = null) =>
+      rpc<{ ok: boolean; dibaca_sampai: string }>('admin_notif_tandai_baca', { p_sampai: sampai }),
+    domiAdminRiwayat: (batas = 30) => rpc<DomiAdminRiwayatDTO>('admin_domi_riwayat_daftar', { p_batas: batas }),
+    domiAdminPesan: (percakapanId: string, batas = 60) =>
+      rpc<DomiAdminPesanDTO>('admin_domi_pesan_daftar', { p_percakapan_id: percakapanId, p_batas: batas }),
+    domiAdminHapus: (percakapanId: string) =>
+      rpc<{ ok: boolean; id: string }>('admin_domi_percakapan_hapus', { p_percakapan_id: percakapanId }),
+
+    /** Uji push notifikasi admin lewat Edge Function admin-push-kirim (FCM v1 / Expo). */
+    ujiPushAdmin: async (): Promise<HasilUjiPushAdmin> => {
+      let res: Response
+      try {
+        res = await fetchFungsiEdge('admin-push-kirim', { mode: 'uji' })
+      } catch (e: unknown) {
+        if (e instanceof GalatAdmin) throw e
+        throw new GalatAdmin('lain', 'Gagal menghubungi layanan push notifikasi.')
+      }
+      const json = await res.json().catch(() => null) as HasilUjiPushAdminDTO | null
+      if (!res.ok) throw petakanGalatEdge(res.status, json, 'Gagal mengirim uji notifikasi.')
+      return keHasilUjiPushAdmin(json)
+    },
+
+    /** Streaming tanya-jawab Domi AI CashFlow Admin lewat SSE Edge Function admin-domi-chat. */
+    kirimDomiAdminStream: async (
+      body: { pesan: string; percakapan_id?: string | null; konteks_halaman?: string | null },
+      opsi: { onEvent: (ev: EventSseDomiAdmin) => void; signal?: AbortSignal },
+    ): Promise<HasilSelesaiDomiAdminDTO | null> => {
+      let res: Response
+      try {
+        res = await fetchFungsiEdge(
+          'admin-domi-chat',
+          {
+            pesan: body.pesan,
+            percakapan_id: body.percakapan_id ?? null,
+            alir: true,
+            sumber: 'konsol',
+            konteks_halaman: body.konteks_halaman ?? null,
+          },
+          { terima: 'text/event-stream', signal: opsi.signal },
+        )
+      } catch (e: unknown) {
+        if (e instanceof DOMException && e.name === 'AbortError') return null
+        if (e instanceof GalatAdmin) throw e
+        throw new GalatAdmin('lain', 'Gagal menghubungi Domi AI Admin.')
+      }
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null)
+        throw petakanGalatEdge(res.status, errJson, 'Domi AI Admin gagal menjawab.')
+      }
+
+      const contentType = res.headers.get('content-type') ?? ''
+      if (contentType.includes('application/json')) {
+        const data = await res.json().catch(() => null) as HasilSelesaiDomiAdminDTO | null
+        if (data) {
+          opsi.onEvent({ event: 'selesai', data })
+          return data
+        }
+        return null
+      }
+
+      const reader = res.body?.getReader()
+      if (!reader) return null
+
+      const decoder = new TextDecoder('utf-8')
+      let sisa = ''
+      let hasilAkhir: HasilSelesaiDomiAdminDTO | null = null
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          const teksPotong = decoder.decode(value, { stream: true })
+          const { events, sisa: sisaBaru } = parseSseChunk(sisa, teksPotong)
+          sisa = sisaBaru
+          for (const ev of events) {
+            if (ev.event === 'selesai') hasilAkhir = ev.data
+            opsi.onEvent(ev)
+          }
+        }
+        const sisaAkhir = decoder.decode()
+        if (sisa || sisaAkhir) {
+          const { events } = parseSseChunk(sisa, `${sisaAkhir}\n\n`)
+          for (const ev of events) {
+            if (ev.event === 'selesai') hasilAkhir = ev.data
+            opsi.onEvent(ev)
+          }
+        }
+      } catch (e: unknown) {
+        if (e instanceof DOMException && e.name === 'AbortError') return hasilAkhir
+        throw e
+      } finally {
+        reader.releaseLock()
+      }
+      return hasilAkhir
+    },
   }
 }
