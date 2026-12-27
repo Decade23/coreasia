@@ -139,10 +139,10 @@ onBeforeUnmount(() => { amati?.disconnect(); amati = null })
           </template>
         </div>
         <div v-if="posisi.panjang" class="domi-lompat">
-          <button v-if="posisi.atas > AMBANG" type="button" class="domi-lompat-tombol" data-uji="domi-ke-awal" :aria-label="tcf('domi.keAwalKet')" :title="tcf('domi.keAwalKet')" @click="keAwal">
+          <button v-if="posisi.atas > AMBANG" type="button" class="domi-lompat-tombol" data-uji="domi-ke-awal" :aria-label="tcf('domi.keAwalKet')" @click="keAwal">
             <Icon name="lucide:arrow-up-to-line" class="h-4 w-4 shrink-0" aria-hidden="true" /><span class="hidden sm:inline">{{ tcf('domi.keAwal') }}</span>
           </button>
-          <button v-if="posisi.bawah > AMBANG" type="button" class="domi-lompat-tombol" data-uji="domi-ke-akhir" :aria-label="tcf('domi.keAkhirKet')" :title="tcf('domi.keAkhirKet')" @click="keAkhir">
+          <button v-if="posisi.bawah > AMBANG" type="button" class="domi-lompat-tombol" data-uji="domi-ke-akhir" :aria-label="tcf('domi.keAkhirKet')" @click="keAkhir">
             <Icon name="lucide:arrow-down-to-line" class="h-4 w-4 shrink-0" aria-hidden="true" /><span class="hidden sm:inline">{{ tcf('domi.keAkhir') }}</span>
           </button>
         </div>

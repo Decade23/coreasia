@@ -17,13 +17,15 @@ import { transform } from 'esbuild'
 import { describe, expect, it } from 'vitest'
 import { DIR_MIGRASI, DIR_TOKO } from './migrasi'
 import {
-  KODE_MAKS, CATATAN_MAKS, KUNCI_VERSI, KUNCI_VERSI_UAT, KUNCI_VERSI_IAS, RILIS_PLAY_TERAKHIR, RILIS_PLAY, VERSI_KOSONG,
+  KODE_MAKS, CATATAN_MAKS, KUNCI_VERSI, KUNCI_VERSI_UAT, KUNCI_VERSI_IAS, RILIS_PLAY_TERAKHIR, RILIS_PLAY, DAFTAR_RILIS_PLAY, VERSI_KOSONG,
   CATATAN_KUNCI_VERSI, LANGKAH_PEMBARUAN, JALUR_PERBARUI, LANGKAH_USAHA, ISI_USAHA, JENIS_ISI,
   kodeSah, bacaVersiAndroid, bacaNilaiVersi, isianDariNilai, periksaIsianVersi, nilaiVersiUntukSimpan,
   samaDenganTersimpan, peringatanLembut, rilisAcuan, minimumBerubah, keSebaranVersi, jumlahDiBawah, tertinggiUntuk, namaKode,
-  keAjakanPembaruan, keLangkahUsaha, buildDari,
+  keAjakanPembaruan, keLangkahUsaha, buildDari, bandingVersiTurun, kueriSaringVersi, cocokPenggunaSebaran,
   type VersiAplikasiDTO, type AjakanPembaruanDTO, type LangkahUsahaDTO, type IsianVersi,
 } from '../../adapters/cashflowVersi'
+import { PILIHAN_VERSI } from '../../adapters/cashflowPengumumanAturan'
+import { kePengguna } from '../../adapters/cashflow'
 
 const SRC_APP = resolve(DIR_MIGRASI, '../../src/lib')
 const PEMBARUAN = resolve(SRC_APP, 'pembaruan.ts')
@@ -301,6 +303,52 @@ describe('keSebaranVersi (KK-11)', () => {
   it('angka bertipe teks (bigint PostgREST) tetap terbaca', () => {
     const t = keSebaranVersi({ ...VERSI_DTO, aktif: '3', diketahui: '0', aktif_luar: '3', diketahui_luar: '0' })
     expect([t.aktif, t.persen, t.takTahu.pengguna]).toEqual([3, 0, 3])
+  })
+  it('katalog rilis Play 1.8.0 sampai 1.12.0 lengkap dan selalu diurutkan SemVer tertinggi ke terendah', () => {
+    expect(RILIS_PLAY_TERAKHIR).toEqual({ kode: 26122004, versi: '1.12.0' })
+    const wajib: Array<[number, string]> = [
+      [26112602, '1.7.0'],
+      [26120802, '1.8.0'],
+      [26120804, '1.9.0'],
+      [26120806, '1.9.1'],
+      [26120808, '1.9.2'],
+      [26121001, '1.9.3'],
+      [26121202, '1.10.0'],
+      [26121501, '1.11.0'],
+      [26121601, '1.11.1'],
+      [26122004, '1.12.0'],
+    ]
+    for (const [kode, versi] of wajib) expect(RILIS_PLAY[kode], String(kode)).toBe(versi)
+    expect(DAFTAR_RILIS_PLAY.slice(0, 10).map(r => r.versi)).toEqual([
+      '1.12.0', '1.11.1', '1.11.0', '1.10.0', '1.9.3', '1.9.2', '1.9.1', '1.9.0', '1.8.0', '1.7.0',
+    ])
+    expect(PILIHAN_VERSI.map(p => p.versi)).toEqual(DAFTAR_RILIS_PLAY.map(p => p.versi))
+    // SemVer menang walau kode build terbalik atau bercampur dua digit minor (1.12.0 > 1.10.0 > 1.9.3).
+    const acak = [
+      { versi: '1.9.3', kode: 26129999 },
+      { versi: '1.12.0', kode: 26122004 },
+      { versi: '1.10.0', kode: 26121202 },
+      { versi: '1.11.1', kode: 26121601 },
+    ].sort(bandingVersiTurun)
+    expect(acak.map(x => x.versi)).toEqual(['1.12.0', '1.11.1', '1.10.0', '1.9.3'])
+  })
+  it('saringan drill-down pengguna per baris sebaran versi presisi SemVer dan platform', () => {
+    const bPlay = { versi: '1.2.0', platform: 'android', varian: 'prod' }
+    const bUat = { versi: '1.12.0', platform: 'android', varian: 'uat' }
+    const bTanpaNama = { versi: null, platform: 'android', varian: 'prod' }
+    expect(kueriSaringVersi(bPlay)).toBe('1.2.0 · Android')
+    expect(kueriSaringVersi(bUat)).toBe('1.12.0 · Android UAT')
+    expect(kueriSaringVersi(bTanpaNama)).toBeNull()
+    const buat = (versi_aplikasi: string, platform: string) => kePengguna({
+      user_id: '00000000-0000-4000-8000-000000000001', email: 'sar***@contoh.invalid', display_name: '',
+      created_at: '2026-12-01T00:00:00Z', last_sign_in: null, banned_until: null, jumlah_ruang: null, jumlah_tx: null, total_semua: 1,
+      versi_aplikasi, platform,
+    })
+    expect(cocokPenggunaSebaran(buat('1.2.0', 'android'), bPlay)).toBe(true)
+    // Tidak tertipu pencocokan substring '1.2.0' di dalam '11.2.0' atau varian UAT.
+    expect(cocokPenggunaSebaran(buat('11.2.0', 'android'), bPlay)).toBe(false)
+    expect(cocokPenggunaSebaran(buat('1.2.0', 'android-uat'), bPlay)).toBe(false)
+    expect(cocokPenggunaSebaran(buat('1.12.0', 'android-uat'), bUat)).toBe(true)
   })
 })
 

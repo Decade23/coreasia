@@ -1,38 +1,39 @@
 <script setup lang="ts">
 /**
  * Laporan — grafik dan tabel CashFlow (spek console laporan 19 Nov 2026,
- * K2, K4, K7, K9). Tujuh bagian, satu terbuka sekali waktu (?bagian=):
+ * K2, K4, K7, K9, diperluas paritas Hari Ini Live WIB, saringan abaikan akun,
+ * dan urutan multi-kolom). Tujuh bagian, satu terbuka sekali waktu (?bagian=):
  *
  * - Harian (bawaan), Jam ramai, Dukung CashFlow, Asal pengguna: agregat
- *   berizin view, tanpa audit, sampai KEMARIN, tanpa akun tim. Rentang
- *   7/30/90 hari (?hari=). Jam ramai bisa disaring jenis ruang (?jenis=).
- * - Kebiasaan: jumlah orang per kebiasaan dan daftar orangnya, dimuat
- *   komponennya sendiri (CashflowLaporanKebiasaan). Butir yang terbuka ada di
- *   ?butir=, halamannya di ?hal=.
+ *   berizin view, tanpa audit, sampai KEMARIN, tanpa akun tim, dilengkapi
+ *   panel Hari Ini (Live WIB) di bagian atas Harian. Rentang 7/30/90 hari (?hari=).
+ * - Kebiasaan: jumlah orang per kebiasaan dan daftar orangnya
+ *   (CashflowLaporanKebiasaan). Butir yang terbuka ada di ?butir=, halaman ?hal=.
  * - Minat Kilas Pasar: corong orang dari kartu Kilas Pasar sampai halaman
- *   resmi dan pertanyaan Domi soal pasar (spek analitik pasar 23 Nov 2026),
- *   dimuat komponennya sendiri (CashflowLaporanPasar) dengan rentang yang
- *   sama. Galat dan "belum aktif"-nya hanya tampil di bagian itu.
+ *   resmi dan pertanyaan Domi soal pasar (CashflowLaporanPasar).
  * - Saldo: uang nyata per ruang atau per pengguna (?mode=), izin pii, alasan
- *   tetap halaman ini, dan SETIAP muatan menulis satu baris audit
- *   laporan_saldo. Karena itu saldo hanya dimuat saat bagiannya dibuka, dan
- *   cari hanya dikirim saat tombol Cari ditekan, bukan per ketikan.
+ *   tetap halaman ini, dan setiap muatan menulis satu baris audit laporan_saldo.
  *
  * Setiap bagian membaca RPC-nya sendiri. Server yang belum memasang
  * migrasinya menjawab PGRST202: bagian itu menulis "belum aktif", halaman
- * lain tetap jalan (asal pengguna datang dari migrasi aplikasi 1.4.4).
- * Teks cari tidak pernah masuk URL (adapters/cashflowQuery).
+ * lain tetap jalan. Teks cari dan pola abaikan tidak pernah masuk URL.
  */
 definePageMeta({ layout: 'console', middleware: ['console', 'cashflow-admin'] })
-import { angka, rupiah } from '~/adapters/cashflow'
+import { angka, rupiah, type StatsDTO } from '~/adapters/cashflow'
 import { jumlahHalaman } from '~/adapters/cashflowDaftar'
+import { keDetailGeraiMinat, type DetailGeraiMinat } from '~/adapters/cashflowGerai'
+import { keDaftarAkunInternal } from '~/adapters/cashflowPengumumanAturan'
 import { tanggalPendek, waktuDetikWib } from '~/adapters/cashflowWaktu'
 import {
-  BAGIAN_LAPORAN, JENIS_LAPORAN, METRIK_HARIAN, MODE_SALDO, PER_SALDO, RENTANG_LAPORAN, URUT_SALDO,
-  jenisKeServer, keAsal, keDukung, keHarian, kePetaJam, keSaldo, kunciAsalDukung, opsiDari, rupiahRingkasLaporan,
-  seriHarian, titikIsi, urutSah, KOLOM_METRIK,
-  type Asal, type BagianLaporan, type Dukung, type Harian, type MetrikHarian, type PetaJam, type Saldo,
-  type SaldoPengguna, type SaldoRuang, type UrutSaldo,
+  BAGIAN_LAPORAN, JENIS_LAPORAN, KOLOM_METRIK, KOLOM_URUT_HARIAN, MAKS_URUT_HARIAN, METRIK_HARIAN,
+  MODE_SALDO, PER_SALDO, RENTANG_LAPORAN, URUT_SALDO,
+  apakahAkunDiabaikan, balikArahUrutHarian, hapusKriteriaUrutHarian, hapusPolaAbaikan, jenisKeServer,
+  keAsal, keDukung, keHariIniLive, keHarian, kePetaJam, keSaldo, ketukKepalaUrutHarian, kunciAsalDukung,
+  opsiDari, rupiahRingkasLaporan, seriHarian, tambahKriteriaUrutHarian, titikIsi, ubahKolomUrutHarian,
+  uraiMasukanAbaikan, urutBarisHarian, urutSah,
+  type Asal, type BagianLaporan, type Dukung, type Harian, type KolomUrutHarian, type KriteriaUrutHarian,
+  type MetrikHarian, type PetaJam, type Saldo, type SaldoPengguna, type SaldoRuang, type SaringAbaikan,
+  type UrutSaldo,
 } from '~/adapters/cashflowLaporan'
 import { MAKS_KUNCI_KEBIASAAN, POLA_KUNCI_KEBIASAAN } from '~/adapters/cashflowLaporanKebiasaan'
 import type { SkemaQuery } from '~/adapters/cashflowQuery'
@@ -82,10 +83,92 @@ const belumAktif = computed(() => galat.value?.jenis === 'belum-aktif')
 const izinDitolak = computed(() => galat.value?.jenis === 'izin')
 const hari = computed(() => Number(q.value.hari))
 
-/* Saldo: cari dan tanpa tim hanya di memori (teks cari tidak masuk URL). */
+/* Saldo dan saringan pengecualian akun lintas tab: di memori, tidak pernah masuk URL. */
 const cari = ref('')
 const cariDiterapkan = ref('')
 const tanpaTim = ref(false)
+const polaAbaikan = ref<string[]>([])
+const masukanAbaikan = ref('')
+const panelAbaikanTerbuka = ref(false)
+const memuatInternal = ref(false)
+const pesanInternal = ref('')
+
+const saringAbaikan = computed<SaringAbaikan>(() => ({
+  tanpaTim: tanpaTim.value,
+  pola: polaAbaikan.value,
+}))
+const bagianAgregatMurni = computed(() => ['jam', 'dukung', 'asal', 'pasar'].includes(q.value.bagian))
+
+const tambahAbaikan = () => {
+  if (!masukanAbaikan.value.trim()) return
+  polaAbaikan.value = uraiMasukanAbaikan(masukanAbaikan.value, polaAbaikan.value)
+  masukanAbaikan.value = ''
+  pesanInternal.value = ''
+}
+const hapusAbaikan = (p: string) => {
+  polaAbaikan.value = hapusPolaAbaikan(polaAbaikan.value, p)
+}
+const resetAbaikan = () => {
+  polaAbaikan.value = []
+  masukanAbaikan.value = ''
+  pesanInternal.value = ''
+}
+const balikTanpaTim = () => {
+  tanpaTim.value = !tanpaTim.value
+}
+const muatAkunInternal = async () => {
+  if (memuatInternal.value) return
+  memuatInternal.value = true
+  pesanInternal.value = ''
+  try {
+    const daftar = keDaftarAkunInternal(await api.daftarAkunInternal())
+    const token = daftar.flatMap(a => [a.userId, ...(a.email && !a.email.includes('***') ? [a.email] : [])])
+    if (!token.length) {
+      pesanInternal.value = tcf('laporan.abaikan.internalKosong') as string
+    } else {
+      polaAbaikan.value = uraiMasukanAbaikan(token.join(','), polaAbaikan.value)
+    }
+  } catch {
+    pesanInternal.value = tcf('laporan.abaikan.internalKosong') as string
+  } finally {
+    memuatInternal.value = false
+  }
+}
+
+// ── Hari Ini (Live WIB) ──────────────────────────────────────────────────
+const statsHariIni = shallowRef<StatsDTO | null>(null)
+const detailHariIni = shallowRef<DetailGeraiMinat | null>(null)
+const waktuHariIni = shallowRef<Date>(new Date())
+const memuatHariIni = ref(false)
+const pernahMuatHariIni = ref(false)
+const bukaPendaftarHariIni = ref(false)
+let putaranHariIni = 0
+
+async function muatHariIni() {
+  const id = ++putaranHariIni
+  memuatHariIni.value = true
+  const [st, dt] = await Promise.allSettled([
+    api.stats(),
+    api.geraiMinatDetail(7, tanpaTim.value, false),
+  ])
+  if (id !== putaranHariIni) return
+  if (st.status === 'fulfilled') statsHariIni.value = st.value
+  if (dt.status === 'fulfilled' && dt.value && typeof dt.value === 'object' && 'ringkas' in dt.value) {
+    detailHariIni.value = keDetailGeraiMinat(dt.value)
+  }
+  waktuHariIni.value = new Date()
+  memuatHariIni.value = false
+  pernahMuatHariIni.value = true
+}
+
+const hariIniLive = computed(() => keHariIniLive({
+  stats: statsHariIni.value,
+  detail: detailHariIni.value,
+  saring: saringAbaikan.value,
+  sekarang: waktuHariIni.value,
+}))
+const jamMutakhirHariIni = computed(() => waktuDetikWib(hariIniLive.value.dimuatPadaIso, bahasa.value))
+const angkaLive = (v: number | null) => (v === null ? '-' : angka(v))
 
 const kunciMuat = computed(() => {
   const v = q.value
@@ -100,6 +183,7 @@ const muatBagian = () => muat(async (terbaru) => {
   if (v.bagian === 'kebiasaan' || v.bagian === 'pasar') {
     // Dimuat komponennya sendiri: di sini hanya membuang galat bagian sebelumnya.
   } else if (v.bagian === 'harian') {
+    void muatHariIni()
     const d = await api.laporanHarian(hari.value)
     if (!terbaru()) return
     harian.value = keHarian(d)
@@ -131,8 +215,11 @@ const muatBagian = () => muat(async (terbaru) => {
   kunciTampil.value = kunci
 })
 watch(kunciMuat, () => { void muatBagian() })
+watch(tanpaTim, () => {
+  if (q.value.hal !== 1) void setel({ hal: 1 })
+  if (q.value.bagian === 'harian') void muatHariIni()
+})
 onMounted(() => { void muatBagian() })
-onBeforeUnmount(batal)
 
 // ── pilihan atas ─────────────────────────────────────────────────────────
 const opsiBagian = computed(() => opsiDari(BAGIAN_LAPORAN, b => tcf(`laporan.bagian.${b}`) as string))
@@ -146,7 +233,7 @@ const pilihMode = (m: typeof MODE_SALDO[number]) => setel({ mode: m, hal: 1, uru
 const tgl = (ymd: string) => tanggalPendek(ymd, bahasa.value)
 const rentangTeks = (d: { dari: string; sampai: string } | null) => (d?.dari && d.sampai ? tcf('laporan.rentang')(tgl(d.dari), tgl(d.sampai)) : '')
 
-// ── harian ───────────────────────────────────────────────────────────────
+// ── harian + Advanced Sort multi-kolom ───────────────────────────────────
 const kartuHarian = computed(() => {
   const h = harian.value
   if (!h) return []
@@ -164,7 +251,76 @@ const kartuHarian = computed(() => {
     return { m, label: tcf(`laporan.harian.metrik.${m}`) as string, nilai: angka(h.ringkas[KOLOM_METRIK[m]]), ket: ket[m], seri, isi: titikIsi(seri) }
   })
 })
-const barisHarianTurun = computed(() => [...(harian.value?.baris ?? [])].reverse())
+
+const KOLOM_TABEL_HARIAN: ReadonlyArray<{ urut: KolomUrutHarian; kamus: string; kanan: boolean }> = [
+  { urut: 'tanggal', kamus: 'tanggal', kanan: false },
+  { urut: 'pendaftar', kamus: 'pendaftar', kanan: true },
+  { urut: 'aktif', kamus: 'aktif', kanan: true },
+  { urut: 'pencatat', kamus: 'pencatat', kanan: true },
+  { urut: 'transaksi', kamus: 'transaksi', kanan: true },
+  { urut: 'tanya_domi', kamus: 'tanya', kanan: true },
+  { urut: 'beli_kredit', kamus: 'beli', kanan: true },
+  { urut: 'dukung_lunas', kamus: 'dukung', kanan: true },
+]
+const urutHarian = ref<KriteriaUrutHarian[]>([{ kolom: 'tanggal', arah: 'desc' }])
+const panelUrutTerbuka = ref(false)
+const wadahUrut = ref<HTMLElement | null>(null)
+
+const barisHarianTerurut = computed(() => urutBarisHarian(harian.value?.baris ?? [], urutHarian.value))
+const labelUrutHarian = (kolom: KolomUrutHarian) => tcf(`laporan.harian.urut.opsi.${kolom}`) as string
+const urutanKolomHarian = (kolom: KolomUrutHarian) => urutHarian.value.findIndex(k => k.kolom === kolom)
+const arahKolomHarian = (kolom: KolomUrutHarian) => urutHarian.value.find(k => k.kolom === kolom)?.arah ?? null
+const ariaSortHarian = (kolom: KolomUrutHarian): 'ascending' | 'descending' | 'none' => {
+  if (urutHarian.value[0]?.kolom !== kolom) return 'none'
+  return urutHarian.value[0].arah === 'asc' ? 'ascending' : 'descending'
+}
+const ketukKepalaHarian = (kolom: KolomUrutHarian, tambah = false) => {
+  urutHarian.value = ketukKepalaUrutHarian(urutHarian.value, kolom, tambah)
+}
+const tambahUrutHarian = () => {
+  urutHarian.value = tambahKriteriaUrutHarian(urutHarian.value, 'desc')
+}
+const pilihKolomUrutHarian = (indeks: number, kolom: KolomUrutHarian) => {
+  urutHarian.value = ubahKolomUrutHarian(urutHarian.value, indeks, kolom)
+}
+const setelArahUrutHarian = (indeks: number, arah: 'desc' | 'asc') => {
+  if (urutHarian.value[indeks]?.arah !== arah) urutHarian.value = balikArahUrutHarian(urutHarian.value, indeks)
+}
+const balikUrutHarian = (indeks: number) => {
+  urutHarian.value = balikArahUrutHarian(urutHarian.value, indeks)
+}
+const hapusUrutHarian = (indeks: number) => {
+  urutHarian.value = hapusKriteriaUrutHarian(urutHarian.value, indeks)
+}
+const resetUrutHarian = () => {
+  urutHarian.value = [{ kolom: 'tanggal', arah: 'desc' }]
+}
+
+const tutupPanelUrutLuar = (e: MouseEvent) => {
+  if (!panelUrutTerbuka.value) return
+  if (wadahUrut.value && !wadahUrut.value.contains(e.target as Node)) panelUrutTerbuka.value = false
+}
+const tutupPanelUrutEsc = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && panelUrutTerbuka.value) panelUrutTerbuka.value = false
+}
+watch(panelUrutTerbuka, (terbuka) => {
+  if (!import.meta.client) return
+  if (terbuka) {
+    document.addEventListener('mousedown', tutupPanelUrutLuar)
+    document.addEventListener('keydown', tutupPanelUrutEsc)
+  } else {
+    document.removeEventListener('mousedown', tutupPanelUrutLuar)
+    document.removeEventListener('keydown', tutupPanelUrutEsc)
+  }
+})
+onBeforeUnmount(() => {
+  batal()
+  putaranHariIni++
+  if (import.meta.client) {
+    document.removeEventListener('mousedown', tutupPanelUrutLuar)
+    document.removeEventListener('keydown', tutupPanelUrutEsc)
+  }
+})
 
 // ── jam ramai ────────────────────────────────────────────────────────────
 const hariPanjang = computed(() => tcf('laporan.jam.hariPanjang') as unknown as string[])
@@ -189,7 +345,6 @@ const jalankanCari = async () => {
   if (q.value.hal !== 1) await setel({ hal: 1 })
   cariDiterapkan.value = cari.value.trim()
 }
-watch(tanpaTim, () => { if (q.value.hal !== 1) void setel({ hal: 1 }) })
 const urutPilihan = computed({
   get: () => q.value.urut,
   set: (u: UrutSaldo) => { if (u !== q.value.urut) void setel({ urut: u, arah: u === 'nama' ? 'asc' : 'desc', hal: 1 }) },
@@ -207,6 +362,7 @@ const jumlahHal = computed(() => jumlahHalaman(saldo.value?.total ?? 0, PER_SALD
 const rp = (v: number) => rupiah(v)
 const rpRingkas = (v: number) => rupiahRingkasLaporan(v, bahasa.value)
 const waktu = (iso: string | null) => (iso ? waktuDetikWib(iso, bahasa.value) : '—')
+const waktuHariIniDaftar = (iso: string | null) => (iso ? waktuDetikWib(iso, bahasa.value) : '-')
 const kolomRuang = computed(() => [
   { key: 'nama', label: tcf('laporan.saldo.kolom.ruang'), sortable: true, filterable: false },
   { key: 'pemilik', label: tcf('laporan.saldo.kolom.pemilik'), filterable: false },
@@ -229,8 +385,17 @@ const kolomPengguna = computed(() => [
 ])
 interface BarisRuang { id: string; r: SaldoRuang }
 interface BarisPengguna { id: string; p: SaldoPengguna }
-const barisRuang = computed<BarisRuang[]>(() => (saldo.value?.ruang ?? []).map(r => ({ id: r.id, r })))
-const barisPengguna = computed<BarisPengguna[]>(() => (saldo.value?.pengguna ?? []).map(p => ({ id: p.id, p })))
+const barisRuangSemua = computed<BarisRuang[]>(() => (saldo.value?.ruang ?? []).map(r => ({ id: r.id, r })))
+const barisPenggunaSemua = computed<BarisPengguna[]>(() => (saldo.value?.pengguna ?? []).map(p => ({ id: p.id, p })))
+const barisRuang = computed<BarisRuang[]>(() => barisRuangSemua.value.filter(({ r }) => !apakahAkunDiabaikan({
+  id: r.id, pemilikId: r.pemilikId, email: r.pemilikEmail, nama: r.pemilikNama, ruangNama: r.nama, internal: r.internal,
+}, saringAbaikan.value)))
+const barisPengguna = computed<BarisPengguna[]>(() => barisPenggunaSemua.value.filter(({ p }) => !apakahAkunDiabaikan({
+  id: p.id, email: p.email, nama: p.nama, internal: p.internal,
+}, saringAbaikan.value)))
+const disembunyikanSaldo = computed(() => q.value.mode === 'ruang'
+  ? Math.max(0, barisRuangSemua.value.length - barisRuang.value.length)
+  : Math.max(0, barisPenggunaSemua.value.length - barisPengguna.value.length))
 const keRuang360 = (id: string) => `/console/cashflow/ruang/${id}`
 const kePengguna360 = (id: string) => `/console/cashflow/pengguna/${id}`
 const minusTeks = (n: number, total: number) => (n ? tcf('laporan.saldo.minusIsi')(angka(n), rp(total)) : '—')
@@ -252,8 +417,92 @@ useConsoleRemah().pasang(() => [
       <CashflowSegmen v-if="q.bagian !== 'saldo'" :opsi="opsiHari" :nilai="q.hari" :label="tcf('laporan.rentangLabel')" @pilih="pilihHari" />
     </div>
 
+    <!-- ── Saringan pengecualian / Ignore Akun konsisten lintas tab ───── -->
+    <section class="ca-console-dialog min-w-0 p-3.5 sm:px-4" :aria-label="tcf('laporan.abaikan.judul')" data-uji="laporan-saring-abaikan">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="tanpaTim"
+            class="ca-btn-secondary inline-flex items-center gap-2 !px-3 !py-1.5 text-xs"
+            data-uji="abaikan-tanpa-tim"
+            @click="balikTanpaTim"
+          >
+            <Icon :name="tanpaTim ? 'lucide:check-circle-2' : 'lucide:circle'" class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{{ tcf('laporan.abaikan.tanpaTim') }}</span>
+          </button>
+          <span class="text-xs text-[var(--ca-subtle)]">
+            {{ bagianAgregatMurni ? tcf('laporan.abaikan.tanpaTimAgregat') : tanpaTim ? tcf('laporan.abaikan.tanpaTimAktif') : '' }}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span v-if="polaAbaikan.length" class="ca-pill-info !px-2.5 !py-0.5 text-xs" data-uji="abaikan-ringkas">
+            {{ tcf('laporan.abaikan.aktifRingkas')(polaAbaikan.length) }}
+          </span>
+          <button
+            type="button"
+            class="ca-btn-ghost inline-flex items-center gap-1.5 !px-3 !py-1.5 text-xs"
+            :aria-expanded="panelAbaikanTerbuka"
+            data-uji="abaikan-buka"
+            @click="panelAbaikanTerbuka = !panelAbaikanTerbuka"
+          >
+            <Icon name="lucide:user-x" class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{{ panelAbaikanTerbuka ? tcf('laporan.abaikan.tutup') : tcf('laporan.abaikan.buka') }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="panelAbaikanTerbuka || polaAbaikan.length" class="mt-3 space-y-2.5 border-t border-[color:var(--ca-border)] pt-3" data-uji="abaikan-panel">
+        <form v-if="panelAbaikanTerbuka" class="flex flex-wrap items-center gap-2" @submit.prevent="tambahAbaikan">
+          <input
+            v-model="masukanAbaikan"
+            type="text"
+            maxlength="240"
+            class="ca-input min-w-0 flex-[1_1_16rem] !py-1.5 text-xs"
+            :aria-label="tcf('laporan.abaikan.placeholder')"
+            :placeholder="tcf('laporan.abaikan.placeholder')"
+            data-uji="abaikan-input"
+          >
+          <button type="submit" class="ca-btn-secondary !px-3 !py-1.5 text-xs" data-uji="abaikan-tambah">
+            {{ tcf('laporan.abaikan.tambah') }}
+          </button>
+          <button
+            type="button"
+            class="ca-btn-ghost !px-3 !py-1.5 text-xs"
+            :disabled="memuatInternal"
+            data-uji="abaikan-muat-internal"
+            @click="muatAkunInternal"
+          >
+            {{ memuatInternal ? tcf('laporan.abaikan.memuatInternal') : tcf('laporan.abaikan.muatInternal') }}
+          </button>
+        </form>
+        <p v-if="pesanInternal" class="text-xs text-[var(--ca-subtle)]">{{ pesanInternal }}</p>
+        <div v-if="polaAbaikan.length" class="flex flex-wrap items-center gap-1.5">
+          <span
+            v-for="p in polaAbaikan" :key="p"
+            class="inline-flex max-w-full items-center gap-1 rounded-lg border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] px-2.5 py-1 text-xs text-[var(--ca-text)]"
+            data-uji="abaikan-chip"
+          >
+            <span class="truncate font-mono">{{ p }}</span>
+            <button
+              type="button"
+              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[var(--ca-subtle)] hover:text-[var(--ca-text)]"
+              :aria-label="tcf('laporan.abaikan.hapus')(p)"
+              @click="hapusAbaikan(p)"
+            >
+              <Icon name="lucide:x" class="h-3 w-3" aria-hidden="true" />
+            </button>
+          </span>
+          <button type="button" class="ca-btn-ghost !px-2.5 !py-1 text-xs" data-uji="abaikan-reset" @click="resetAbaikan">
+            {{ tcf('laporan.abaikan.reset') }}
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- ── Kebiasaan pengguna aktif (memuat sendiri) ──────────────────── -->
-    <CashflowLaporanKebiasaan v-if="q.bagian === 'kebiasaan'" :hari="hari" :butir="q.butir" :hal="q.hal" @pilih="pilihButir" @halaman="gantiHalaman" />
+    <CashflowLaporanKebiasaan v-if="q.bagian === 'kebiasaan'" :hari="hari" :butir="q.butir" :hal="q.hal" :abaikan="saringAbaikan" @pilih="pilihButir" @halaman="gantiHalaman" />
     <!-- ── Minat Kilas Pasar (memuat sendiri) ─────────────────────────── -->
     <CashflowLaporanPasar v-else-if="q.bagian === 'pasar'" :hari="hari" />
 
@@ -271,6 +520,115 @@ useConsoleRemah().pasang(() => [
 
     <!-- ── Harian ─────────────────────────────────────────────────────── -->
     <template v-else-if="q.bagian === 'harian' && harian">
+      <!-- Ringkasan Hari Ini (Live WIB) di bagian atas Laporan Harian -->
+      <section class="ca-console-dialog min-w-0 p-4 sm:p-5" data-uji="laporan-hari-ini">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--ca-emerald-text)]" aria-hidden="true" />
+              <h2 class="font-display text-base font-bold text-[var(--ca-text)]">{{ tcf('laporan.hariIni.judul') }}</h2>
+              <span class="ca-pill-emerald !px-2.5 !py-0.5 text-xs tabular-nums" data-uji="hari-ini-jam">
+                {{ tcf('laporan.hariIni.mutakhir')(jamMutakhirHariIni) }}
+              </span>
+            </div>
+            <p class="mt-1 text-xs text-[var(--ca-subtle)]">{{ tcf('laporan.hariIni.ket')(tgl(hariIniLive.tanggal)) }}</p>
+          </div>
+          <button
+            type="button"
+            class="ca-btn-secondary inline-flex items-center gap-1.5 !px-3 !py-1.5 text-xs"
+            :disabled="memuatHariIni"
+            data-uji="hari-ini-segarkan"
+            @click="muatHariIni()"
+          >
+            <Icon name="lucide:refresh-cw" class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{{ memuatHariIni ? tcf('laporan.hariIni.menyegarkan') : tcf('laporan.hariIni.segarkan') }}</span>
+          </button>
+        </div>
+
+        <CashflowKeadaan
+          v-if="memuatHariIni && !pernahMuatHariIni"
+          class="mt-3"
+          jenis="memuat" polos
+          :pesan="tcf('umum.memuat')"
+          :baris="2" :kolom="4"
+        />
+        <template v-else>
+          <div class="mt-3.5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" :class="memuatHariIni ? 'opacity-65' : ''" data-uji="hari-ini-ubin">
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] p-3.5">
+              <p class="text-xs font-bold text-[var(--ca-subtle)]">{{ tcf('laporan.hariIni.pendaftar') }}</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-[var(--ca-text)]">{{ angkaLive(hariIniLive.pendaftar) }}</p>
+              <p class="mt-0.5 text-xs text-[var(--ca-subtle)]">
+                {{ hariIniLive.pendaftarWa === null ? tcf('laporan.hariIni.belumTersedia') : tcf('laporan.hariIni.pendaftarKet')(angka(hariIniLive.pendaftarWa)) }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] p-3.5">
+              <p class="text-xs font-bold text-[var(--ca-subtle)]">{{ tcf('laporan.hariIni.catatPertama') }}</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-[var(--ca-text)]">{{ angkaLive(hariIniLive.pendaftarCatat) }}</p>
+              <p class="mt-0.5 text-xs text-[var(--ca-subtle)]">{{ tcf('laporan.hariIni.catatPertamaKet') }}</p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] p-3.5">
+              <p class="text-xs font-bold text-[var(--ca-subtle)]">{{ tcf('laporan.hariIni.transaksi') }}</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-[var(--ca-text)]">{{ angkaLive(hariIniLive.transaksi) }}</p>
+              <p class="mt-0.5 text-xs text-[var(--ca-subtle)]">{{ tcf('laporan.hariIni.transaksiKet') }}</p>
+            </div>
+            <div class="rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] p-3.5">
+              <p class="text-xs font-bold text-[var(--ca-subtle)]">{{ tcf('laporan.hariIni.usahaBaru') }}</p>
+              <p class="mt-1 text-xl font-bold tabular-nums text-[var(--ca-text)]">{{ angkaLive(hariIniLive.usahaBaru) }}</p>
+              <p class="mt-0.5 text-xs text-[var(--ca-subtle)]">{{ tcf('laporan.hariIni.usahaBaruKet') }}</p>
+            </div>
+          </div>
+
+          <div v-if="hariIniLive.pendaftar !== null" class="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              class="ca-btn-ghost inline-flex items-center gap-1.5 !px-2.5 !py-1 text-xs"
+              :aria-expanded="bukaPendaftarHariIni"
+              data-uji="hari-ini-pendaftar-buka"
+              @click="bukaPendaftarHariIni = !bukaPendaftarHariIni"
+            >
+              <Icon :name="bukaPendaftarHariIni ? 'lucide:chevron-down' : 'lucide:chevron-right'" class="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{{ bukaPendaftarHariIni ? tcf('laporan.hariIni.tutupPendaftar') : tcf('laporan.hariIni.lihatPendaftar')(angka(hariIniLive.pendaftarDaftar.length)) }}</span>
+            </button>
+            <span v-if="hariIniLive.dikecualikanLokal > 0" class="text-xs text-[var(--ca-subtle)]">
+              {{ tcf('laporan.abaikan.disembunyikan')(angka(hariIniLive.dikecualikanLokal)) }}
+            </span>
+          </div>
+
+          <div v-if="bukaPendaftarHariIni" class="mt-2.5" data-uji="hari-ini-pendaftar-daftar">
+            <p v-if="!hariIniLive.pendaftarDaftar.length" class="text-xs text-[var(--ca-subtle)]">
+              {{ tcf('laporan.hariIni.pendaftarKosong') }}
+            </p>
+            <CashflowTabel v-else lebar-min="38rem" rapat>
+              <thead>
+                <tr>
+                  <th scope="col">{{ tcf('laporan.hariIni.kolom.pengguna') }}</th>
+                  <th scope="col">{{ tcf('laporan.hariIni.kolom.jamDaftar') }}</th>
+                  <th scope="col">{{ tcf('laporan.hariIni.kolom.wa') }}</th>
+                  <th scope="col">{{ tcf('laporan.hariIni.kolom.versi') }}</th>
+                  <th scope="col" class="cf-ka">{{ tcf('laporan.hariIni.kolom.catatan') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="p in hariIniLive.pendaftarDaftar" :key="p.id">
+                  <td>
+                    <NuxtLink :to="kePengguna360(p.id)" class="cf-kuat underline-offset-2 hover:underline">{{ p.label }}</NuxtLink>
+                    <span v-if="p.internal" class="ca-pill-info ml-1.5 !px-1.5 !py-0 text-[0.68rem]">{{ tcf('laporan.saldo.tim') }}</span>
+                  </td>
+                  <td class="whitespace-nowrap text-xs tabular-nums">{{ waktuHariIniDaftar(p.daftarPada) }}</td>
+                  <td>
+                    <span :class="p.waOk ? 'ca-pill-emerald' : 'ca-pill-muted'" class="!px-2 !py-0.5 text-[0.7rem]">
+                      {{ p.waOk ? tcf('laporan.hariIni.waSudah') : tcf('laporan.hariIni.waBelum') }}
+                    </span>
+                  </td>
+                  <td class="whitespace-nowrap text-xs tabular-nums">{{ p.versi || '-' }}</td>
+                  <td class="cf-ka">{{ angka(p.jmlTx) }}</td>
+                </tr>
+              </tbody>
+            </CashflowTabel>
+          </div>
+        </template>
+      </section>
+
       <p class="text-xs text-[var(--ca-subtle)]" data-uji="laporan-rentang">{{ rentangTeks(harian) }} {{ tcf('laporan.tanpaTim') }}</p>
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-uji="laporan-harian-kartu">
         <section v-for="k in kartuHarian" :key="k.m" class="ca-console-dialog min-w-0 p-4" :data-metrik="k.m">
@@ -283,23 +641,169 @@ useConsoleRemah().pasang(() => [
           </div>
         </section>
       </div>
+
       <section class="min-w-0">
-        <h2 class="mb-3 font-display text-base font-bold text-[var(--ca-text)]">{{ tcf('laporan.harian.tabelJudul') }}</h2>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2.5" data-uji="harian-urut-alat">
+          <h2 class="font-display text-base font-bold text-[var(--ca-text)]">{{ tcf('laporan.harian.tabelJudul') }}</h2>
+          <div ref="wadahUrut" class="relative flex flex-wrap items-center gap-1.5">
+            <span
+              v-for="(krit, idx) in urutHarian" :key="`${krit.kolom}-${idx}`"
+              class="inline-flex items-center gap-1 rounded-lg border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] px-2 py-1 text-xs"
+              data-uji="harian-urut-pil"
+            >
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 font-semibold text-[var(--ca-text)]"
+                :aria-label="tcf('laporan.harian.urut.urutkanKolom')(labelUrutHarian(krit.kolom), krit.arah === 'desc')"
+                data-uji="harian-urut-arah"
+                @click="balikUrutHarian(idx)"
+              >
+                <span v-if="urutHarian.length > 1" class="text-[var(--ca-subtle)] tabular-nums">{{ idx + 1 }}.</span>
+                <span>{{ labelUrutHarian(krit.kolom) }}</span>
+                <Icon :name="krit.arah === 'desc' ? 'lucide:arrow-down' : 'lucide:arrow-up'" class="h-3.5 w-3.5" aria-hidden="true" />
+                <span class="text-[var(--ca-muted)]">{{ krit.arah === 'desc' ? tcf('laporan.harian.urut.turun') : tcf('laporan.harian.urut.naik') }}</span>
+              </button>
+              <button
+                v-if="urutHarian.length > 1"
+                type="button"
+                class="inline-flex h-4 w-4 items-center justify-center rounded text-[var(--ca-subtle)] hover:text-[var(--ca-text)]"
+                :aria-label="tcf('laporan.harian.urut.hapus')(labelUrutHarian(krit.kolom))"
+                @click="hapusUrutHarian(idx)"
+              >
+                <Icon name="lucide:x" class="h-3 w-3" aria-hidden="true" />
+              </button>
+            </span>
+
+            <button
+              type="button"
+              class="ca-btn-secondary inline-flex items-center gap-1.5 !px-3 !py-1.5 text-xs"
+              :aria-expanded="panelUrutTerbuka"
+              data-uji="harian-urut-buka"
+              @click="panelUrutTerbuka = !panelUrutTerbuka"
+            >
+              <Icon name="lucide:arrow-up-down" class="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{{ tcf('laporan.harian.urut.tombol') }}</span>
+            </button>
+
+            <div
+              v-if="panelUrutTerbuka"
+              role="dialog"
+              :aria-label="tcf('laporan.harian.urut.judul')"
+              class="ca-console-dialog absolute right-0 top-full z-30 mt-2 w-[min(92vw,28rem)] space-y-3 p-4 shadow-lg"
+              data-uji="harian-urut-panel"
+            >
+              <div>
+                <p class="font-display text-sm font-bold text-[var(--ca-text)]">{{ tcf('laporan.harian.urut.judul') }}</p>
+                <p class="mt-0.5 text-xs text-[var(--ca-subtle)]">{{ tcf('laporan.harian.urut.ket') }}</p>
+              </div>
+
+              <div v-for="(krit, idx) in urutHarian" :key="idx" class="space-y-2 rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg-strong)] p-3" data-uji="harian-urut-baris">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-[var(--ca-muted)]">{{ tcf('laporan.harian.urut.prioritas')(idx + 1) }}</span>
+                  <div class="flex items-center gap-1">
+                    <div class="inline-flex rounded-lg border border-[color:var(--ca-border)] p-0.5" role="group" :aria-label="tcf('laporan.harian.urut.arahLabel')">
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
+                        :class="krit.arah === 'desc' ? 'bg-[var(--ca-panel-bg)] text-[var(--ca-text)]' : 'text-[var(--ca-muted)]'"
+                        :aria-pressed="krit.arah === 'desc'"
+                        @click="setelArahUrutHarian(idx, 'desc')"
+                      >
+                        <Icon name="lucide:arrow-down" class="h-3 w-3" aria-hidden="true" />
+                        <span>{{ tcf('laporan.harian.urut.turun') }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
+                        :class="krit.arah === 'asc' ? 'bg-[var(--ca-panel-bg)] text-[var(--ca-text)]' : 'text-[var(--ca-muted)]'"
+                        :aria-pressed="krit.arah === 'asc'"
+                        @click="setelArahUrutHarian(idx, 'asc')"
+                      >
+                        <Icon name="lucide:arrow-up" class="h-3 w-3" aria-hidden="true" />
+                        <span>{{ tcf('laporan.harian.urut.naik') }}</span>
+                      </button>
+                    </div>
+                    <button
+                      v-if="urutHarian.length > 1"
+                      type="button"
+                      class="ca-btn-ghost !h-7 !w-7 !p-0"
+                      :aria-label="tcf('laporan.harian.urut.hapus')(labelUrutHarian(krit.kolom))"
+                      @click="hapusUrutHarian(idx)"
+                    >
+                      <Icon name="lucide:trash-2" class="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="tcf('laporan.harian.urut.kolomLabel')">
+                  <button
+                    v-for="kol in KOLOM_URUT_HARIAN" :key="kol"
+                    type="button"
+                    role="radio"
+                    :aria-checked="krit.kolom === kol"
+                    class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
+                    :class="krit.kolom === kol
+                      ? 'border-[color:var(--ca-accent)] bg-[var(--ca-panel-bg)] text-[var(--ca-text)]'
+                      : 'border-[color:var(--ca-border)] text-[var(--ca-muted)] hover:text-[var(--ca-text)]'"
+                    @click="pilihKolomUrutHarian(idx, kol)"
+                  >{{ labelUrutHarian(kol) }}</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button
+                    v-if="urutHarian.length < MAKS_URUT_HARIAN"
+                    type="button"
+                    class="ca-btn-secondary inline-flex items-center gap-1 !px-2.5 !py-1.5 text-xs"
+                    data-uji="harian-urut-tambah"
+                    @click="tambahUrutHarian"
+                  >
+                    <Icon name="lucide:plus" class="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{{ tcf('laporan.harian.urut.tambah') }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="ca-btn-ghost !px-2.5 !py-1.5 text-xs"
+                    data-uji="harian-urut-reset"
+                    @click="resetUrutHarian"
+                  >{{ tcf('laporan.harian.urut.reset') }}</button>
+                </div>
+                <button type="button" class="ca-btn-secondary !px-3 !py-1.5 text-xs" @click="panelUrutTerbuka = false">
+                  {{ tcf('laporan.harian.urut.tutup') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <CashflowTabel lebar-min="44rem" data-uji="laporan-harian-tabel">
           <thead>
             <tr>
-              <th scope="col">{{ tcf('laporan.harian.kolom.tanggal') }}</th>
-              <th scope="col" class="cf-ka">{{ tcf('laporan.harian.kolom.pendaftar') }}</th>
-              <th scope="col" class="cf-ka">{{ tcf('laporan.harian.kolom.aktif') }}</th>
-              <th scope="col" class="cf-ka">{{ tcf('laporan.harian.kolom.pencatat') }}</th>
-              <th scope="col" class="cf-ka">{{ tcf('laporan.harian.kolom.transaksi') }}</th>
-              <th scope="col" class="cf-ka">{{ tcf('laporan.harian.kolom.tanya') }}</th>
-              <th scope="col" class="cf-ka">{{ tcf('laporan.harian.kolom.beli') }}</th>
-              <th scope="col" class="cf-ka">{{ tcf('laporan.harian.kolom.dukung') }}</th>
+              <th
+                v-for="kol in KOLOM_TABEL_HARIAN" :key="kol.urut"
+                scope="col"
+                :class="kol.kanan ? 'cf-ka' : ''"
+                :aria-sort="ariaSortHarian(kol.urut)"
+              >
+                <button
+                  type="button"
+                  class="cf-harian-urut-kepala"
+                  :class="kol.kanan ? 'justify-end ml-auto' : ''"
+                  :data-kolom-urut="kol.urut"
+                  @click="ketukKepalaHarian(kol.urut, $event.shiftKey)"
+                >
+                  <span>{{ tcf(`laporan.harian.kolom.${kol.kamus}`) }}</span>
+                  <span v-if="urutanKolomHarian(kol.urut) >= 0" class="inline-flex items-center gap-0.5 text-[var(--ca-text)]">
+                    <span v-if="urutHarian.length > 1" class="text-[0.68rem] tabular-nums">{{ urutanKolomHarian(kol.urut) + 1 }}</span>
+                    <Icon :name="arahKolomHarian(kol.urut) === 'asc' ? 'lucide:arrow-up' : 'lucide:arrow-down'" class="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </button>
+              </th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="b in barisHarianTurun" :key="b.tanggal">
+            <tr v-for="b in barisHarianTerurut" :key="b.tanggal">
               <td class="whitespace-nowrap">{{ tgl(b.tanggal) }}</td>
               <td class="cf-ka">{{ angka(b.pendaftar) }}</td>
               <td class="cf-ka">{{ angka(b.aktif) }}</td>
@@ -399,7 +903,11 @@ useConsoleRemah().pasang(() => [
       <div class="space-y-1 text-xs text-[var(--ca-muted)]">
         <p>{{ tcf('laporan.saldo.ket') }}</p>
         <p v-if="q.mode === 'pengguna'">{{ tcf('laporan.saldo.ketPengguna') }}</p>
-        <p class="text-[var(--ca-subtle)]">{{ tcf('laporan.saldo.audit') }} <template v-if="saldo.dihitungPada">{{ tcf('laporan.saldo.dihitung')(waktu(saldo.dihitungPada)) }}</template></p>
+        <p class="text-[var(--ca-subtle)]">
+          {{ tcf('laporan.saldo.audit') }}
+          <template v-if="saldo.dihitungPada">{{ tcf('laporan.saldo.dihitung')(waktu(saldo.dihitungPada)) }}</template>
+          <template v-if="disembunyikanSaldo > 0"> {{ tcf('laporan.abaikan.disembunyikan')(angka(disembunyikanSaldo)) }}</template>
+        </p>
       </div>
       <div class="flex flex-wrap items-center gap-2.5" data-uji="saldo-alat">
         <CashflowSegmen :opsi="opsiMode" :nilai="q.mode" :label="tcf('laporan.saldo.modeLabel')" @pilih="pilihMode" />
@@ -435,7 +943,10 @@ useConsoleRemah().pasang(() => [
         <CashflowStatTile icon="lucide:trending-down" warna="rose" :label="tcf('laporan.saldo.ubinMinus')" :nilai="rpRingkas(saldo.ringkas.isi.dompetMinusTotal)" :keterangan="`${rp(saldo.ringkas.isi.dompetMinusTotal)}. ${tcf('laporan.saldo.ubinMinusKet')(angka(saldo.ringkas.isi.dompetMinus))}`" />
       </div>
 
-      <CashflowKeadaan v-if="!saldo.total" jenis="kosong" icon="lucide:wallet" :judul="tcf('umum.kosongSaringJudul')" :pesan="tcf('laporan.saldo.kosong')" />
+      <CashflowKeadaan
+        v-if="!saldo.total || (q.mode === 'ruang' ? !barisRuang.length : !barisPengguna.length)"
+        jenis="kosong" icon="lucide:wallet" :judul="tcf('umum.kosongSaringJudul')" :pesan="tcf('laporan.saldo.kosong')"
+      />
       <div v-else class="min-w-0 space-y-3" data-uji="saldo-daftar">
         <!-- Layar lebar: tabel berurut server. Layar sempit: satu kartu per baris. -->
         <div class="cf-tabel-wadah cf-tabel-tetap cf-laporan-saldo hidden lg:block">
@@ -532,5 +1043,20 @@ useConsoleRemah().pasang(() => [
 }
 .cf-laporan-saldo :deep(.ca-console-table) {
   min-width: 62rem;
+}
+.cf-harian-urut-kepala {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.375rem;
+  font-weight: inherit;
+  color: inherit;
+}
+.cf-harian-urut-kepala:hover {
+  color: var(--ca-text);
+}
+.cf-harian-urut-kepala:focus-visible {
+  outline: 2px solid var(--ca-accent);
+  outline-offset: 2px;
 }
 </style>

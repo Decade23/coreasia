@@ -12,7 +12,7 @@ const bisa = computed(() => props.foto?.keadaan === 'siap' && !!props.foto.src)
 
 <template>
   <button
-    type="button" class="domi-foto" :disabled="!bisa" :aria-label="tcf('domi.bukaFoto')" :title="tcf('domi.bukaFoto')"
+    type="button" class="domi-foto" :disabled="!bisa" :aria-label="tcf('domi.bukaFoto')"
     :style="{ width: `${lebar}px`, height: `${tinggi ?? lebar}px`, borderRadius: `${radius}px` }" @click="bisa && emit('buka')"
   >
     <img v-if="bisa" :src="foto!.src!" alt="" class="h-full w-full object-cover" draggable="false">

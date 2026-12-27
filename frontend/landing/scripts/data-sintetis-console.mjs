@@ -88,8 +88,17 @@ const barisPengguna = (a, i, { v4, v5, alasan, pii }) => {
 }
 const daftarPengguna = (p, mode, v4, v5 = false) => {
   const pii = mode.izin
+  const filter = p.p_filter && typeof p.p_filter === 'object' ? p.p_filter : {}
+  const labelPlatform = pl => (pl === 'android' ? 'Android' : pl === 'android-uat' ? 'Android UAT' : pl === 'android-ias' ? 'Android IAS' : pl === 'ios' ? 'iPhone' : pl === 'web' ? 'Web' : pl)
   let rows = mode.kosong ? [] : AKUN.map((a, i) => ({ a, d: barisPengguna(a, i, { v4, v5, alasan: pii ? p.p_alasan : null, pii }) }))
   if (p.p_cari) rows = rows.filter(x => x.a.email.includes(p.p_cari))
+  if (filter.versi) {
+    const qv = String(filter.versi).toLowerCase()
+    rows = rows.filter(x => `${x.d.versi_aplikasi} · ${labelPlatform(x.d.platform)}`.toLowerCase().includes(qv))
+  }
+  if (v4 && filter.internal) {
+    rows = rows.filter(x => Boolean(x.d.internal) === (filter.internal === 'ya'))
+  }
   return {
     total: rows.length, baris: rows.map(x => ({ ...x.d, total_semua: rows.length })),
     versi_terbaru: { android: '0001000400010000100000', ios: '0001000400010000100000' }, hapus_tersedia: true,
@@ -800,7 +809,10 @@ const laporanDukung = (p, mode) => {
 const laporanAsal = (p, mode) => ({
   hari: Number(p.p_hari ?? 30),
   sumber: mode.kosong ? [] : [['instagram', 1_204], ['whatsapp', 877], ['tiktok', 312], ['(tanpa_utm)', 96], ['web', 41], ['(lain)', 7]].map(([kunci, orang]) => ({ kunci, orang })),
-  jawaban: [['instagram', 2_310], ['tiktok', 1_077], ['whatsapp_teman', 3_104], ['google', 412], ['play_store', 1_877], ['lainnya', 96], ['lewati', 4_120]]
+  jawaban: [
+    ['instagram', 2_310], ['tiktok', 1_077], ['threads', 214], ['facebook', 389], ['youtube', 512], ['linkedin', 148],
+    ['whatsapp_teman', 3_104], ['google', 412], ['play_store', 1_877], ['lainnya', 96], ['lewati', 4_120],
+  ]
     .map(([kunci, orang]) => ({ kunci, orang: mode.kosong ? 0 : orang })),
   tanpa_data: mode.kosong ? 0 : 9_310,
 })
@@ -1155,6 +1167,53 @@ const RPC = {
   admin_laporan_pasar: laporanPasar,
   admin_wa_catat_laporan: waCatatLaporan,
   admin_laporan_saldo: laporanSaldo,
+  admin_gerai_ringkas: (p, m) => ({
+    hari_ini: tanggal(0), dari: tanggal(hariLaporan(p)), sampai: tanggal(0),
+    gerai: { jumlah: m.kosong ? 0 : 12, aktif: m.kosong ? 0 : 10, berlaku: m.kosong ? 0 : 9, ragam: [], paket: [] },
+    minat: { orang: m.kosong ? 0 : 28, ragam: [] },
+    pesanan: { jumlah: m.kosong ? 0 : 142, batal: 3 },
+    lacak: { dibuka: m.kosong ? 0 : 64 },
+    nilai: { jumlah: m.kosong ? 0 : 19, rata: 4.8 },
+    harian: [],
+  }),
+  admin_gerai_minat_detail: (p, m) => {
+    const tanpaInternal = p.p_tanpa_internal !== false
+    const terbuka = Boolean(p.p_terbuka) && Boolean(m.izin)
+    const pendaftar = m.kosong
+      ? []
+      : [0, 1, 2, 4].filter(i => !tanpaInternal || !AKUN[i].tim).map((idx, urut) => ({
+          user_id: idAkun(idx),
+          nama: terbuka ? AKUN[idx].nama : null,
+          email: terbuka ? AKUN[idx].email : null,
+          samaran: samar(AKUN[idx].email),
+          internal: Boolean(AKUN[idx].tim),
+          daftar_pada: jam(0.4 + urut * 0.8),
+          email_ok: true,
+          wa_ok: idx !== 4,
+          versi: '1.12.0',
+          asal: idx === 0 ? 'instagram' : 'play_store',
+          jml_tx: idx === 4 ? 0 : 2 + urut,
+          jml_ruang: 1,
+        }))
+    return {
+      hari: hariLaporan(p),
+      tanpa_internal: tanpaInternal,
+      terbuka,
+      hari_ini: tanggal(0),
+      ringkas: {
+        gerai_total: m.kosong ? 0 : 12, gerai_aktif: m.kosong ? 0 : 10, gerai_berlaku: m.kosong ? 0 : 9,
+        pesanan_total: m.kosong ? 0 : 142, pesanan_hari_ini: m.kosong ? 0 : 7,
+        minat_orang: m.kosong ? 0 : 28, minat_baris: m.kosong ? 0 : 34, coba_pakai_total: m.kosong ? 0 : 15,
+        usaha_total: m.kosong ? 0 : 210, usaha_baru_hari_ini: m.kosong ? 0 : 4,
+        pengunjung_gerai: m.kosong ? 0 : 48, pengunjung_pro: m.kosong ? 0 : 92, pengunjung_sheets: m.kosong ? 0 : 31, pengunjung_usaha: m.kosong ? 0 : 120,
+        daftar_hari_ini: pendaftar.length,
+        daftar_hari_ini_wa: pendaftar.filter(x => x.wa_ok).length,
+        daftar_hari_ini_catat: pendaftar.filter(x => x.jml_tx > 0).length,
+      },
+      gerai_daftar: [], minat_daftar: [], coba_pakai_daftar: [], akses_layar_ringkas: [], akses_fitur_pengguna: [], usaha_daftar: [],
+      pendaftar_hari_ini: pendaftar,
+    }
+  },
   admin_hapus_akun_daftar: hapusAkunDaftar,
   admin_daftar_pengumuman_v4: (p, m) => (m.kosong ? [] : PENGUMUMAN),
   admin_daftar_pengumuman_v3: (p, m) => (m.kosong ? [] : PENGUMUMAN.filter(x => x.audience_type !== 'aturan')),

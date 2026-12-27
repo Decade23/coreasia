@@ -131,12 +131,24 @@ const ADA_KATALOG_FORM_DRAF = adaMigrasiBernama('perjalanan_katalog_form_draf')
 const LANGKAH_APLIKASI_BERHENTI = 'aplikasi.berhenti'
 const APLIKASI_BERHENTI_ATURAN = '{"sebab":["unknown","exit_self","signaled","low_memory","crash","crash_native","anr","initialization_failure","permission_change","excessive_resource_usage","user_requested","user_stopped","dependency_died","other","freezer","package_state_change","package_updated","lain"],"penting":["depan","terlihat","latar","cache","lain"],"status":255,"pss_mb":65535,"rss_mb":65535,"urutan":3,"menit":10080,"form":true,"lama":true,"proses":["dipakai","tanpa_layar","tanpa_penanda"],"form_buka":true,"form_isi":true,"kaitan":["pasti","tebakan"],"lmk":true,"sub":["tanpa","remove_task","stop_app","force_stop","kill_background","cached","empty","oom","excessive_cpu","lain"]}'
 const ADA_KATALOG_APLIKASI_BERHENTI = adaMigrasiBernama('perjalanan_katalog_aplikasi_berhenti')
+const KATALOG_PRO_UMKM: ReadonlyArray<readonly [string, string, string]> = [
+  ['pro.buka', 'aplikasi', '{"asal":["setelan","pita_tx","pita_jadwal","pita_rencana","batas_tx","batas_jadwal","batas_rencana","notif_catat","ekspor_pro","laporan_usaha","kartu_rekap","google_sheets","proyeksi_90","pengingat_pintar","pelopor_sambutan","pelopor_h7","pelopor_h2","tertahan","usaha","beranda","tautan","lain"],"gerbang":["tawar","aktif","gerai","tertahan","pratinjau"],"ruang_jenis":["pribadi","usaha"]}'],
+  ['pro.harga_muat', 'aplikasi', '{"hasil":["play","katalog_saja","gagal","bukan_play"],"jumlah_paket":3,"rentang_ms":["instan","kurang_500","sampai_2000","lebih_2000"]}'],
+  ['pro.paket_pilih', 'aplikasi', '{"paket":["bulanan","triwulan","tahunan"]}'],
+  ['pro.beli', 'aplikasi', '{"paket":["bulanan","triwulan","tahunan"],"hasil":["mulai","aktif","menunggu","diproses","belum_aktif","sudah_punya","batal","gagal"]}'],
+  ['pengingat.push_ketuk', 'aplikasi', '{"jenis_push":["pengingat_catat_push","pengingat_harian","rekap_usaha","rekap_tutup_warung"],"ruang_jenis":["pribadi","usaha"]}'],
+  ['usaha.pindah_dari_pribadi', 'usaha', '{"aksi":["tawar","pindah","buat_dan_pindah","abaikan"]}'],
+  ['usaha.kartu_rekap_bagikan', 'usaha', '{"mode":["nominal","persen"],"tingkat":["gratis","pro"]}'],
+]
+const LANGKAH_PRO_UMKM = KATALOG_PRO_UMKM.map(([nama]) => nama)
+const ADA_KATALOG_PRO_UMKM = adaMigrasiBernama('perjalanan_katalog_pro_umkm')
 const BELUM_DI_KATALOG_RPC: string[] = [
   ...(ADA_KATALOG_GERAI ? [] : LANGKAH_GERAI),
   ...(ADA_KATALOG_148 ? [] : [...LANGKAH_PASAR_KLIEN, ...LANGKAH_SERVER]),
   ...(ADA_KATALOG_170 ? [] : KATALOG_170.map(([nama]) => nama)),
   ...(ADA_KATALOG_FORM_DRAF ? [] : [LANGKAH_FORM_DRAF]),
   ...(ADA_KATALOG_APLIKASI_BERHENTI ? [] : [LANGKAH_APLIKASI_BERHENTI]),
+  ...(ADA_KATALOG_PRO_UMKM ? [] : LANGKAH_PRO_UMKM),
 ]
 
 function bacaPeristiwa(sumber: string) {
@@ -181,6 +193,8 @@ describe('kamus Perjalanan', () => {
     expect([0, LANGKAH_170_KLIEN.length], `langkah 1.7.0 di sumber telemetri: ${rilis170.join(', ')}`).toContain(rilis170.length)
     const gerai = LANGKAH_GERAI.filter(l => langkah.includes(l))
     expect([0, LANGKAH_GERAI.length], `langkah Gerai di sumber telemetri: ${gerai.join(', ')}`).toContain(gerai.length)
+    const proUmkm = LANGKAH_PRO_UMKM.filter(l => langkah.includes(l))
+    expect([0, LANGKAH_PRO_UMKM.length], `langkah Pro UMKM 1.12.0 di sumber telemetri: ${proUmkm.join(', ')}`).toContain(proUmkm.length)
     // Sumber sebelum draf form catat belum memuat langkahnya. Kamus console sudah siap.
     const menunggu = [
       ...(pasar.length ? [] : LANGKAH_PASAR_KLIEN),
@@ -188,6 +202,7 @@ describe('kamus Perjalanan', () => {
       ...(gerai.length ? [] : LANGKAH_GERAI),
       ...(langkah.includes(LANGKAH_FORM_DRAF) ? [] : [LANGKAH_FORM_DRAF]),
       ...(langkah.includes(LANGKAH_APLIKASI_BERHENTI) ? [] : [LANGKAH_APLIKASI_BERHENTI]),
+      ...(proUmkm.length ? [] : LANGKAH_PRO_UMKM),
     ]
     expect(Object.keys(KAMUS_LANGKAH_PERJALANAN).sort())
       .toEqual([...new Set([...langkah, ...menunggu, ...LANGKAH_SERVER, ...LANGKAH_SERVER_170])].sort())
@@ -623,6 +638,58 @@ describe('kamus Perjalanan', () => {
     expect(proses.layar).toBe('Catat dari notifikasi')
     expect(proses.rincian.map(r => `${r.label}: ${r.nilai}`)).toEqual([
       'Jenis aplikasi: Bank', 'Temuan: 4', 'Disimpan otomatis: 3',
+    ])
+  })
+
+  it.skipIf(!ADA_KATALOG_PRO_UMKM)('tabel kontrak Pro UMKM 1.12.0 sama persis dengan katalog migrasi', () => {
+    const { badan } = fungsiTerakhir('perjalanan_klien_inti')
+    const katalog = new Map([...badan.matchAll(/\('([a-z._]+)', '([a-z_]+)', '(\{[^']*\})'\)/g)].map(m => [m[1]!, [m[2]!, m[3]!]]))
+    for (const [nama, kategori, rincian] of KATALOG_PRO_UMKM) {
+      expect(katalog.get(nama), nama).toEqual([kategori, rincian])
+    }
+  })
+
+  it('mengenali ketujuh langkah Pro UMKM 1.12.0 beserta setiap nilai enum dan batas angka di dua bahasa', () => {
+    expect(KATALOG_PRO_UMKM).toHaveLength(7)
+    for (const [nama, kategori, rincian] of KATALOG_PRO_UMKM) {
+      const entri = KAMUS_LANGKAH_PERJALANAN[nama as keyof typeof KAMUS_LANGKAH_PERJALANAN]
+      expect(entri, nama).toBeDefined()
+      expect(entri.kategori, nama).toBe(kategori)
+      const aturan = JSON.parse(rincian) as Record<string, number | string[]>
+      expect(Object.keys(entri.bidang).sort(), nama).toEqual(Object.keys(aturan).sort())
+      for (const [kunci, aturanNilai] of Object.entries(aturan)) {
+        const contoh = Array.isArray(aturanNilai) ? aturanNilai : [0, 1, 2, aturanNilai]
+        for (const nilai of contoh) {
+          for (const bahasa of BAHASA) {
+            const hasil = terjemahPeristiwa({
+              jenis: 'onboarding.langkah', langkah: nama, layar: null, rincian_aman: { [kunci]: nilai },
+            }, bahasa)
+            expect(hasil.judul, `${nama} (${bahasa})`).not.toBe(bahasa === 'id' ? 'Peristiwa belum dikenal' : 'Unrecognized event')
+            expect(hasil.rincian[0], `${nama}.${kunci}=${nilai} (${bahasa})`).toMatchObject({ kunci, belumDikenal: false })
+          }
+        }
+        if (typeof aturanNilai === 'number') {
+          const lewat = terjemahPeristiwa({
+            jenis: 'onboarding.langkah', langkah: nama, layar: null, rincian_aman: { [kunci]: aturanNilai + 1 },
+          }, 'id')
+          expect(lewat.rincian[0]?.belumDikenal, `${nama}.${kunci} di atas batas`).toBe(true)
+        }
+      }
+    }
+    const beli = terjemahPeristiwa({
+      jenis: 'onboarding.langkah', langkah: 'pro.beli', layar: null,
+      rincian_aman: { paket: 'triwulan', hasil: 'aktif' },
+    }, 'id')
+    expect(beli.judul).toBe('Mencoba berlangganan CashFlow Pro')
+    expect(beli.rincian.map(r => `${r.label}: ${r.nilai}`)).toEqual(['Paket: 3 bulan', 'Hasil: Langganan Pro aktif'])
+    const kartu = terjemahPeristiwa({
+      jenis: 'onboarding.langkah', langkah: 'usaha.kartu_rekap_bagikan', layar: '/laporan-usaha',
+      rincian_aman: { mode: 'persen', tingkat: 'pro' },
+    }, 'en')
+    expect(kartu.layar).toBe('Business report')
+    expect(kartu.rincian.map(r => `${r.label}: ${r.nilai}`)).toEqual([
+      'Amount display: Percentages only, amounts hidden',
+      'Account tier: CashFlow Pro',
     ])
   })
 })

@@ -52,7 +52,7 @@ const hitungan = computed(() => props.kepala
         <div v-for="h in hitungan" :key="h.label">
           <dt>{{ h.label }}</dt>
           <dd v-if="izinPribadi && h.n !== null">{{ angka(h.n) }}</dd>
-          <dd v-else :title="tcf('umum.butuhTotp')">— <span class="text-xs font-medium text-[var(--ca-subtle)]">({{ tcf('umum.butuhTotp') }})</span></dd>
+          <dd v-else>— <span class="text-xs font-medium text-[var(--ca-subtle)]">({{ tcf('umum.butuhTotp') }})</span></dd>
         </div>
       </dl>
     </template>

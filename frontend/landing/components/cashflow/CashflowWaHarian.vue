@@ -34,7 +34,7 @@ const turun = computed(() => [...props.harian].reverse())
 <template>
   <div class="min-w-0" data-uji="wa-harian-grafik">
     <ol class="wa-harian" :style="{ '--wa-kolom': String(Math.max(1, harian.length)) }">
-      <li v-for="b in batang" :key="b.tanggal" class="wa-harian-kolom" :aria-label="b.aria" :title="b.aria">
+      <li v-for="b in batang" :key="b.tanggal" class="wa-harian-kolom" :aria-label="b.aria">
         <span class="wa-harian-wadah">
           <span v-if="b.tinggi" class="wa-harian-batang" :style="{ height: `${b.tinggi}%` }">
             <span class="wa-harian-isi" :style="{ height: `${b.isi}%` }" />

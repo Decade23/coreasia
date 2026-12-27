@@ -84,7 +84,7 @@ describe('daftar Pengguna v5 (TP-01, TP-02, TP-05)', () => {
     for (const b of ['id', 'en'] as const) {
       const v5 = KAMUS_CASHFLOW[b].pengguna.v5
       for (const s of ['masuk', 'kirim', 'lewat', 'belum', 'lain'] as const) expect(v5.statusWaPendek[s].length).toBeGreaterThan(0)
-      for (const j of ['instagram', 'tiktok', 'whatsapp_teman', 'google', 'play_store', 'lainnya', 'lewati'] as const) expect(v5.jawaban[j].length).toBeGreaterThan(0)
+      for (const j of ['instagram', 'tiktok', 'threads', 'facebook', 'youtube', 'linkedin', 'whatsapp_teman', 'google', 'play_store', 'lainnya', 'lewati'] as const) expect(v5.jawaban[j].length).toBeGreaterThan(0)
       for (const teks of [v5.sumberKet, v5.waktuKet, v5.namaTersamar, v5.sumberKosong, KAMUS_CASHFLOW[b].ruang.ketTerbuka, KAMUS_CASHFLOW[b].ruang.cariKetTerbuka]) {
         expect(teks).not.toMatch(/[—–;]|\p{Extended_Pictographic}/u)
       }

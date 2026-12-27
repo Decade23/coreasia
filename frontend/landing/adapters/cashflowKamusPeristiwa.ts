@@ -247,6 +247,12 @@ const GERAI_RAGAM = pilihan(teks('Jenis usaha', 'Business type'), {
 const GERAI_ASAL = pilihan(ASAL, {
   ruang_baru: teks('Ruang baru', 'New workspace'), naik_kelas: teks('Naikkan ruang usaha', 'Upgrade business workspace'),
 })
+const RUANG_JENIS_PRO = pilihan(teks('Jenis ruang', 'Workspace type'), {
+  pribadi: teks('Pribadi', 'Personal'), usaha: teks('Usaha', 'Business'),
+})
+const PAKET_PRO = pilihan(teks('Paket', 'Plan'), {
+  bulanan: teks('Bulanan', 'Monthly'), triwulan: teks('3 bulan', 'Quarterly'), tahunan: teks('Tahunan', 'Annual'),
+})
 
 export const KAMUS_LANGKAH_PERJALANAN = {
   'aplikasi.versi': peristiwa('aplikasi', teks('Aplikasi diluncurkan', 'App launched'),
@@ -322,6 +328,108 @@ export const KAMUS_LANGKAH_PERJALANAN = {
         oom: teks('Kehabisan memori', 'Out of memory'),
         excessive_cpu: teks('Pemakaian CPU berlebih', 'Excessive CPU usage'),
         lain: teks('Rincian lain di luar daftar', 'Other detail'),
+      }),
+    }),
+  /* Rilis 1.12.0 (katalog 20261220090000_perjalanan_katalog_pro_umkm): alur
+     CashFlow Pro, ketukan push pengingat, pindah transaksi pribadi ke ruang
+     usaha, dan kartu rekap usaha yang dibagikan. */
+  'pro.buka': aplikasi(teks('Membuka layar CashFlow Pro', 'Opened CashFlow Pro screen'),
+    teks('Pengguna membuka layar CashFlow Pro dari salah satu pintu masuk di aplikasi.', 'The user opened the CashFlow Pro screen from an entry point in the app.'), {
+      asal: pilihan(ASAL, {
+        setelan: SETELAN,
+        pita_tx: teks('Pita jatah transaksi', 'Transaction quota banner'),
+        pita_jadwal: teks('Pita jatah jadwal', 'Schedule quota banner'),
+        pita_rencana: teks('Pita jatah rencana beli', 'Purchase plan quota banner'),
+        batas_tx: teks('Batas catatan gratis tercapai', 'Free transaction limit reached'),
+        batas_jadwal: teks('Batas jadwal gratis tercapai', 'Free schedule limit reached'),
+        batas_rencana: teks('Batas rencana beli gratis tercapai', 'Free purchase plan limit reached'),
+        notif_catat: teks('Catat dari notifikasi', 'Record from notifications'),
+        ekspor_pro: teks('Ekspor laporan', 'Report export'),
+        laporan_usaha: teks('Laporan usaha', 'Business report'),
+        kartu_rekap: teks('Kartu rekap usaha', 'Business summary card'),
+        google_sheets: teks('Sinkronisasi Google Sheets', 'Google Sheets sync'),
+        proyeksi_90: teks('Proyeksi 90 hari', '90-day projection'),
+        pengingat_pintar: teks('Pengingat pintar', 'Smart reminders'),
+        pelopor_sambutan: teks('Sambutan akses pelopor', 'Pioneer access welcome'),
+        pelopor_h7: teks('Pengingat pelopor 7 hari sebelum berakhir', 'Pioneer reminder 7 days left'),
+        pelopor_h2: teks('Pengingat pelopor 2 hari sebelum berakhir', 'Pioneer reminder 2 days left'),
+        tertahan: teks('Pemberitahuan pembayaran tertahan', 'Payment on hold notice'),
+        usaha: teks('Beranda atau menu usaha', 'Business Home or menu'),
+        beranda: teks('Beranda', 'Home'),
+        tautan: teks('Tautan langsung atau pengumuman', 'Direct link or announcement'),
+        lain: PINTU_LAIN,
+      }),
+      gerbang: pilihan(teks('Tampilan gerbang', 'Gate state'), {
+        tawar: teks('Penawaran langganan', 'Subscription offer'),
+        aktif: teks('Langganan sedang aktif', 'Subscription active'),
+        gerai: teks('Sudah termasuk paket Gerai', 'Included with Gerai plan'),
+        tertahan: teks('Pembayaran sedang tertahan', 'Payment on hold'),
+        pratinjau: teks('Pratinjau manfaat', 'Benefits preview'),
+      }),
+      ruang_jenis: RUANG_JENIS_PRO,
+    }),
+  'pro.harga_muat': aplikasi(teks('Memuat harga paket CashFlow Pro', 'Loaded CashFlow Pro plan prices'),
+    teks('Aplikasi memuat daftar harga langganan CashFlow Pro dari Google Play atau katalog acuan.', 'The app loaded CashFlow Pro subscription prices from Google Play or the fallback catalog.'), {
+      hasil: pilihan(HASIL, {
+        play: teks('Harga Google Play termuat', 'Google Play prices loaded'),
+        katalog_saja: teks('Memakai harga acuan katalog', 'Fell back to catalog prices'),
+        gagal: teks('Gagal memuat harga', 'Failed to load prices'),
+        bukan_play: teks('Perangkat tanpa layanan Google Play', 'Device without Google Play billing'),
+      }),
+      jumlah_paket: angka(teks('Paket yang termuat', 'Plans loaded'), 3),
+      rentang_ms: pilihan(teks('Durasi muat', 'Load duration'), {
+        instan: teks('Instan, sampai 50 ms', 'Instant, up to 50 ms'),
+        kurang_500: teks('51 sampai 500 ms', '51 to 500 ms'),
+        sampai_2000: teks('501 ms sampai 2 detik', '501 ms to 2 seconds'),
+        lebih_2000: teks('Lebih dari 2 detik', 'Over 2 seconds'),
+      }),
+    }),
+  'pro.paket_pilih': aplikasi(teks('Memilih paket CashFlow Pro', 'Selected a CashFlow Pro plan'),
+    teks('Pengguna memilih salah satu durasi paket CashFlow Pro di layar penawaran.', 'The user selected a CashFlow Pro plan duration on the offer screen.'), {
+      paket: PAKET_PRO,
+    }),
+  'pro.beli': aplikasi(teks('Mencoba berlangganan CashFlow Pro', 'Attempted CashFlow Pro purchase'),
+    teks('Aplikasi mencatat tahapan atau hasil percobaan berlangganan CashFlow Pro.', 'The app recorded the stage or outcome of a CashFlow Pro subscription attempt.'), {
+      paket: PAKET_PRO,
+      hasil: pilihan(HASIL, {
+        mulai: teks('Membuka lembar pembayaran Google Play', 'Opened Google Play purchase sheet'),
+        aktif: teks('Langganan Pro aktif', 'Pro subscription active'),
+        menunggu: teks('Menunggu penyelesaian pembayaran', 'Awaiting payment completion'),
+        diproses: teks('Pembayaran sedang diverifikasi server', 'Payment being verified by server'),
+        belum_aktif: teks('Pembelian tercatat tetapi belum aktif', 'Purchase recorded, not active yet'),
+        sudah_punya: teks('Akun sudah memiliki Pro aktif', 'Account already has active Pro'),
+        batal: teks('Dibatalkan pengguna', 'Cancelled by user'),
+        gagal: teks('Gagal memproses pembelian', 'Purchase failed'),
+      }),
+    }),
+  'pengingat.push_ketuk': aplikasi(teks('Mengetuk notifikasi pengingat atau rekap', 'Tapped a reminder or summary notification'),
+    teks('Pengguna membuka aplikasi dari notifikasi push pengingat catat atau rekap usaha.', 'The user opened the app from a record reminder or business summary push notification.'), {
+      jenis_push: pilihan(teks('Jenis notifikasi', 'Notification type'), {
+        pengingat_catat_push: teks('Pengingat catat dari server', 'Server record reminder'),
+        pengingat_harian: teks('Pengingat harian lokal', 'Local daily reminder'),
+        rekap_usaha: teks('Rekap usaha dari server', 'Server business summary'),
+        rekap_tutup_warung: teks('Rekap tutup warung malam', 'Evening shop closing summary'),
+      }),
+      ruang_jenis: RUANG_JENIS_PRO,
+    }),
+  'usaha.pindah_dari_pribadi': usaha(teks('Pindah catatan pribadi ke ruang usaha', 'Move personal record to business workspace'),
+    teks('Aplikasi menawarkan atau menjalankan pemindahan catatan jualan dari ruang pribadi ke ruang usaha.', 'The app offered or completed moving a sales record from a personal workspace to a business workspace.'), {
+      aksi: pilihan(teks('Tindakan', 'Action'), {
+        tawar: teks('Tawaran pindah ke ruang usaha tampil', 'Move to business workspace offered'),
+        pindah: teks('Dipindahkan ke ruang usaha yang ada', 'Moved to an existing business workspace'),
+        buat_dan_pindah: teks('Membuat ruang usaha baru lalu memindahkan', 'Created a business workspace and moved'),
+        abaikan: teks('Tetap disimpan di ruang pribadi', 'Kept in personal workspace'),
+      }),
+    }),
+  'usaha.kartu_rekap_bagikan': usaha(teks('Membagikan kartu rekap usaha', 'Shared business summary card'),
+    teks('Pengguna membagikan gambar kartu rekap dari laporan ruang usaha.', 'The user shared a summary card image from the business workspace report.'), {
+      mode: pilihan(teks('Tampilan angka', 'Amount display'), {
+        nominal: teks('Menampilkan angka rupiah', 'Showing rupiah amounts'),
+        persen: teks('Hanya persentase, nominal disembunyikan', 'Percentages only, amounts hidden'),
+      }),
+      tingkat: pilihan(teks('Tingkat akun', 'Account tier'), {
+        gratis: teks('Gratis', 'Free'),
+        pro: teks('CashFlow Pro', 'CashFlow Pro'),
       }),
     }),
   'ruang.panel_baru': usaha(teks('Membuka panel Ruang baru', 'Opened new workspace panel'),

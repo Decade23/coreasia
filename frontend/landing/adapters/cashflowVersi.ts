@@ -16,7 +16,33 @@
  * beralasan); tidak ada RPC tulis baru. adapters/ TIDAK di-auto-import Nuxt,
  * selalu impor eksplisit.
  */
-import type { NilaiJson } from './cashflow'
+import type { NilaiJson, Pengguna } from './cashflow'
+
+/* Pola SemVer yang sama dengan kunciVersi di adapters/cashflow.ts, disalin
+   murni tanpa impor runtime supaya cashflowVersi bebas siklus modul dengan
+   cashflow.ts <-> cashflowPengumumanAturan.ts. */
+const POLA_SEMVER = /^v?(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?(?:\.(\d{1,4}))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
+function kunciSemVer(versi: string | null | undefined): string | null {
+  const m = POLA_SEMVER.exec((versi ?? '').trim())
+  if (!m) return null
+  const isi = (s: string | undefined, panjang: number) => String(Number(s ?? 0)).padStart(panjang, '0')
+  const inti = [m[1], m[2], m[3], m[4]].map(b => isi(b, 4)).join('')
+  if (!m[5]) return `${inti}100000`
+  return `${inti}0${isi(String(Math.min(99_999, Number(/(\d+)$/.exec(m[5])?.[1] ?? 0))), 5)}`
+}
+const LABEL_DASAR_PLATFORM: Readonly<Record<string, string>> = { android: 'Android', ios: 'iPhone', web: 'Web' }
+function bacaPlatformSebaran(platform: string): { kunci: string; label: string | null } {
+  const t = platform.trim()
+  if (!t) return { kunci: '', label: null }
+  const m = /^(android|ios|web)(?:[\s_:/-]+([a-z0-9]+))?$/i.exec(t)
+  if (!m) return { kunci: t.toLowerCase(), label: t }
+  const dasar = m[1]!.toLowerCase()
+  const v = (m[2] ?? '').toLowerCase()
+  const varian = v && v !== 'prod' ? v : null
+  const namaDasar = LABEL_DASAR_PLATFORM[dasar]!
+  const label = varian ? `${namaDasar} ${varian === 'uat' || varian === 'ias' ? varian.toUpperCase() : varian}` : namaDasar
+  return { kunci: varian ? `${dasar}:${varian}` : dasar, label }
+}
 
 // ── Kunci dan batas (sama dengan src/lib/pembaruan.ts aplikasi) ─────────
 export const KUNCI_VERSI = 'versi_android'
@@ -33,7 +59,7 @@ export const CATATAN_MAKS = 120
  * lupa, kartu hanya menunjuk rilis lama dan peringatan lembut "di atas rilis"
  * muncul; tidak ada yang tertahan.
  */
-export const RILIS_PLAY_TERAKHIR = { kode: 26112602, versi: '1.7.0' } as const
+export const RILIS_PLAY_TERAKHIR = { kode: 26122004, versi: '1.12.0' } as const
 
 /** Rilis Play yang tayang (versionCode → nama), untuk memberi nama angka yang diketik. */
 export const RILIS_PLAY: Readonly<Record<number, string>> = {
@@ -56,8 +82,41 @@ export const RILIS_PLAY: Readonly<Record<number, string>> = {
   26112008: '1.5.0',
   26112301: '1.6.0',
   26112403: '1.6.1',
+  26112602: '1.7.0',
+  26120802: '1.8.0',
+  26120804: '1.9.0',
+  26120806: '1.9.1',
+  26120808: '1.9.2',
+  26121001: '1.9.3',
+  26121202: '1.10.0',
+  26121501: '1.11.0',
+  26121601: '1.11.1',
   [RILIS_PLAY_TERAKHIR.kode]: RILIS_PLAY_TERAKHIR.versi,
 }
+
+/**
+ * Pembanding urutan versi SemVer tertinggi ke terendah (1.12.0 > 1.11.1 >
+ * 1.10.0 > 1.9.3 > 1.9.3-rc.1). Bila salah satu belum punya SemVer yang sah
+ * atau SemVer keduanya sama, jatuh ke kode build terbesar dulu.
+ */
+export function bandingVersiTurun(
+  a: { versi?: string | null; kode?: number | null },
+  b: { versi?: string | null; kode?: number | null },
+): number {
+  const ka = kunciSemVer(a.versi)
+  const kb = kunciSemVer(b.versi)
+  if (ka && kb && ka !== kb) return kb > ka ? 1 : -1
+  const selisihKode = (b.kode ?? 0) - (a.kode ?? 0)
+  if (selisihKode !== 0) return selisihKode
+  if (ka && !kb) return -1
+  if (!ka && kb) return 1
+  return 0
+}
+
+/** Daftar rilis Play yang dikenal, selalu berurut SemVer tertinggi ke terendah. */
+export const DAFTAR_RILIS_PLAY: ReadonlyArray<{ kode: number; versi: string }> = Object.entries(RILIS_PLAY)
+  .map(([k, v]) => ({ kode: Number(k), versi: v }))
+  .sort(bandingVersiTurun)
 
 /** Catatan baris app_config (p_note) per kunci. Tanpa '@' (kunci publik). */
 export const CATATAN_KUNCI_VERSI: Readonly<Record<KunciVersi, string>> = {
@@ -318,7 +377,7 @@ export function keSebaranVersi(d: VersiAplikasiDTO): SebaranVersi {
       }
     })
     .filter((b): b is BarisSebaran => b != null)
-    .sort((a, b) => URUT_BUILD.indexOf(a.build) - URUT_BUILD.indexOf(b.build) || b.kode - a.kode)
+    .sort((a, b) => URUT_BUILD.indexOf(a.build) - URUT_BUILD.indexOf(b.build) || bandingVersiTurun(a, b))
   const aktif = n0(d.aktif)
   const diketahui = n0(d.diketahui)
   const terbaruPlay = bacaVersiAndroid(d.konfig?.versi_android).terbaru
@@ -351,6 +410,43 @@ export function tertinggiUntuk(s: SebaranVersi | null, varian: 'prod' | 'uat' | 
 export function namaKode(kode: number | null, s: SebaranVersi | null = null): string | null {
   if (kode == null) return null
   return RILIS_PLAY[kode] ?? s?.baris.find(b => b.kode === kode && b.versi)?.versi ?? s?.tertinggi.find(t => t.kode === kode && t.versi)?.versi ?? null
+}
+
+/** Bentuk platform seperti kolom `platform` di admin_daftar_pengguna ('android', 'android-uat', 'ios'). */
+export function platformPenggunaDariSebaran(b: Pick<BarisSebaran, 'platform' | 'varian'>): string {
+  const dasar = (b.platform ?? '').trim()
+  const varian = (b.varian ?? '').trim()
+  if (!dasar) return ''
+  return !varian || varian === 'prod' ? dasar : `${dasar}-${varian}`
+}
+
+/**
+ * Nilai saringan `p_filter.versi` untuk membuka daftar pengguna pada satu baris
+ * sebaran versi. null bila baris hanya memiliki kode build tanpa nama SemVer,
+ * supaya saringan tidak memulangkan seluruh pengguna platform tersebut.
+ */
+export function kueriSaringVersi(b: Pick<BarisSebaran, 'versi' | 'platform' | 'varian'>): string | null {
+  const v = (b.versi ?? '').trim()
+  if (!v) return null
+  const p = bacaPlatformSebaran(platformPenggunaDariSebaran(b)).label
+  return [v, p].filter(Boolean).join(' · ') || null
+}
+
+/**
+ * Pemeriksa kecocokan persis di sisi klien atas hasil `p_filter.versi` (yang
+ * memakai ILIKE substring di server), supaya '1.2.0' tidak ikut menangkap '11.2.0'.
+ */
+export function cocokPenggunaSebaran(
+  p: Pick<Pengguna, 'versiAplikasi' | 'kelompokVersi'>,
+  b: Pick<BarisSebaran, 'versi' | 'platform' | 'varian'>,
+): boolean {
+  const v = (b.versi ?? '').trim()
+  if (!v || p.versiAplikasi !== v) return false
+  const targetKelompok = bacaPlatformSebaran(platformPenggunaDariSebaran(b)).kunci
+  if (!targetKelompok || !p.kelompokVersi) return true
+  // Build IAS di device_tokens tercatat sebagai android (prod) bila belum ada peristiwa aplikasi.versi.
+  if (targetKelompok === 'android:ias' && p.kelompokVersi === 'android') return true
+  return p.kelompokVersi === targetKelompok
 }
 
 // ── admin_ajakan_pembaruan (0110) ───────────────────────────────────────
@@ -410,7 +506,11 @@ export function keAjakanPembaruan(d: AjakanPembaruanDTO): AjakanPembaruan {
       jalur[b.jalur as JalurPerbarui] += n0(b.kejadian)
     }
   }
-  return { hari: n0(d.hari), baris: [...per.values()].sort((a, b) => b.ke - a.ke), jalur }
+  return {
+    hari: n0(d.hari),
+    baris: [...per.values()].sort((a, b) => bandingVersiTurun({ versi: a.nama, kode: a.ke }, { versi: b.nama, kode: b.ke })),
+    jalur,
+  }
 }
 
 // ── admin_langkah_usaha (0110) ──────────────────────────────────────────

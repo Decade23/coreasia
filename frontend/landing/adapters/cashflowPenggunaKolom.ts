@@ -79,7 +79,10 @@ export const kolomUntuk = (server: 3 | 4 | 5) => KOLOM_PENGGUNA.filter(k => k.se
 export interface AsalDTO {
   sumber?: string | null; medium?: string | null; kampanye?: string | null; jawaban?: string | null; dicatat?: string | null
 }
-export const JAWABAN_ASAL = ['instagram', 'tiktok', 'whatsapp_teman', 'google', 'play_store', 'lainnya', 'lewati'] as const
+export const JAWABAN_ASAL = [
+  'instagram', 'tiktok', 'threads', 'facebook', 'youtube', 'linkedin',
+  'whatsapp_teman', 'google', 'play_store', 'lainnya', 'lewati',
+] as const
 export type JawabanAsal = typeof JAWABAN_ASAL[number]
 export interface Asal {
   /** utm_source dari Play Install Referrer atau tautan pendek. null = tidak ada. */

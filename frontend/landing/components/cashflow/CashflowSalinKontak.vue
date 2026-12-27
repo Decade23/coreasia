@@ -19,7 +19,6 @@ const salin = async () => {
   <button
     type="button"
     class="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--ca-subtle)] transition hover:bg-[var(--ca-panel-bg-strong)] hover:text-[var(--ca-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ca-gold-text)] lg:size-8"
-    :title="label"
     :aria-label="label"
     @click.stop="salin"
   >

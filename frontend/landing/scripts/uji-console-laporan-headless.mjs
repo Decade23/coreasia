@@ -233,7 +233,7 @@ try {
   await buka('bagian=asal', 'laporan-asal-jawaban')
   const lebarJawaban = await page.locator('[data-uji="laporan-asal-jawaban"] li span[style]').evaluateAll(x => x.map(e => parseFloat(e.style.width)))
   const label = await page.locator('[data-uji="laporan-asal-jawaban"] li').evaluateAll(x => x.map(e => e.innerText.split('\n')[0]))
-  if (lebarJawaban.length !== 7 || Math.max(...lebarJawaban) !== 100 || lebarJawaban.filter(w => w === 100).length !== 1 || label[0] !== 'Instagram' || label[6] !== 'Melewati pertanyaan') {
+  if (lebarJawaban.length !== 11 || Math.max(...lebarJawaban) !== 100 || lebarJawaban.filter(w => w === 100).length !== 1 || label[0] !== 'Instagram' || label[10] !== 'Melewati pertanyaan') {
     gagal(`Batang jawaban asal: ${JSON.stringify({ lebarJawaban, label })}`)
   }
   hasil.asal = { batang: lebarJawaban }

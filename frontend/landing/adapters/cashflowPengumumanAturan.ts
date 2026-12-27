@@ -49,7 +49,7 @@
  * Fungsi MURNI semua: tanpa jaringan, tanpa state. adapters/ TIDAK di-auto-
  * import Nuxt, selalu impor eksplisit.
  */
-import { KODE_MAKS, RILIS_PLAY } from './cashflowVersi'
+import { DAFTAR_RILIS_PLAY, KODE_MAKS, RILIS_PLAY } from './cashflowVersi'
 import { tanggalPendek, type BahasaWaktu } from './cashflowWaktu'
 
 // ── Batas (sama dengan kontrak server) ───────────────────────────────────
@@ -218,10 +218,8 @@ const daftarUuid = (x: unknown, kunci: string, asing: string[]): string[] => {
 }
 
 // ── Nama versi ───────────────────────────────────────────────────────────
-/** Pilihan versi untuk saringan: rilis Play yang dikenal, terbaru dulu. */
-export const PILIHAN_VERSI: ReadonlyArray<{ kode: number; versi: string }> = Object.entries(RILIS_PLAY)
-  .map(([k, v]) => ({ kode: Number(k), versi: v }))
-  .sort((a, b) => b.kode - a.kode)
+/** Pilihan versi untuk saringan: rilis Play yang dikenal, SemVer tertinggi ke terendah. */
+export const PILIHAN_VERSI: ReadonlyArray<{ kode: number; versi: string }> = DAFTAR_RILIS_PLAY
 /** '1.4.1' bila kodenya rilis Play yang dikenal, selain itu angkanya. */
 export const labelVersi = (kode: number): string => RILIS_PLAY[kode] ?? String(kode)
 

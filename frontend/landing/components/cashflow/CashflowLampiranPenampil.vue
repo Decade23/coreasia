@@ -209,11 +209,11 @@ onBeforeUnmount(() => {
             <button ref="tombolTutup" type="button" class="ca-btn-ghost !h-11 !w-11 shrink-0 p-0" :aria-label="tcf('umum.tutup')" @click="tutup"><Icon name="lucide:x" class="h-5 w-5" /></button>
           </header>
           <div class="flex shrink-0 items-center justify-center gap-1 border-b border-[color:var(--ca-border)] px-2 py-1.5 sm:gap-2" role="group" :aria-label="tcf('lampiran.aturFoto')">
-            <button type="button" class="ca-btn-ghost !h-11 !w-11 p-0" :disabled="!siap || zoom <= 1" :aria-label="tcf('lampiran.perkecil')" :title="tcf('lampiran.perkecil')" @click="ubahZoom(zoom - 0.5)"><Icon name="lucide:zoom-out" class="h-5 w-5" /></button>
+            <button type="button" class="ca-btn-ghost !h-11 !w-11 p-0" :disabled="!siap || zoom <= 1" :aria-label="tcf('lampiran.perkecil')" @click="ubahZoom(zoom - 0.5)"><Icon name="lucide:zoom-out" class="h-5 w-5" /></button>
             <output class="w-14 text-center font-mono text-xs text-[var(--ca-text)]" aria-live="off" :aria-label="tcf('lampiran.zoom')">{{ Math.round(zoom * 100) }}%</output>
-            <button type="button" class="ca-btn-ghost !h-11 !w-11 p-0" :disabled="!siap || zoom >= ZOOM_MAKS_FOTO" :aria-label="tcf('lampiran.perbesar')" :title="tcf('lampiran.perbesar')" @click="ubahZoom(zoom + 0.5)"><Icon name="lucide:zoom-in" class="h-5 w-5" /></button>
+            <button type="button" class="ca-btn-ghost !h-11 !w-11 p-0" :disabled="!siap || zoom >= ZOOM_MAKS_FOTO" :aria-label="tcf('lampiran.perbesar')" @click="ubahZoom(zoom + 0.5)"><Icon name="lucide:zoom-in" class="h-5 w-5" /></button>
             <span class="mx-1 h-5 w-px bg-[var(--ca-border)]" aria-hidden="true" />
-            <button type="button" class="ca-btn-ghost !h-11 !w-11 p-0" :disabled="!siap" :aria-label="tcf('lampiran.putar')" :title="tcf('lampiran.putar')" @click="putar"><Icon name="lucide:rotate-cw" class="h-5 w-5" /></button>
+            <button type="button" class="ca-btn-ghost !h-11 !w-11 p-0" :disabled="!siap" :aria-label="tcf('lampiran.putar')" @click="putar"><Icon name="lucide:rotate-cw" class="h-5 w-5" /></button>
             <button type="button" class="ca-btn-secondary !min-h-11 !px-3 !py-2 text-xs" :disabled="!siap" :title="tcf('lampiran.pasKet')" @click="sesuaikan">{{ tcf('lampiran.pas') }}</button>
           </div>
           <div

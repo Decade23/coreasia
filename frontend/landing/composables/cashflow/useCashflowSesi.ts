@@ -47,6 +47,17 @@ const tenggatDari = (nilai: unknown): number | null => {
   return Number.isFinite(waktu) ? waktu : null
 }
 const angkaWaktu = (nilai: unknown): number | null => typeof nilai === 'number' && Number.isFinite(nilai) ? nilai : null
+function sebabGagalSesi(e: unknown): string {
+  if (!e || typeof e !== 'object') return 'jaringan'
+  const o = e as { data?: unknown; statusMessage?: unknown; status?: unknown }
+  const dataPesan = o.data && typeof o.data === 'object'
+    ? (o.data as { statusMessage?: unknown }).statusMessage
+    : undefined
+  if (typeof dataPesan === 'string' && dataPesan) return dataPesan
+  if (typeof o.statusMessage === 'string' && o.statusMessage) return o.statusMessage
+  if (typeof o.status === 'number' && Number.isFinite(o.status) && o.status > 0) return `http-${o.status}`
+  return 'jaringan'
+}
 const bacaIzinTersimpan = (): HakSesi | null => {
   try {
     const v = JSON.parse(sessionStorage.getItem(KUNCI_IZIN) ?? 'null')
@@ -145,10 +156,9 @@ export const useCashflowSesi = () => {
       simpanIzin(hak.value)
       jadwalkanIzin()
       return { ok: true }
-    } catch (e: any) {
+    } catch (e: unknown) {
       pulihkanIkatan(e)
-      const sebab: string = e?.data?.statusMessage || e?.statusMessage || (e?.status ? `http-${e.status}` : 'jaringan')
-      return { ok: false, sebab }
+      return { ok: false, sebab: sebabGagalSesi(e) }
     } finally {
       sibuk.value = false
     }

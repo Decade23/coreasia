@@ -28,6 +28,9 @@
  * Fungsi MURNI semua: tanpa jaringan, tanpa state.
  */
 import type { OpsiSegmen } from '~/utils/cashflow/segmen'
+import { samarkanEmail, type StatsDTO } from './cashflow'
+import type { DetailGeraiMinat } from './cashflowGerai'
+import { hariIniWib } from './cashflowWaktu'
 
 /** bigint dan numeric bisa pulang sebagai string. */
 type Angka = number | string | null
@@ -54,7 +57,10 @@ export const PER_SALDO = 25
  *  sendiri tujuannya. Server menuntut minimal 8 huruf dan mengauditnya. */
 export const ALASAN_LAPORAN_SALDO = 'Laporan saldo uang nyata di console'
 /** Kunci jawaban asal pengguna, urutan tetap dari server (kontrak spek). */
-export const JAWABAN_ASAL = ['instagram', 'tiktok', 'whatsapp_teman', 'google', 'play_store', 'lainnya', 'lewati'] as const
+export const JAWABAN_ASAL = [
+  'instagram', 'tiktok', 'threads', 'facebook', 'youtube', 'linkedin',
+  'whatsapp_teman', 'google', 'play_store', 'lainnya', 'lewati',
+] as const
 export type JawabanAsal = typeof JAWABAN_ASAL[number]
 /** Kunci asal ketukan Dukung yang punya label sendiri. Selain ini tampil apa adanya. */
 export const ASAL_DUKUNG = ['setelan', 'pengumuman', 'lain', 'tanpa'] as const
@@ -317,4 +323,259 @@ export function rupiahRingkasLaporan(v: number, bahasa: 'id' | 'en' = 'id'): str
   if (a >= 1e6) return `${tanda}Rp ${koma(a / 1e6)} ${bahasa === 'id' ? 'jt' : 'M'}`
   if (a >= 1e3) return `${tanda}Rp ${koma(a / 1e3)} ${bahasa === 'id' ? 'rb' : 'K'}`
   return `${tanda}Rp ${Math.round(a)}`
+}
+
+// ── Filter Pengecualian / Ignore Akun lintas tab Laporan ─────────────────
+export const MAKS_POLA_ABAIKAN = 50
+export interface SaringAbaikan {
+  /** Abaikan akun tim, admin, dan akun internal. */
+  tanpaTim: boolean
+  /** Daftar pola kecualikan: UID, potongan email/samaran, atau nama akun/ruang uji. */
+  pola: string[]
+}
+export const SARING_ABAIKAN_BAWAAN: SaringAbaikan = Object.freeze({ tanpaTim: false, pola: [] })
+
+/** Pecah masukan koma atau baris baru menjadi daftar pola unik bersih (maks 50). */
+export function uraiMasukanAbaikan(teks: string, ada: readonly string[] = []): string[] {
+  const hasil = [...ada]
+  const sudah = new Set(hasil.map(p => p.toLowerCase()))
+  for (const mentah of teks.split(/[\n,]+/)) {
+    const bersih = mentah.trim().slice(0, 120)
+    if (!bersih || hasil.length >= MAKS_POLA_ABAIKAN) continue
+    const kunci = bersih.toLowerCase()
+    if (sudah.has(kunci)) continue
+    sudah.add(kunci)
+    hasil.push(bersih)
+  }
+  return hasil
+}
+
+export function hapusPolaAbaikan(daftar: readonly string[], pola: string): string[] {
+  const target = pola.trim().toLowerCase()
+  return daftar.filter(p => p.trim().toLowerCase() !== target)
+}
+
+export interface SasaranAbaikan {
+  id?: string | null
+  pemilikId?: string | null
+  email?: string | null
+  samaran?: string | null
+  nama?: string | null
+  ruangNama?: string | null
+  internal?: boolean
+}
+
+/** Apakah baris akun atau ruang ini harus disembunyikan menurut saringan abaikan. */
+export function apakahAkunDiabaikan(item: SasaranAbaikan, saring: SaringAbaikan | null | undefined): boolean {
+  if (!saring) return false
+  if (saring.tanpaTim && item.internal === true) return true
+  if (!saring.pola.length) return false
+  const id = (item.id ?? '').trim().toLowerCase()
+  const pemilikId = (item.pemilikId ?? '').trim().toLowerCase()
+  const bidang = [item.email, item.samaran, item.nama, item.ruangNama]
+    .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+    .map(x => x.trim().toLowerCase())
+  for (const mentah of saring.pola) {
+    const q = mentah.trim().toLowerCase()
+    if (!q) continue
+    if ((id && (id === q || (q.length >= 6 && id.includes(q))))
+        || (pemilikId && (pemilikId === q || (q.length >= 6 && pemilikId.includes(q))))) {
+      return true
+    }
+    if (bidang.some(b => b.includes(q))) return true
+  }
+  return false
+}
+
+// ── Hari Ini (Live WIB) di bagian atas Laporan Harian ────────────────────
+export interface PendaftarHariIni {
+  id: string
+  label: string
+  internal: boolean
+  daftarPada: string
+  waOk: boolean
+  versi: string | null
+  asal: string | null
+  jmlTx: number
+  jmlRuang: number
+}
+export interface HariIniLive {
+  tanggal: string
+  dimuatPadaIso: string
+  transaksi: number | null
+  pendaftar: number | null
+  pendaftarWa: number | null
+  pendaftarCatat: number | null
+  usahaBaru: number | null
+  pendaftarDaftar: PendaftarHariIni[]
+  dikecualikanLokal: number
+}
+
+export function keHariIniLive(o: {
+  stats: StatsDTO | null | undefined
+  detail: DetailGeraiMinat | null | undefined
+  saring?: SaringAbaikan | null
+  sekarang?: Date
+}): HariIniLive {
+  const kini = o.sekarang ?? new Date()
+  const tanggal = o.detail?.hariIni || hariIniWib(kini)
+  let transaksi: number | null = null
+  if (o.stats && Array.isArray(o.stats.transaksi_per_hari)) {
+    const barisHariIni = o.stats.transaksi_per_hari.find(r => typeof r?.tanggal === 'string' && r.tanggal.slice(0, 10) === tanggal)
+    transaksi = barisHariIni ? Math.max(0, n(barisHariIni.jumlah)) : 0
+  }
+  if (!o.detail) {
+    return {
+      tanggal,
+      dimuatPadaIso: kini.toISOString(),
+      transaksi,
+      pendaftar: null,
+      pendaftarWa: null,
+      pendaftarCatat: null,
+      usahaBaru: null,
+      pendaftarDaftar: [],
+      dikecualikanLokal: 0,
+    }
+  }
+  const saring = o.saring ?? SARING_ABAIKAN_BAWAAN
+  let buang = 0
+  let buangWa = 0
+  let buangCatat = 0
+  const pendaftarDaftar: PendaftarHariIni[] = []
+  for (const p of o.detail.pendaftarHariIni) {
+    const diabaikan = apakahAkunDiabaikan({
+      id: p.userId, email: p.email, samaran: p.samaran, nama: p.nama, internal: p.internal,
+    }, saring)
+    if (diabaikan) {
+      buang++
+      if (p.waOk) buangWa++
+      if (p.jmlTx > 0) buangCatat++
+      continue
+    }
+    pendaftarDaftar.push({
+      id: p.userId,
+      label: p.samaran || samarkanEmail(p.email),
+      internal: p.internal,
+      daftarPada: p.daftarPada,
+      waOk: p.waOk,
+      versi: p.versi,
+      asal: p.asal,
+      jmlTx: p.jmlTx,
+      jmlRuang: p.jmlRuang,
+    })
+  }
+  const r = o.detail.ringkas
+  return {
+    tanggal,
+    dimuatPadaIso: kini.toISOString(),
+    transaksi,
+    pendaftar: Math.max(0, r.daftarHariIni - buang),
+    pendaftarWa: Math.max(0, r.daftarHariIniWa - buangWa),
+    pendaftarCatat: Math.max(0, r.daftarHariIniCatat - buangCatat),
+    usahaBaru: r.usahaBaruHariIni,
+    pendaftarDaftar,
+    dikecualikanLokal: buang,
+  }
+}
+
+// ── Advanced Sort Multi-Kolom Tabel Laporan Harian ───────────────────────
+export const KOLOM_URUT_HARIAN = [
+  'tanggal', 'pendaftar', 'aktif', 'pencatat', 'transaksi', 'tanya_domi', 'beli_kredit', 'dukung_lunas',
+] as const
+export type KolomUrutHarian = typeof KOLOM_URUT_HARIAN[number]
+export type ArahUrutHarian = 'desc' | 'asc'
+export interface KriteriaUrutHarian {
+  kolom: KolomUrutHarian
+  arah: ArahUrutHarian
+}
+export const MAKS_URUT_HARIAN = 4
+export const URUT_HARIAN_BAWAAN: readonly KriteriaUrutHarian[] = Object.freeze([
+  Object.freeze({ kolom: 'tanggal', arah: 'desc' }),
+])
+
+function bandingSatuKolomHarian(a: BarisHarian, b: BarisHarian, kolom: KolomUrutHarian): number {
+  if (kolom === 'tanggal') return a.tanggal.localeCompare(b.tanggal)
+  return a[KOLOM_METRIK[kolom]] - b[KOLOM_METRIK[kolom]]
+}
+
+/** Urutkan baris Laporan Harian menurut daftar kriteria multi-kolom (seri diputus tanggal terbaru dulu). */
+export function urutBarisHarian(
+  baris: readonly BarisHarian[],
+  kriteria: readonly KriteriaUrutHarian[] = URUT_HARIAN_BAWAAN,
+): BarisHarian[] {
+  const aktif = kriteria.length ? kriteria : URUT_HARIAN_BAWAAN
+  return [...baris].sort((a, b) => {
+    for (const k of aktif) {
+      const selisih = bandingSatuKolomHarian(a, b, k.kolom)
+      if (selisih !== 0) return k.arah === 'asc' ? selisih : -selisih
+    }
+    return b.tanggal.localeCompare(a.tanggal)
+  })
+}
+
+/** Klik kepala kolom tabel Harian: klik biasa mengganti/membalik urutan utama, `tambah` menambah urutan sekunder. */
+export function ketukKepalaUrutHarian(
+  kini: readonly KriteriaUrutHarian[],
+  kolom: KolomUrutHarian,
+  tambah = false,
+): KriteriaUrutHarian[] {
+  const daftar = kini.length ? kini.map(k => ({ ...k })) : [{ kolom: 'tanggal' as const, arah: 'desc' as const }]
+  const idx = daftar.findIndex(k => k.kolom === kolom)
+  if (tambah) {
+    if (idx >= 0) {
+      daftar[idx]!.arah = daftar[idx]!.arah === 'desc' ? 'asc' : 'desc'
+      return daftar
+    }
+    if (daftar.length < MAKS_URUT_HARIAN) daftar.push({ kolom, arah: 'desc' })
+    return daftar
+  }
+  if (idx === 0) {
+    daftar[0]!.arah = daftar[0]!.arah === 'desc' ? 'asc' : 'desc'
+    return daftar
+  }
+  return [{ kolom, arah: 'desc' }]
+}
+
+export function tambahKriteriaUrutHarian(
+  kini: readonly KriteriaUrutHarian[],
+  arah: ArahUrutHarian = 'desc',
+): KriteriaUrutHarian[] {
+  const daftar = kini.length ? kini.map(k => ({ ...k })) : [{ kolom: 'tanggal' as const, arah: 'desc' as const }]
+  if (daftar.length >= MAKS_URUT_HARIAN) return daftar
+  const terpakai = new Set(daftar.map(k => k.kolom))
+  const berikut = KOLOM_URUT_HARIAN.find(k => !terpakai.has(k))
+  if (berikut) daftar.push({ kolom: berikut, arah })
+  return daftar
+}
+
+export function ubahKolomUrutHarian(
+  kini: readonly KriteriaUrutHarian[],
+  indeks: number,
+  kolom: KolomUrutHarian,
+): KriteriaUrutHarian[] {
+  const daftar = kini.map(k => ({ ...k }))
+  if (indeks < 0 || indeks >= daftar.length) return daftar
+  const sudahAda = daftar.findIndex((k, i) => i !== indeks && k.kolom === kolom)
+  if (sudahAda >= 0) {
+    const lama = daftar[indeks]!.kolom
+    daftar[sudahAda]!.kolom = lama
+  }
+  daftar[indeks]!.kolom = kolom
+  return daftar
+}
+
+export function balikArahUrutHarian(
+  kini: readonly KriteriaUrutHarian[],
+  indeks: number,
+): KriteriaUrutHarian[] {
+  return kini.map((k, i) => (i === indeks ? { kolom: k.kolom, arah: k.arah === 'desc' ? 'asc' : 'desc' } : { ...k }))
+}
+
+export function hapusKriteriaUrutHarian(
+  kini: readonly KriteriaUrutHarian[],
+  indeks: number,
+): KriteriaUrutHarian[] {
+  if (kini.length <= 1) return [{ kolom: 'tanggal', arah: 'desc' }]
+  const sisa = kini.filter((_, i) => i !== indeks).map(k => ({ ...k }))
+  return sisa.length ? sisa : [{ kolom: 'tanggal', arah: 'desc' }]
 }

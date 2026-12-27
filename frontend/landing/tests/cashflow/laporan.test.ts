@@ -18,11 +18,15 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { adaMigrasi, fungsiTerakhir, pohonContoh, pohonDengan, semuaPohonJsonb, urutPohon } from './migrasi'
 import {
-  ALASAN_LAPORAN_SALDO, ASAL_DUKUNG, BAGIAN_LAPORAN, JAWABAN_ASAL, JENIS_LAPORAN, METRIK_HARIAN, MODE_SALDO, RENTANG_LAPORAN,
-  URUT_SALDO, URUT_SALDO_PENGGUNA, URUT_SALDO_RUANG, jenisKeServer, keAsal, keDukung, keHarian, kePetaJam, keSaldo,
-  kunciAsalDukung, rupiahRingkasLaporan, seriHarian, tingkatSel, titikIsi, urutSah,
+  ALASAN_LAPORAN_SALDO, ASAL_DUKUNG, BAGIAN_LAPORAN, JAWABAN_ASAL, JENIS_LAPORAN, KOLOM_URUT_HARIAN, METRIK_HARIAN,
+  MODE_SALDO, RENTANG_LAPORAN, URUT_SALDO, URUT_SALDO_PENGGUNA, URUT_SALDO_RUANG,
+  apakahAkunDiabaikan, balikArahUrutHarian, hapusKriteriaUrutHarian, hapusPolaAbaikan, jenisKeServer,
+  keAsal, keDukung, keHariIniLive, keHarian, kePetaJam, keSaldo, ketukKepalaUrutHarian, kunciAsalDukung,
+  rupiahRingkasLaporan, seriHarian, tambahKriteriaUrutHarian, tingkatSel, titikIsi, ubahKolomUrutHarian,
+  uraiMasukanAbaikan, urutBarisHarian, urutSah,
   type AsalDTO, type DukungDTO, type HarianDTO, type JamRamaiDTO, type SaldoDTO,
 } from '../../adapters/cashflowLaporan'
+import { keDetailGeraiMinat } from '../../adapters/cashflowGerai'
 import { HINT_22023, HINT_42501 } from '../../composables/cashflow/useCashflowAdmin'
 import { KAMUS_CASHFLOW } from '../../composables/cashflow/useCashflowI18n'
 
@@ -209,15 +213,20 @@ describe('adapter Laporan', () => {
     expect(kunciAsalDukung('beranda')).toBeNull()
   })
 
-  it('asal: tujuh jawaban dengan urutan tetap walau server mengirim sebagian, kunci khusus dikenali', () => {
-    const a = keAsal({ ...ASAL, jawaban: [{ kunci: 'tiktok', orang: '4' }] })
+  it('asal: sebelas jawaban termasuk kanal sosial baru dengan urutan tetap, kunci khusus dikenali', () => {
+    expect([...JAWABAN_ASAL]).toEqual([
+      'instagram', 'tiktok', 'threads', 'facebook', 'youtube', 'linkedin',
+      'whatsapp_teman', 'google', 'play_store', 'lainnya', 'lewati',
+    ])
+    const a = keAsal({ ...ASAL, jawaban: [{ kunci: 'threads', orang: '7' }, { kunci: 'tiktok', orang: '4' }] })
     expect(a.jawaban.map(j => j.kunci)).toEqual([...JAWABAN_ASAL])
+    expect(a.jawaban.find(j => j.kunci === 'threads')!.orang).toBe(7)
     expect(a.jawaban.find(j => j.kunci === 'tiktok')!.orang).toBe(4)
     expect(a.jawaban.find(j => j.kunci === 'instagram')!.orang).toBe(0)
     const b = keAsal(ASAL)
     expect(b.sumber.map(s => s.khusus)).toEqual([null, 'tanpa_utm', 'lain'])
     expect(b.adaReferrer).toBe(16)
-    expect(b.menjawab).toBe(0 + 1 + 2 + 3 + 4 + 5)
+    expect(b.menjawab).toBe(0 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9)
     expect(b.tanpaData).toBe(41)
   })
 
@@ -245,6 +254,88 @@ describe('adapter Laporan', () => {
     expect(rupiahRingkasLaporan(7_412_905_500, 'en')).toBe('Rp 7.4 B')
     expect(rupiahRingkasLaporan(950)).toBe('Rp 950')
   })
+
+  it('saringan abaikan akun: pisah pola, hapus, cocok UID, email, nama, dan tanda internal', () => {
+    const pola = uraiMasukanAbaikan(' 00000000-0000-4000-8000-000000000003 , uji@contoh.invalid,\nUJI@contoh.invalid, Akun Uji ')
+    expect(pola).toEqual(['00000000-0000-4000-8000-000000000003', 'uji@contoh.invalid', 'Akun Uji'])
+    expect(hapusPolaAbaikan(pola, 'UJI@contoh.invalid')).toEqual(['00000000-0000-4000-8000-000000000003', 'Akun Uji'])
+    const saring = { tanpaTim: true, pola }
+    expect(apakahAkunDiabaikan({ id: '00000000-0000-4000-8000-000000000099', internal: true }, saring)).toBe(true)
+    expect(apakahAkunDiabaikan({ id: '00000000-0000-4000-8000-000000000003', internal: false }, { tanpaTim: false, pola })).toBe(true)
+    expect(apakahAkunDiabaikan({ pemilikId: '00000000-0000-4000-8000-000000000003' }, { tanpaTim: false, pola })).toBe(true)
+    expect(apakahAkunDiabaikan({ nama: 'Ruang Akun Uji Cabang' }, { tanpaTim: false, pola })).toBe(true)
+    expect(apakahAkunDiabaikan({ id: '00000000-0000-4000-8000-000000000001', email: 'sari@contoh.invalid', internal: false }, saring)).toBe(false)
+  })
+
+  it('Hari Ini (Live WIB): gabung stats dan detail Gerai, kurangi akun yang diabaikan secara akurat', () => {
+    const detail = keDetailGeraiMinat({
+      hari: 7, tanpa_internal: false, terbuka: false, hari_ini: '2026-12-27',
+      ringkas: { daftar_hari_ini: 3, daftar_hari_ini_wa: 2, daftar_hari_ini_catat: 2, usaha_baru_hari_ini: 1 },
+      pendaftar_hari_ini: [
+        { user_id: '00000000-0000-4000-8000-000000000001', samaran: 'sar***@contoh.invalid', internal: false, daftar_pada: '2026-12-27T01:00:00Z', email_ok: true, wa_ok: true, versi: '1.12.0', asal: 'instagram', jml_tx: 4, jml_ruang: 1 },
+        { user_id: '00000000-0000-4000-8000-000000000003', samaran: 'tim***@contoh.invalid', internal: true, daftar_pada: '2026-12-27T02:00:00Z', email_ok: true, wa_ok: true, versi: '1.12.0', asal: null, jml_tx: 1, jml_ruang: 1 },
+        { user_id: '00000000-0000-4000-8000-000000000005', samaran: 'rak***@contoh.invalid', internal: false, daftar_pada: '2026-12-27T03:00:00Z', email_ok: true, wa_ok: false, versi: '1.11.1', asal: 'threads', jml_tx: 0, jml_ruang: 1 },
+      ],
+    })
+    const stats = {
+      total_pengguna: 100, total_ruang: 120, total_transaksi: 500,
+      transaksi_per_hari: [{ tanggal: '2026-12-26', jumlah: 40 }, { tanggal: '2026-12-27', jumlah: 19 }],
+    }
+    const bersih = keHariIniLive({
+      stats, detail,
+      saring: { tanpaTim: true, pola: ['rak***'] },
+      sekarang: new Date('2026-12-27T07:05:09Z'),
+    })
+    expect(bersih).toMatchObject({
+      tanggal: '2026-12-27',
+      transaksi: 19,
+      pendaftar: 1,
+      pendaftarWa: 1,
+      pendaftarCatat: 1,
+      usahaBaru: 1,
+      dikecualikanLokal: 2,
+    })
+    expect(bersih.pendaftarDaftar.map(p => p.id)).toEqual(['00000000-0000-4000-8000-000000000001'])
+    // Fallback anggun bila RPC detail belum aktif di server.
+    const tanpaDetail = keHariIniLive({ stats, detail: null, sekarang: new Date('2026-12-27T07:05:09Z') })
+    expect(tanpaDetail).toMatchObject({ tanggal: '2026-12-27', transaksi: 19, pendaftar: null, usahaBaru: null })
+  })
+
+  it('Advanced Sort multi-kolom Laporan Harian: prioritas bertingkat dan balik arah Turun / Naik', () => {
+    const sampel = keHarian({
+      hari: 4, dari: '2026-12-23', sampai: '2026-12-26',
+      baris: [
+        { ...BARIS_HARI, tanggal: '2026-12-23', pendaftar: 5, aktif: 20, transaksi: 100, tanya_domi: 8 },
+        { ...BARIS_HARI, tanggal: '2026-12-24', pendaftar: 5, aktif: 35, transaksi: 90, tanya_domi: 12 },
+        { ...BARIS_HARI, tanggal: '2026-12-25', pendaftar: 9, aktif: 15, transaksi: 90, tanya_domi: 3 },
+        { ...BARIS_HARI, tanggal: '2026-12-26', pendaftar: 2, aktif: 35, transaksi: 140, tanya_domi: 12 },
+      ],
+      ringkas: RINGKAS_HARI,
+    }).baris
+    // Bawaan: tanggal turun.
+    expect(urutBarisHarian(sampel).map(b => b.tanggal)).toEqual(['2026-12-26', '2026-12-25', '2026-12-24', '2026-12-23'])
+    // Multi-kolom: aktif turun, lalu transaksi naik saat seri, lalu pendaftar turun.
+    const multi = urutBarisHarian(sampel, [
+      { kolom: 'aktif', arah: 'desc' },
+      { kolom: 'transaksi', arah: 'asc' },
+    ])
+    expect(multi.map(b => b.tanggal)).toEqual(['2026-12-24', '2026-12-26', '2026-12-23', '2026-12-25'])
+    // Pengelola kriteria interaktif.
+    let k = ketukKepalaUrutHarian([], 'pendaftar')
+    expect(k).toEqual([{ kolom: 'pendaftar', arah: 'desc' }])
+    k = ketukKepalaUrutHarian(k, 'pendaftar')
+    expect(k).toEqual([{ kolom: 'pendaftar', arah: 'asc' }])
+    k = ketukKepalaUrutHarian(k, 'transaksi', true)
+    expect(k).toEqual([{ kolom: 'pendaftar', arah: 'asc' }, { kolom: 'transaksi', arah: 'desc' }])
+    k = tambahKriteriaUrutHarian(k, 'asc')
+    expect(k).toHaveLength(3)
+    k = ubahKolomUrutHarian(k, 2, 'tanya_domi')
+    expect(k[2]!.kolom).toBe('tanya_domi')
+    k = balikArahUrutHarian(k, 1)
+    expect(k[1]!.arah).toBe('asc')
+    k = hapusKriteriaUrutHarian(k, 0)
+    expect(k).toHaveLength(2)
+  })
 })
 
 describe('kamus dan halaman Laporan', () => {
@@ -262,6 +353,7 @@ describe('kamus dan halaman Laporan', () => {
       ...METRIK_HARIAN.map(m => `laporan.harian.metrik.${m}`),
       ...ASAL_DUKUNG.map(a => `laporan.dukung.asal.${a}`),
       ...JAWABAN_ASAL.map(j => `laporan.asal.jawaban.${j}`),
+      ...KOLOM_URUT_HARIAN.map(k => `laporan.harian.urut.opsi.${k}`),
       ...['tanpa_utm', 'lain'].map(k => `laporan.asal.sumberKhusus.${k}`),
     ]
     const hilang = jalur.flatMap(k => (['id', 'en'] as const).filter(b => ambil(b, k) === undefined).map(b => `${b}:${k}`))

@@ -88,7 +88,7 @@ const hitungan = computed(() => props.kepala
         <div v-for="h in hitungan" :key="h.label">
           <dt>{{ h.label }}</dt>
           <dd v-if="h.n !== null">{{ angka(h.n) }}</dd>
-          <dd v-else :title="tcf('umum.butuhTotp')">— <span class="text-xs font-medium text-[var(--ca-subtle)]">({{ tcf('umum.butuhTotp') }})</span></dd>
+          <dd v-else>— <span class="text-xs font-medium text-[var(--ca-subtle)]">({{ tcf('umum.butuhTotp') }})</span></dd>
         </div>
       </dl>
       <!-- Cara nomor dibuktikan, pemakaian Domi, dan ID. Dua yang pertama dari kepala bila server
@@ -103,7 +103,7 @@ const hitungan = computed(() => props.kepala
         <dt class="text-[var(--ca-muted)]">{{ tcf('pengguna.rinci.domiTerakhir') }}</dt>
         <dd class="text-[var(--ca-text)]" data-uji="rinci-domi-terakhir">
           <template v-if="domiTerakhir">{{ domiTerakhir }}</template>
-          <span v-else-if="!izinPribadi" class="text-[var(--ca-subtle)]" :title="tcf('umum.butuhTotp')">— <span class="text-xs">({{ tcf('umum.butuhTotp') }})</span></span>
+          <span v-else-if="!izinPribadi" class="text-[var(--ca-subtle)]">— <span class="text-xs">({{ tcf('umum.butuhTotp') }})</span></span>
           <span v-else-if="rinci.domiDariServer" class="text-[var(--ca-subtle)]">—</span>
           <span v-else class="text-[var(--ca-subtle)]">— <span class="text-xs">{{ tcf('pengguna.rinci.dariDaftar') }}</span></span>
         </dd>
@@ -112,7 +112,7 @@ const hitungan = computed(() => props.kepala
           <dt class="text-[var(--ca-muted)]">{{ tcf('pengguna.rinci.domiTanya') }}</dt>
           <dd class="tabular-nums text-[var(--ca-text)]" data-uji="rinci-domi-tanya">
             <template v-if="rinci.domiTanya !== null">{{ tcf('pengguna.rinci.kali')(rinci.domiTanya, angka(rinci.domiTanya)) }}</template>
-            <span v-else class="text-[var(--ca-subtle)]" :title="tcf('umum.butuhTotp')">— <span class="text-xs">({{ tcf('umum.butuhTotp') }})</span></span>
+            <span v-else class="text-[var(--ca-subtle)]">— <span class="text-xs">({{ tcf('umum.butuhTotp') }})</span></span>
           </dd>
         </template>
         <dt class="text-[var(--ca-muted)]">{{ tcf('pengguna.rinci.id') }}</dt>

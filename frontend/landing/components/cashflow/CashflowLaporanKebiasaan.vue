@@ -16,12 +16,13 @@
 import { angka } from '~/adapters/cashflow'
 import { jumlahHalaman } from '~/adapters/cashflowDaftar'
 import { tanggalPendek, waktuPendekWib } from '~/adapters/cashflowWaktu'
+import { apakahAkunDiabaikan, type SaringAbaikan } from '~/adapters/cashflowLaporan'
 import {
   keDaftarKebiasaan, keKebiasaan, kunciBerlabel, kunciSah,
   type ButirKebiasaan, type DaftarKebiasaan, type Kebiasaan, type OrangKebiasaan,
 } from '~/adapters/cashflowLaporanKebiasaan'
 
-const props = defineProps<{ hari: number; butir: string; hal: number }>()
+const props = defineProps<{ hari: number; butir: string; hal: number; abaikan?: SaringAbaikan }>()
 const emit = defineEmits<{ pilih: [kunci: string]; halaman: [hal: number] }>()
 
 const { tcf, bahasa } = useCashflowI18n()
@@ -104,6 +105,8 @@ watch(butirTerbuka, async (k) => {
 
 // ── daftar orang ─────────────────────────────────────────────────────────
 const izinDitolak = computed(() => daftarMuat.galat.value?.jenis === 'izin')
+const barisOrang = computed(() => (daftar.value?.baris ?? []).filter(o => !apakahAkunDiabaikan({ id: o.id, email: o.email, nama: o.nama }, props.abaikan)))
+const disembunyikanOrang = computed(() => Math.max(0, (daftar.value?.baris.length ?? 0) - barisOrang.value.length))
 const jumlahHal = computed(() => jumlahHalaman(daftar.value?.total ?? 0, daftar.value?.perHal ?? 1))
 const kePengguna = (id: string) => `/console/cashflow/pengguna/${id}`
 const siapa = (o: OrangKebiasaan) => o.email || o.nama || (tcf('laporan.kebiasaan.orangTanpaNama') as string)
@@ -190,9 +193,11 @@ const KOLOM_ANGKA = ['catatan', 'ruang', 'ruangBersama', 'hp', 'pesanDomi', 'bel
         <template v-else>
           <p class="text-xs text-[var(--ca-subtle)]" data-uji="kebiasaan-audit">
             {{ tcf('laporan.kebiasaan.audit') }} <template v-if="!daftar.terbuka">{{ tcf('laporan.kebiasaan.tersamar') }}</template>
+            <template v-if="disembunyikanOrang > 0"> {{ tcf('laporan.abaikan.disembunyikan')(angka(disembunyikanOrang)) }}</template>
           </p>
+          <CashflowKeadaan v-if="!barisOrang.length" jenis="kosong" icon="lucide:users" :judul="tcf('umum.kosongSaringJudul')" :pesan="tcf('laporan.saldo.kosong')" />
           <!-- Layar lebar: tabel. Layar sempit: satu kartu per orang. -->
-          <div class="hidden lg:block">
+          <div v-if="barisOrang.length" class="hidden lg:block">
             <CashflowTabel lebar-min="60rem" :sibuk="daftarMuat.memuat.value" data-uji="kebiasaan-orang-tabel">
               <thead>
                 <tr>
@@ -203,7 +208,7 @@ const KOLOM_ANGKA = ['catatan', 'ruang', 'ruangBersama', 'hp', 'pesanDomi', 'bel
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="o in daftar.baris" :key="o.id" class="cursor-pointer" @click="navigateTo(kePengguna(o.id))">
+                <tr v-for="o in barisOrang" :key="o.id" class="cursor-pointer" @click="navigateTo(kePengguna(o.id))">
                   <td class="max-w-[20rem]">
                     <NuxtLink
                       :to="kePengguna(o.id)" class="cf-kuat block min-w-0 truncate underline-offset-2 hover:underline" :title="siapa(o)"
@@ -218,8 +223,8 @@ const KOLOM_ANGKA = ['catatan', 'ruang', 'ruangBersama', 'hp', 'pesanDomi', 'bel
               </tbody>
             </CashflowTabel>
           </div>
-          <ul class="min-w-0 space-y-3 lg:hidden" :aria-busy="daftarMuat.memuat.value" data-uji="kebiasaan-orang-kartu">
-            <li v-for="o in daftar.baris" :key="o.id" class="ca-console-dialog relative min-w-0 p-4">
+          <ul v-if="barisOrang.length" class="min-w-0 space-y-3 lg:hidden" :aria-busy="daftarMuat.memuat.value" data-uji="kebiasaan-orang-kartu">
+            <li v-for="o in barisOrang" :key="o.id" class="ca-console-dialog relative min-w-0 p-4">
               <NuxtLink :to="kePengguna(o.id)" class="cf-kuat block min-w-0 break-all text-[0.9375rem] after:absolute after:inset-0 after:rounded-[inherit]">{{ siapa(o) }}</NuxtLink>
               <p v-if="keduanya(o)" class="mt-1 min-w-0 break-words text-xs text-[var(--ca-muted)]">{{ keduanya(o) }}</p>
               <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[color:var(--ca-border)] pt-3">

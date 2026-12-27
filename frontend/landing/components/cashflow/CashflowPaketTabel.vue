@@ -130,18 +130,18 @@ const mati = computed(() => !props.bolehUbah || props.terkunci)
               <span class="w-8 tabular-nums text-xs text-[var(--ca-subtle)]">{{ p.urutan }}</span>
               <button
                 type="button" class="ca-btn-ghost !min-h-9 !px-2 !py-1" :disabled="mati || i === 0"
-                :aria-label="tcf('paket.naik')(p.kode)" :title="tcf('paket.naik')(p.kode)" @click="emit('naik', p)"
+                :aria-label="tcf('paket.naik')(p.kode)" @click="emit('naik', p)"
               ><Icon name="lucide:arrow-up" class="h-4 w-4" aria-hidden="true" /></button>
               <button
                 type="button" class="ca-btn-ghost !min-h-9 !px-2 !py-1" :disabled="mati || i === daftar.length - 1"
-                :aria-label="tcf('paket.turun')(p.kode)" :title="tcf('paket.turun')(p.kode)" @click="emit('turun', p)"
+                :aria-label="tcf('paket.turun')(p.kode)" @click="emit('turun', p)"
               ><Icon name="lucide:arrow-down" class="h-4 w-4" aria-hidden="true" /></button>
             </div>
           </td>
           <td>
             <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <strong class="whitespace-nowrap">{{ tcf('paket.kredit')(p.kredit) }}</strong>
-              <span v-if="p.label" class="ca-pill-gold whitespace-nowrap text-xs" :title="tcf('paket.kolom.label')">{{ p.label }}</span>
+              <span v-if="p.label" class="ca-pill-gold whitespace-nowrap text-xs">{{ p.label }}</span>
             </span>
             <span class="cf-dua font-mono">{{ p.kode }}</span>
             <span v-if="p.diubah" class="block whitespace-nowrap text-xs text-[var(--ca-subtle)]">{{ tcf('paket.diubah')(formatWaktu(p.diubah)) }}</span>
@@ -164,7 +164,7 @@ const mati = computed(() => !props.bolehUbah || props.terkunci)
             </div>
           </td>
           <td class="max-w-[12rem]">
-            <span v-if="p.playProdukId" class="break-all font-mono text-xs" :title="tcf('paket.kolom.play')">{{ p.playProdukId }}</span>
+            <span v-if="p.playProdukId" class="break-all font-mono text-xs">{{ p.playProdukId }}</span>
             <span v-else class="whitespace-nowrap text-xs text-[var(--ca-subtle)]">{{ tcf('paket.belumPlay') }}</span>
           </td>
           <td class="cf-ka">
