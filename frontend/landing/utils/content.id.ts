@@ -630,6 +630,8 @@ const ID_CONTENT = {
         ctaMac: 'Unduh untuk macOS',
         ctaWin: 'Unduh untuk Windows',
         ctaAndroid: 'Unduh untuk Android (APK)',
+        ctaPlayStore: 'Dapatkan di Google Play',
+        playStoreLabel: 'Google Play',
         winBadge: 'Stabil',
         androidBadge: 'Direct APK',
         alsoOther: 'Juga tersedia untuk',
@@ -787,13 +789,14 @@ const ID_CONTENT = {
           },
           {
             os: 'android',
-            title: 'Android 8.0+ (Direct APK)',
-            specs: 'Android 8.0+ · arm64-v8a · .apk',
+            title: 'Android 8.0+ (Google Play & Direct APK)',
+            specs: 'Android 8.0+ · Google Play & arm64-v8a .apk',
             description:
-              'Direct APK resmi dari coreasia.id lengkap dengan Share Sheet, Quick Grab, Media Grabber 4 kategori, dan pembaruan mandiri terverifikasi SHA-256.',
+              'Tersedia resmi di Google Play Store dengan aktivasi Pro sekali bayar, serta Direct APK dari coreasia.id lengkap dengan pembaruan terverifikasi SHA-256.',
             icon: 'lucide:smartphone',
-            badge: 'Direct APK',
+            badge: 'Google Play & APK',
             ctaLabel: 'Unduh .apk',
+            playStoreCta: 'Buka di Google Play',
             available: true,
           },
         ],
@@ -850,8 +853,9 @@ const ID_CONTENT = {
           ctaGlobal: 'Atau bayar USD ($12) via Gumroad',
         },
         androidStandby: {
-          cta: 'Coba Gratis 5 Hari (Unduh APK)',
-          note: 'Checkout Android segera dibuka. Unduh APK untuk coba gratis 5 hari atau hubungi hello@coreasia.id.',
+          cta: 'Pasang dari Google Play',
+          ctaApk: 'Atau unduh Direct APK (.apk)',
+          note: 'Aktivasi CoreAsia Pro Android tersedia langsung lewat Google Play Billing (sekali bayar, coba gratis 5 hari).',
         },
         plans: [
           {

@@ -834,6 +834,8 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         ctaMac: 'Download for macOS',
         ctaWin: 'Download for Windows',
         ctaAndroid: 'Download for Android (APK)',
+        ctaPlayStore: 'Get it on Google Play',
+        playStoreLabel: 'Google Play',
         winBadge: 'Stable',
         androidBadge: 'Direct APK',
         alsoOther: 'Also available for',
@@ -991,13 +993,14 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
           },
           {
             os: 'android',
-            title: 'Android 8.0+ (Direct APK)',
-            specs: 'Android 8.0+ · arm64-v8a · .apk',
+            title: 'Android 8.0+ (Google Play & Direct APK)',
+            specs: 'Android 8.0+ · Google Play & arm64-v8a .apk',
             description:
-              'Official Direct APK from coreasia.id featuring Share Sheet capture, Quick Grab, 4-category Media Grabber, and built-in SHA-256 verified self-updates.',
+              'Officially available on Google Play Store with one-time Pro unlock, plus signed Direct APK from coreasia.id with SHA-256 verified self-updates.',
             icon: 'lucide:smartphone',
-            badge: 'Direct APK',
+            badge: 'Google Play & APK',
             ctaLabel: 'Download .apk',
+            playStoreCta: 'Get it on Google Play',
             available: true,
           },
         ],
@@ -1040,8 +1043,9 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         idrCheckout: null,
         androidIdrCheckout: null,
         androidStandby: {
-          cta: 'Start 5-Day Free Trial (Download APK)',
-          note: 'Android checkout is opening soon. Download the APK to start your 5-day free trial or email hello@coreasia.id.',
+          cta: 'Get it on Google Play',
+          ctaApk: 'Or download Direct APK (.apk)',
+          note: 'Unlock CoreAsia Pro Android directly via Google Play Billing (one-time purchase, 5-day free trial).',
         },
         plans: [
           {

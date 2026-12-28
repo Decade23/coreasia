@@ -105,10 +105,8 @@ const softwareJsonLd = computed(() =>
         name: 'Android License (1 Android Device)',
         priceCurrency: 'USD',
         price: String(CAD_ANDROID_PRICING.globalPriceUsd),
-        availability: androidCheckout.value.gumroadHref
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/PreOrder',
-        url: androidCheckout.value.gumroadHref || `${PAGE_URL}#harga`,
+        availability: 'https://schema.org/InStock',
+        url: androidCheckout.value.gumroadHref || DOWNLOADS.androidPlayStore,
       },
     ],
   }),
@@ -180,6 +178,7 @@ interface PlatformCardItem {
   icon: string
   badge: string
   ctaLabel: string
+  playStoreCta?: string
   available: boolean
 }
 
@@ -279,6 +278,18 @@ const relatedItems = computed(
 
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
+                v-if="primaryDl.os === 'android'"
+                :href="DOWNLOADS.androidPlayStore"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ca-btn-primary"
+                @click="trackDownload('hero_play_store', 'android_play', DOWNLOADS.androidPlayStore)"
+              >
+                {{ t('solutions.downloader.hero.ctaPlayStore') }}
+                <Icon name="lucide:external-link" class="h-4 w-4" />
+              </a>
+              <a
+                v-else
                 :href="primaryDl.url"
                 class="ca-btn-primary"
                 @click="trackDownload('hero', primaryDl.os, primaryDl.url)"
@@ -288,10 +299,6 @@ const relatedItems = computed(
                   v-if="primaryDl.beta"
                   class="ml-1.5 rounded-full bg-white/25 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide"
                 >{{ t('solutions.downloader.hero.winBadge') }}</span>
-                <span
-                  v-else-if="primaryDl.directApk"
-                  class="ml-1.5 rounded-full bg-white/25 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide"
-                >{{ t('solutions.downloader.hero.androidBadge') }}</span>
                 <Icon name="lucide:arrow-down-to-line" class="h-4 w-4" />
               </a>
               <NuxtLink to="#harga" class="ca-btn-secondary">
@@ -300,6 +307,24 @@ const relatedItems = computed(
             </div>
             <p class="mt-3 text-sm text-[var(--ca-subtle)]">
               {{ t('solutions.downloader.hero.alsoOther') }}
+              <template v-if="primaryDl.os === 'android'">
+                <a
+                  :href="DOWNLOADS.android"
+                  class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
+                  @click="trackDownload('hero_direct_apk', 'android', DOWNLOADS.android)"
+                >{{ t('solutions.downloader.hero.androidBadge') }}</a>
+                <span class="mx-1.5 text-[var(--ca-subtle)]">·</span>
+              </template>
+              <template v-else>
+                <a
+                  :href="DOWNLOADS.androidPlayStore"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
+                  @click="trackDownload('hero_other_play_store', 'android_play', DOWNLOADS.androidPlayStore)"
+                >{{ t('solutions.downloader.hero.playStoreLabel') }}</a>
+                <span class="mx-1.5 text-[var(--ca-subtle)]">·</span>
+              </template>
               <template v-for="(item, idx) in otherDls" :key="item.os">
                 <span v-if="idx > 0" class="mx-1.5 text-[var(--ca-subtle)]">·</span>
                 <a
@@ -644,7 +669,28 @@ const relatedItems = computed(
             <p class="mt-2 flex-1 text-sm leading-relaxed text-[var(--ca-muted)]">
               {{ platform.description }}
             </p>
+            <template v-if="platform.os === 'android'">
+              <a
+                :href="DOWNLOADS.androidPlayStore"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-5"
+                :class="platform.os === detectedPlatformOs ? 'ca-btn-primary' : 'ca-btn-secondary'"
+                @click="trackDownload('platform_card_play_store', 'android_play', DOWNLOADS.androidPlayStore)"
+              >
+                {{ platform.playStoreCta || t('solutions.downloader.hero.ctaPlayStore') }}
+                <Icon name="lucide:external-link" class="h-4 w-4" />
+              </a>
+              <a
+                :href="platformDownloadUrl(platform.os)"
+                class="mt-2.5 text-center text-xs font-medium text-[var(--ca-subtle)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-text)]"
+                @click="trackDownload('platform_card_apk', platform.os, platformDownloadUrl(platform.os))"
+              >
+                {{ platform.ctaLabel }} ({{ t('solutions.downloader.hero.androidBadge') }})
+              </a>
+            </template>
             <a
+              v-else
               :href="platformDownloadUrl(platform.os)"
               class="mt-5"
               :class="platform.os === detectedPlatformOs ? 'ca-btn-primary' : 'ca-btn-secondary'"
@@ -889,14 +935,24 @@ const relatedItems = computed(
               </a>
               <template v-else>
                 <a
-                  :href="DOWNLOADS.android"
+                  :href="DOWNLOADS.androidPlayStore"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   class="mt-6"
                   :class="os === 'android' ? 'ca-btn-primary' : 'ca-btn-secondary'"
-                  @click="trackDownload('pricing_android_standby', 'android', DOWNLOADS.android)"
+                  @click="trackDownload('pricing_android_play_store', 'android_play', DOWNLOADS.androidPlayStore)"
                 >
                   {{ androidStandbyCopy?.cta || plan.cta }}
+                  <Icon name="lucide:external-link" class="h-4 w-4" />
                 </a>
-                <p v-if="androidStandbyCopy?.note" class="mt-2.5 text-center text-xs text-[var(--ca-subtle)]">
+                <a
+                  :href="DOWNLOADS.android"
+                  class="mt-2.5 text-center text-xs font-medium text-[var(--ca-subtle)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-text)]"
+                  @click="trackDownload('pricing_android_apk', 'android', DOWNLOADS.android)"
+                >
+                  {{ androidStandbyCopy?.ctaApk || t('solutions.downloader.hero.ctaAndroid') }}
+                </a>
+                <p v-if="androidStandbyCopy?.note" class="mt-2 text-center text-xs text-[var(--ca-subtle)]">
                   {{ androidStandbyCopy.note }}
                 </p>
               </template>

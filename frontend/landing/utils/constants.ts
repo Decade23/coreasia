@@ -90,6 +90,7 @@ export const DOWNLOADS = {
     mac: 'https://assets.coreasia.id/CoreAsia-Download-Manager.dmg',
     windows: 'https://assets.coreasia.id/CoreAsia-Download-Manager-Setup.exe',
     android: 'https://assets.coreasia.id/CoreAsia-Download-Manager.apk',
+    androidPlayStore: 'https://play.google.com/store/apps/details?id=id.coreasia.downloader',
     windowsBeta: false,
     androidDirectApk: true,
 } as const

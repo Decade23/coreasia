@@ -129,6 +129,7 @@ describe('CAD checkout helper, 3-platform downloads & attribution', () => {
   it('resolves OS-aware primary & other downloads across macOS, Windows, and Android Direct APK', () => {
     expect(constants.DOWNLOADS.windowsBeta).toBe(false)
     expect(constants.DOWNLOADS.android).toBe('https://assets.coreasia.id/CoreAsia-Download-Manager.apk')
+    expect(constants.DOWNLOADS.androidPlayStore).toBe('https://play.google.com/store/apps/details?id=id.coreasia.downloader')
     expect(constants.DOWNLOADS.androidDirectApk).toBe(true)
 
     const labels = { mac: 'Download Mac', win: 'Download Win', android: 'Download Android APK' }
@@ -228,6 +229,7 @@ describe('CAD constants & landing page hygiene', () => {
     expect(src).toContain('solutions.downloader.directApkGuide.title')
     expect(src).toContain('Android 8.0+')
     expect(src).toContain('resolveAndroidCheckout')
+    expect(src).toContain('DOWNLOADS.androidPlayStore')
     expect(src).toContain('buy_android')
     expect(src).toContain('buy_desktop')
     expect(src).toContain('id="pricing"')
