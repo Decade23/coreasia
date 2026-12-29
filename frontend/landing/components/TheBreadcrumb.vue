@@ -44,6 +44,11 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     register: () => 'Register',
     'privacy-policy': () => 'Privacy Policy',
     terms: () => 'Terms of Service',
+    privasi: () => (locale.value === 'en' ? 'App Privacy' : 'Privasi Aplikasi'),
+    lisensi: () => (locale.value === 'en' ? 'Third-Party Licenses' : 'Lisensi Pihak Ketiga'),
+    berkaskilat: () => 'BerkasKilat',
+    rapikontak: () => 'RapiKontak',
+    cetakkilat: () => 'CetakKilat',
   }
 
   let path = ''
