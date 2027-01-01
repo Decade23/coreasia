@@ -90,5 +90,6 @@ export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
         twitterTitle: () => seo.value.title,
         twitterDescription: () => seo.value.description,
         twitterImage: () => seo.value.twitter,
+        twitterImageAlt: () => seo.value.imageAlt || seo.value.title,
     })
 }

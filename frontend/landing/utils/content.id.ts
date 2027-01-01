@@ -217,7 +217,7 @@ const ID_CONTENT = {
         icon: 'lucide:download',
         tagline: 'Download Manager macOS, Windows & Android',
         description:
-          'Download manager untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (Google Play & Direct APK): simpan media & berkas dari web dengan satu klik. Unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, antrean lokal, dan ekstensi browser. Lisensi Desktop (1 Mac + 1 Windows) dan Android (1 perangkat) tersedia terpisah.',
+          'Download manager untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (Google Play & Direct APK): simpan media & file dari web dengan satu klik. Unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, antrean lokal, dan ekstensi browser. Lisensi Desktop (1 Mac + 1 Windows) dan Android (1 perangkat) tersedia terpisah.',
         features: [
           'Lisensi Desktop (1 Mac + 1 Windows) & Android terpisah (1 perangkat)',
           'Tersedia di macOS, Windows 10/11 & Android 8.0+ (Google Play & Direct APK)',
@@ -616,15 +616,15 @@ const ID_CONTENT = {
       },
     },
     downloader: {
-      title: 'CoreAsia Download Manager: Unduh Cepat Multi-Koneksi untuk macOS, Windows & Android',
+      title: 'CoreAsia Download Manager (CADM): Unduh Cepat Multi-Koneksi untuk macOS, Windows & Android',
       description:
         'CoreAsia Download Manager (CADM) untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (Google Play & Direct APK): unduhan cepat multi-koneksi, pemilih kualitas, audio MP3, antrean lokal, dan ekstensi browser dengan lisensi sekali bayar terpisah untuk Desktop dan Android.',
-      kicker: 'Download Manager untuk macOS, Windows & Android',
+      kicker: 'CoreAsia Download Manager (CADM)',
       hero: {
         title:
           'Simpan media &amp; file dari web <span class="ca-gradient-text">dengan satu klik</span>.',
         subtitle:
-          'CoreAsia Download Manager hadir untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (resmi di Google Play & Direct APK) dengan unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, serta antrean lokal. Pilih lisensi sekali bayar untuk Desktop (1 Mac + 1 Windows) atau Android secara terpisah.',
+          'CoreAsia Download Manager (CADM) hadir untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (resmi di Google Play & Direct APK) dengan unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, serta antrean lokal. Pilih lisensi sekali bayar untuk Desktop (1 Mac + 1 Windows) atau Android secara terpisah.',
         ctaPrimary: 'Unduh untuk macOS',
         ctaSecondary: 'Lihat Harga',
         ctaMac: 'Unduh untuk macOS',
@@ -647,6 +647,10 @@ const ID_CONTENT = {
         darkLabel: 'Tema Gelap',
         lightLabel: 'Tema Terang',
         alt: 'Tampilan CoreAsia Download Manager (CADM) berjalan normal menampilkan unduhan aktif multi-koneksi',
+        videoAriaLabel: 'Video panduan singkat CoreAsia Download Manager (CADM)',
+        videoSummaryLabel: 'Ringkasan isi video panduan',
+        videoSummaryBody:
+          'Panduan 97 detik CoreAsia Download Manager (CADM): menangkap media dari ekstensi browser atau Share Sheet Android, memilih resolusi video atau audio MP3, mempercepat unduhan file besar dengan koneksi paralel, serta membuka pratinjau file lokal di tema gelap dan terang.',
       },
       workflowAside: {
         label: 'Cara Kerja',
@@ -654,10 +658,10 @@ const ID_CONTENT = {
         installWinDesc:
           'Unduh installer .exe dari coreasia.id, jalankan wizard (per-user, tanpa hak admin), lalu buka aplikasi. Coba gratis selama 5 hari.',
         installAndroidDesc:
-          'Pasang CoreAsia Downloader resmi dari Google Play di Android 8.0+ (atau gunakan Direct APK dari coreasia.id), lalu buka aplikasi. Coba gratis 5 hari.',
-        step2AndroidTitle: '2. Bagikan tautan atau buka Media Grabber',
+          'Pasang CoreAsia Download Manager resmi dari Google Play di Android 8.0+ (atau gunakan Direct APK dari coreasia.id), lalu buka aplikasi. Coba gratis 5 hari.',
+        step2AndroidTitle: '2. Bagikan link atau buka Media Grabber',
         step2AndroidDesc:
-          'Kirim tautan langsung lewat Share Sheet Android, gunakan Quick Grab, atau buka halaman di Media Grabber bawaan untuk menangkap media & dokumen.',
+          'Kirim link langsung lewat Share Sheet Android, gunakan Quick Grab, atau buka halaman di Media Grabber bawaan untuk menangkap media & dokumen.',
         items: [
           {
             title: '1. Pasang & buka aplikasi',
@@ -670,7 +674,7 @@ const ID_CONTENT = {
               'Tambahkan ekstensi pendamping untuk Chrome, Edge, atau Firefox agar media yang bisa diunduh terdeteksi langsung dari browser.',
           },
           {
-            title: '3. Tempel tautan atau pakai ekstensi',
+            title: '3. Tempel link atau pakai ekstensi',
             description:
               'Salin URL ke aplikasi, kirim dari Share Sheet Android, atau biarkan ekstensi mendeteksi media dan meneruskannya secara lokal.',
           },
@@ -685,7 +689,7 @@ const ID_CONTENT = {
         label: 'Fitur Utama',
         title: 'Semua yang Anda butuhkan untuk mengunduh',
         subtitle:
-          'Dari deteksi media otomatis hingga ekstraksi audio, CoreAsia Download Manager dirancang agar menyimpan berkas dari web terasa cepat dan rapi di Mac, Windows, maupun Android.',
+          'Dari deteksi media otomatis hingga ekstraksi audio, CoreAsia Download Manager dirancang agar menyimpan file dari web terasa cepat dan rapi di Mac, Windows, maupun Android.',
         items: [
           {
             title: 'Auto-capture Ekstensi & Share Sheet',
@@ -714,7 +718,7 @@ const ID_CONTENT = {
           {
             title: 'Antrean & Riwayat Tersimpan',
             description:
-              'Susun banyak unduhan dalam antrean berurutan yang tetap utuh saat aplikasi ditutup. Riwayat tersimpan lokal agar berkas lama mudah ditemukan.',
+              'Susun banyak unduhan dalam antrean berurutan yang tetap utuh saat aplikasi ditutup. Riwayat tersimpan lokal agar file lama mudah ditemukan.',
             icon: 'lucide:list-checks',
           },
           {
@@ -729,14 +733,14 @@ const ID_CONTENT = {
         label: 'Cara Pakai',
         title: 'Dari halaman web ke file tersimpan',
         subtitle:
-          'Empat langkah sederhana: pasang sekali di Mac, Windows, atau Android, lalu simpan berkas langsung dari browser atau aplikasi favorit Anda.',
+          'Empat langkah sederhana: pasang sekali di Mac, Windows, atau Android, lalu simpan file langsung dari browser atau aplikasi favorit Anda.',
         installWinDesc:
           'Unduh installer .exe lalu ikuti wizard pemasangan (per-user, tanpa hak admin). Coba gratis 5 hari.',
         installAndroidDesc:
           'Pasang langsung dari Google Play di Android 8.0+ (atau unduh Direct APK dari coreasia.id). Coba gratis 5 hari.',
         step2AndroidTitle: 'Gunakan Share Sheet atau Media Grabber',
         step2AndroidDesc:
-          'Di Android, bagikan tautan langsung ke CoreAsia lewat Share Sheet, ketuk Quick Grab, atau tangkap berkas lewat Media Grabber bawaan.',
+          'Di Android, bagikan link langsung ke CoreAsia lewat Share Sheet, ketuk Quick Grab, atau tangkap file lewat Media Grabber bawaan.',
         steps: [
           {
             title: 'Pasang aplikasi',
@@ -751,7 +755,7 @@ const ID_CONTENT = {
           {
             title: 'Klik di browser',
             description:
-              'Buka halaman yang memiliki media, lalu klik tombol CA Download. Ekstensi juga dapat menangkap ekspor berkas secara otomatis.',
+              'Buka halaman yang memiliki media, lalu klik tombol CA Download. Ekstensi juga dapat menangkap ekspor file secara otomatis.',
           },
           {
             title: 'Pilih kualitas & unduh',
@@ -814,11 +818,11 @@ const ID_CONTENT = {
         steps: [
           {
             title: 'Unduh APK resmi dari coreasia.id',
-            body: 'Ketuk tombol "Unduh untuk Android (APK)" di halaman ini untuk mengunduh berkas CoreAsia-Download-Manager.apk langsung dari server aset resmi assets.coreasia.id.',
+            body: 'Ketuk link "Direct APK" atau "Atau unduh Direct APK (.apk)" di halaman ini untuk mengunduh file CoreAsia-Download-Manager.apk langsung dari server aset resmi assets.coreasia.id.',
           },
           {
             title: 'Aktifkan "Allow install unknown apps"',
-            body: 'Buka berkas .apk dari notifikasi atau Pengelola Berkas. Saat Android meminta izin, ketuk Settings lalu aktifkan "Allow from this source" (Izinkan instalasi dari sumber ini) untuk browser Anda.',
+            body: 'Buka file .apk dari notifikasi atau aplikasi Files. Saat Android meminta izin, ketuk Settings lalu aktifkan "Allow from this source" (Izinkan instalasi dari sumber ini) untuk browser Anda.',
           },
           {
             title: 'Pasang & mulai coba gratis 5 hari',
@@ -857,11 +861,11 @@ const ID_CONTENT = {
         androidStandby: {
           cta: 'Pasang dari Google Play',
           ctaApk: 'Atau unduh Direct APK (.apk)',
-          note: 'Aktivasi CoreAsia Pro Android tersedia langsung lewat Google Play Billing (sekali bayar, coba gratis 5 hari).',
+          note: 'Aktivasi CoreAsia Download Manager Pro di Android tersedia langsung lewat Google Play Billing (sekali bayar, coba gratis 5 hari).',
         },
         plans: [
           {
-            name: 'Free Trial',
+            name: 'Uji Coba Gratis',
             action: 'download',
             price: '5 Hari',
             description: 'Coba semua fitur di macOS, Windows, maupun Android tanpa biaya. Setelah masa coba berakhir, aktifkan lisensi.',
@@ -874,7 +878,7 @@ const ID_CONTENT = {
             cta: 'Mulai Coba Gratis',
           },
           {
-            name: 'Desktop License',
+            name: 'Lisensi Desktop',
             action: 'buy_desktop',
             price: '$29',
             description: 'Sekali bayar, tanpa langganan bulanan. Berlaku untuk 1 Mac (Apple Silicon) + 1 PC Windows.',
@@ -888,7 +892,7 @@ const ID_CONTENT = {
             cta: 'Beli Desktop ($29)',
           },
           {
-            name: 'Android License',
+            name: 'Lisensi Android',
             action: 'buy_android',
             price: '$12',
             description: 'Sekali bayar, tanpa langganan. Lisensi mandiri khusus untuk 1 perangkat Android 8.0+ (Google Play & Direct APK).',
@@ -896,7 +900,7 @@ const ID_CONTENT = {
             features: [
               'Sekali bayar untuk 1 perangkat Android',
               'Share Sheet, Quick Grab & Media Grabber 4 kategori',
-              'Masa tenggang luring 14 hari & auto-update SHA-256',
+              'Masa tenggang tanpa internet 14 hari & auto-update SHA-256',
               'Pindah HP 1 kali per 30 hari & aktivasi instan',
             ],
             cta: 'Beli Android ($12)',
@@ -916,7 +920,7 @@ const ID_CONTENT = {
           {
             title: 'Ramah Privasi',
             description:
-              'Riwayat, tautan, dan berkas unduhan tidak pernah dikirim ke server kami. Semua pemrosesan berjalan lokal di komputer dan perangkat Android Anda.',
+              'Riwayat, link, dan file unduhan tidak pernah dikirim ke server kami. Semua pemrosesan berjalan lokal di komputer dan perangkat Android Anda.',
             icon: 'lucide:lock',
           },
           {
@@ -960,10 +964,10 @@ const ID_CONTENT = {
         changelogLabel: 'Changelog',
         recoverLabel: 'Pulihkan Lisensi',
         termsPrefix: 'Dengan mengunduh, Anda menyetujui',
-        termsLabel: 'Terms',
+        termsLabel: 'Ketentuan',
         termsAnd: '&amp;',
-        privacyLabel: 'Privacy',
-        refundLabel: 'Refund',
+        privacyLabel: 'Privasi',
+        refundLabel: 'Pengembalian Dana',
         termsSuffix: 'CoreAsia Download Manager.',
       },
     },
@@ -3272,7 +3276,7 @@ const ID_CONTENT = {
     },
     downloaderFaq: {
       title: 'FAQ & Panduan CoreAsia Download Manager',
-      description: 'Jawaban lengkap seputar pemasangan di macOS, Windows 10/11 & Android (Google Play & Direct APK), lisensi terpisah Desktop (1 Mac + 1 Windows) dan Android (1 perangkat), masa tenggang luring 14 hari, pindah perangkat, ekstensi browser, dan refund 14 hari.',
+      description: 'Jawaban lengkap seputar pemasangan di macOS, Windows 10/11 & Android (Google Play & Direct APK), lisensi terpisah Desktop (1 Mac + 1 Windows) dan Android (1 perangkat), masa tenggang tanpa internet 14 hari, pindah perangkat, ekstensi browser, dan refund 14 hari.',
       kicker: 'Pusat Bantuan CADM',
       subtitle: 'Semua yang perlu Anda tahu sebelum memasang di macOS, Windows, atau Android, memilih Lisensi Desktop atau Android, atau menghubungi tim dukungan kami.',
       allCategories: 'Semua Topik',
@@ -3308,7 +3312,7 @@ const ID_CONTENT = {
               a: 'Ya, lisensi Desktop dan Android dijual terpisah agar Anda cukup membayar platform yang benar-benar dipakai. Lisensi Desktop mencakup 1 Mac (Apple Silicon) + 1 PC Windows (Rp249.000 harga peluncuran / Rp299.000 normal / $29 global). Lisensi Android adalah lisensi mandiri untuk 1 perangkat Android 8.0+ (Rp99.000 harga peluncuran / Rp149.000 normal / $12 global).',
             },
             {
-              q: 'Bagaimana cara kerja masa tenggang luring (14-day offline grace) di Android?',
+              q: 'Bagaimana cara kerja masa tenggang tanpa internet (14-day offline grace) di Android?',
               a: 'Setelah aktivasi berhasil, aplikasi Android menyimpan status lisensi terenkripsi secara lokal sehingga tetap berjalan penuh hingga 14 hari tanpa koneksi internet. Begitu koneksi kembali tersedia, aplikasi melakukan revalidasi otomatis di latar belakang.',
             },
             {

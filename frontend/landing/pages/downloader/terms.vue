@@ -15,13 +15,13 @@ const heroSection = useReveal('fadeUp')
 const contentCard = useReveal('fadeUp', 100)
 
 useCoreSeo({
-    title: t('legal.downloaderTerms.title') as string,
-    description: sub(t('legal.downloaderTerms.description') as string) as string,
+    title: () => t('legal.downloaderTerms.title') as string,
+    description: () => sub(t('legal.downloaderTerms.description') as string) as string,
     path: '/downloader/terms',
 })
 
 const sections = computed(() => {
-    const raw = t('legal.downloaderTerms.sections') as Record<string, any>
+    const raw = t('legal.downloaderTerms.sections') as Record<string, { title?: string; content?: string; items?: string[] }>
     return Object.values(raw).map(section => ({
         ...section,
         content: sub(section.content),

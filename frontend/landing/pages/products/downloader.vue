@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LINKS, MERCHANT, CAD_LINKS, DOWNLOADS, CAD_CHECKOUT_ID, CAD_ANDROID_PRICING } from '~/utils/constants'
+import { stringifyJsonLd } from '~/utils/public-seo'
 import {
   buildCadmGatewayHref,
   buildCheckoutUrl,
@@ -10,7 +11,7 @@ import {
   type CadDownloadOs,
 } from '~/utils/cadCheckout'
 
-const { t, locale } = useCoreI18n()
+const { t, locale, localePath } = useCoreI18n()
 const route = useRoute()
 const config = useRuntimeConfig()
 const analytics = useAnalytics()
@@ -44,6 +45,22 @@ const detectedPlatformOs = computed<CadDownloadOs>(() =>
 // baru terbuka ketika pengguna mengeklik tautan/panduan Direct APK secara eksplisit.
 const showApkGuide = ref(false)
 const showcaseTheme = ref<'dark' | 'light'>('dark')
+const prefersReducedMotion = ref(false)
+
+if (import.meta.client) {
+  let motionMediaQuery: MediaQueryList | null = null
+  const handleReducedMotionChange = (event: MediaQueryListEvent) => {
+    prefersReducedMotion.value = event.matches
+  }
+  onMounted(() => {
+    motionMediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    prefersReducedMotion.value = motionMediaQuery.matches
+    motionMediaQuery.addEventListener('change', handleReducedMotionChange)
+  })
+  onBeforeUnmount(() => {
+    motionMediaQuery?.removeEventListener('change', handleReducedMotionChange)
+  })
+}
 
 const DEMO_VIDEO_URL = computed(() =>
   locale.value === 'en'
@@ -58,7 +75,11 @@ const DEMO_POSTER_URL = computed(() =>
 
 const pageTitle = computed(() => t('solutions.downloader.title') as string)
 const pageDescription = computed(() => t('solutions.downloader.description') as string)
-const PAGE_URL = 'https://coreasia.id/products/downloader'
+const pageUrl = computed(() =>
+  locale.value === 'en'
+    ? 'https://coreasia.id/products/downloader?lang=en'
+    : 'https://coreasia.id/products/downloader',
+)
 
 useCoreSeo({
   title: () => pageTitle.value,
@@ -68,8 +89,8 @@ useCoreSeo({
 
 useSchemaOrg([
   defineWebPage({
-    name: 'CoreAsia Download Manager',
-    description: pageDescription.value,
+    name: 'CoreAsia Download Manager (CADM)',
+    description: () => pageDescription.value,
   }),
 ])
 
@@ -93,14 +114,15 @@ const androidCheckout = computed(() =>
 
 // Separate Offer schema entries for Desktop ($29 USD) and standalone Android ($12 USD) licenses.
 const softwareJsonLd = computed(() =>
-  JSON.stringify({
+  stringifyJsonLd({
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'CoreAsia Download Manager',
+    name: 'CoreAsia Download Manager (CADM)',
+    alternateName: 'CADM',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'macOS (Apple Silicon), Windows 10/11, Android 8.0+',
     description: pageDescription.value,
-    url: PAGE_URL,
+    url: pageUrl.value,
     provider: {
       '@type': 'Organization',
       name: 'CoreAsia Download Manager',
@@ -335,9 +357,9 @@ const relatedItems = computed(
                 >{{ t('solutions.downloader.hero.winBadge') }}</span>
                 <Icon name="lucide:arrow-down-to-line" class="h-4 w-4" />
               </a>
-              <NuxtLink to="#harga" class="ca-btn-secondary">
+              <a href="#harga" class="ca-btn-secondary">
                 {{ t('solutions.downloader.hero.ctaSecondary') }}
-              </NuxtLink>
+              </a>
             </div>
             <p
               v-if="primaryDl.os === 'macos'"
@@ -427,7 +449,8 @@ const relatedItems = computed(
           >
             <button
               type="button"
-              class="rounded-full px-4 py-1.5 text-xs font-semibold transition"
+              :aria-pressed="showcaseTheme === 'dark'"
+              class="inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2.5 text-xs font-semibold transition motion-reduce:transition-none"
               :class="showcaseTheme === 'dark'
                 ? 'bg-amber-400 text-slate-950 shadow-sm'
                 : 'text-[var(--ca-muted)] hover:text-[var(--ca-text)]'"
@@ -437,7 +460,8 @@ const relatedItems = computed(
             </button>
             <button
               type="button"
-              class="rounded-full px-4 py-1.5 text-xs font-semibold transition"
+              :aria-pressed="showcaseTheme === 'light'"
+              class="inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2.5 text-xs font-semibold transition motion-reduce:transition-none"
               :class="showcaseTheme === 'light'
                 ? 'bg-amber-400 text-slate-950 shadow-sm'
                 : 'text-[var(--ca-muted)] hover:text-[var(--ca-text)]'"
@@ -453,11 +477,26 @@ const relatedItems = computed(
             :key="DEMO_VIDEO_URL"
             :src="DEMO_VIDEO_URL"
             :poster="DEMO_POSTER_URL"
+            width="1280"
+            height="720"
             controls
             playsinline
-            preload="metadata"
+            :preload="prefersReducedMotion ? 'none' : 'metadata'"
+            :aria-label="t('solutions.downloader.showcase.videoAriaLabel') as string"
+            aria-details="cadm-video-walkthrough"
             class="aspect-video block w-full rounded-xl border border-[color:var(--ca-border)] bg-slate-950 object-cover"
           />
+          <details
+            id="cadm-video-walkthrough"
+            class="mt-2 rounded-xl border border-[color:var(--ca-border)] bg-[var(--ca-panel-bg)] px-4 py-2.5 text-xs text-[var(--ca-muted)]"
+          >
+            <summary class="cursor-pointer select-none font-semibold text-[var(--ca-text)]">
+              {{ t('solutions.downloader.showcase.videoSummaryLabel') }}
+            </summary>
+            <p class="mt-2 leading-relaxed">
+              {{ t('solutions.downloader.showcase.videoSummaryBody') }}
+            </p>
+          </details>
         </div>
 
         <div class="ca-card mt-5 overflow-hidden p-2 sm:p-3">
@@ -525,6 +564,8 @@ const relatedItems = computed(
             <div class="border-b border-[color:var(--ca-border)]">
               <svg
                 v-if="os === 'android'"
+                aria-hidden="true"
+                focusable="false"
                 viewBox="0 0 320 200"
                 class="block w-full"
                 xmlns="http://www.w3.org/2000/svg"
@@ -542,6 +583,8 @@ const relatedItems = computed(
               </svg>
               <svg
                 v-else-if="os === 'windows'"
+                aria-hidden="true"
+                focusable="false"
                 viewBox="0 0 320 200"
                 class="block w-full"
                 xmlns="http://www.w3.org/2000/svg"
@@ -561,6 +604,8 @@ const relatedItems = computed(
               </svg>
               <svg
                 v-else
+                aria-hidden="true"
+                focusable="false"
                 viewBox="0 0 320 200"
                 class="block w-full"
                 xmlns="http://www.w3.org/2000/svg"
@@ -588,7 +633,7 @@ const relatedItems = computed(
           <!-- Langkah 2: Pasang extension browser / Share Sheet Android -->
           <article :ref="revealRef('fadeUp', 100)" class="ca-card overflow-hidden p-0 shrink-0 grow basis-[260px] snap-start">
             <div class="border-b border-[color:var(--ca-border)]">
-              <svg viewBox="0 0 320 200" class="block w-full" xmlns="http://www.w3.org/2000/svg">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 320 200" class="block w-full" xmlns="http://www.w3.org/2000/svg">
                 <rect width="320" height="200" fill="#F6F3EC" />
                 <rect x="30" y="30" width="260" height="140" rx="12" fill="#ffffff" stroke="#E4DECF" />
                 <path d="M30 42a12 12 0 0 1 12-12h236a12 12 0 0 1 12 12v14H30z" fill="#F1EEE7" />
@@ -620,7 +665,7 @@ const relatedItems = computed(
           <!-- Langkah 3: Klik di browser -->
           <article :ref="revealRef('fadeUp', 200)" class="ca-card overflow-hidden p-0 shrink-0 grow basis-[260px] snap-start">
             <div class="border-b border-[color:var(--ca-border)]">
-              <svg viewBox="0 0 320 200" class="block w-full" xmlns="http://www.w3.org/2000/svg">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 320 200" class="block w-full" xmlns="http://www.w3.org/2000/svg">
                 <rect width="320" height="200" fill="#EEF1F5" />
                 <rect x="22" y="28" width="276" height="146" rx="12" fill="#ffffff" stroke="#DDE3EC" />
                 <path d="M22 40a12 12 0 0 1 12-12h252a12 12 0 0 1 12 12v12H22z" fill="#F5F7FA" />
@@ -646,7 +691,7 @@ const relatedItems = computed(
           <!-- Langkah 4: Pilih kualitas & unduh -->
           <article :ref="revealRef('fadeUp', 300)" class="ca-card overflow-hidden p-0 shrink-0 grow basis-[260px] snap-start">
             <div class="border-b border-[color:var(--ca-border)]">
-              <svg viewBox="0 0 320 200" class="block w-full" xmlns="http://www.w3.org/2000/svg">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 320 200" class="block w-full" xmlns="http://www.w3.org/2000/svg">
                 <rect width="320" height="200" fill="#F6F3EC" />
                 <rect x="44" y="20" width="232" height="160" rx="16" fill="#ffffff" stroke="#E4DECF" />
                 <path d="M68 44v9m0 0l-4-4m4 4l4-4" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -777,7 +822,7 @@ const relatedItems = computed(
               </span>
               <Icon
                 name="lucide:chevron-down"
-                class="h-4 w-4 transition-transform duration-200"
+                class="h-4 w-4 transition-transform duration-200 motion-reduce:transition-none"
                 :class="showApkGuide ? 'rotate-180' : ''"
               />
             </div>
@@ -916,10 +961,17 @@ const relatedItems = computed(
             <a
               v-if="plan.action === 'download'"
               :href="primaryDl.url"
+              :target="primaryDl.os === 'android' ? '_blank' : undefined"
+              :rel="primaryDl.os === 'android' ? 'noopener noreferrer' : undefined"
               class="mt-6 ca-btn-secondary"
               @click="trackDownload('pricing', primaryDl.os, primaryDl.url)"
             >
               {{ plan.cta }}
+              <Icon
+                v-if="primaryDl.os === 'android'"
+                name="lucide:external-link"
+                class="h-4 w-4"
+              />
             </a>
             <template v-else-if="plan.action === 'buy_desktop'">
               <template v-if="showIdrCheckout && idrCheckoutCopy">
@@ -1051,15 +1103,15 @@ const relatedItems = computed(
     <!-- Related Products -->
     <section class="ca-section pt-0">
       <div class="ca-container">
-        <h3 class="mb-6 text-center font-display text-xl font-bold text-[var(--ca-text)]">
+        <h2 class="mb-6 text-center font-display text-xl font-bold text-[var(--ca-text)]">
           {{ t('solutions.downloader.related.title') }}
-        </h3>
+        </h2>
         <div class="grid gap-4 sm:grid-cols-3">
           <NuxtLink
             v-for="item in relatedItems"
             :key="item.to"
-            :to="item.to"
-            class="ca-card-soft p-5 transition hover:-translate-y-0.5"
+            :to="localePath(item.to)"
+            class="ca-card-soft p-5 transition hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
             <Icon :name="item.icon" class="mb-2 h-5 w-5 text-[var(--ca-kicker)]" />
             <p class="text-sm font-semibold text-[var(--ca-text)]">{{ item.title }}</p>
@@ -1081,27 +1133,32 @@ const relatedItems = computed(
           <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <a
               :href="primaryDl.url"
+              :target="primaryDl.os === 'android' ? '_blank' : undefined"
+              :rel="primaryDl.os === 'android' ? 'noopener noreferrer' : undefined"
               class="ca-btn-primary"
               @click="trackDownload('footer', primaryDl.os, primaryDl.url)"
             >
               {{ primaryDl.label }}
-              <Icon name="lucide:arrow-down-to-line" class="h-4 w-4" />
+              <Icon
+                :name="primaryDl.os === 'android' ? 'lucide:external-link' : 'lucide:arrow-down-to-line'"
+                class="h-4 w-4"
+              />
             </a>
             <a :href="LINKS.email" class="ca-btn-secondary">
               {{ t('solutions.downloader.cta.ctaSecondary') }}
             </a>
           </div>
           <div class="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--ca-muted)]">
-            <NuxtLink :to="CAD_LINKS.faq" class="ca-link-accent">{{ t('solutions.downloader.cta.faqLabel') }}</NuxtLink>
-            <NuxtLink :to="CAD_LINKS.changelog" class="ca-link-accent">{{ t('solutions.downloader.cta.changelogLabel') }}</NuxtLink>
-            <NuxtLink :to="CAD_LINKS.recover" class="ca-link-accent">{{ t('solutions.downloader.cta.recoverLabel') }}</NuxtLink>
+            <NuxtLink :to="localePath(CAD_LINKS.faq)" class="ca-link-accent">{{ t('solutions.downloader.cta.faqLabel') }}</NuxtLink>
+            <NuxtLink :to="localePath(CAD_LINKS.changelog)" class="ca-link-accent">{{ t('solutions.downloader.cta.changelogLabel') }}</NuxtLink>
+            <NuxtLink :to="localePath(CAD_LINKS.recover)" class="ca-link-accent">{{ t('solutions.downloader.cta.recoverLabel') }}</NuxtLink>
           </div>
           <p class="mt-4 text-xs text-[var(--ca-muted)]">
             {{ t('solutions.downloader.cta.termsPrefix') }}
-            <NuxtLink :to="CAD_LINKS.terms" class="ca-link-accent">{{ t('solutions.downloader.cta.termsLabel') }}</NuxtLink>,
-            <NuxtLink :to="CAD_LINKS.privacy" class="ca-link-accent">{{ t('solutions.downloader.cta.privacyLabel') }}</NuxtLink>
+            <NuxtLink :to="localePath(CAD_LINKS.terms)" class="ca-link-accent">{{ t('solutions.downloader.cta.termsLabel') }}</NuxtLink>,
+            <NuxtLink :to="localePath(CAD_LINKS.privacy)" class="ca-link-accent">{{ t('solutions.downloader.cta.privacyLabel') }}</NuxtLink>
             <span v-html="t('solutions.downloader.cta.termsAnd')" />
-            <NuxtLink :to="CAD_LINKS.refund" class="ca-link-accent">{{ t('solutions.downloader.cta.refundLabel') }}</NuxtLink>
+            <NuxtLink :to="localePath(CAD_LINKS.refund)" class="ca-link-accent">{{ t('solutions.downloader.cta.refundLabel') }}</NuxtLink>
             {{ t('solutions.downloader.cta.termsSuffix') }}
           </p>
         </div>

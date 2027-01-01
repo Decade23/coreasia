@@ -11,13 +11,13 @@ interface FaqCategory {
   items: FaqItem[]
 }
 
-const { t } = useCoreI18n()
+const { t, localePath } = useCoreI18n()
 const { useReveal } = useScrollReveal()
 const heroSection = useReveal('fadeUp')
 
 useCoreSeo({
-  title: t('legal.downloaderFaq.title') as string,
-  description: t('legal.downloaderFaq.description') as string,
+  title: () => t('legal.downloaderFaq.title') as string,
+  description: () => t('legal.downloaderFaq.description') as string,
   path: CAD_LINKS.faq,
 })
 
@@ -78,7 +78,7 @@ useHead(() => ({
       </div>
 
       <div ref="heroSection" class="ca-container relative ca-section pt-6 sm:pt-8 pb-8">
-        <NuxtLink :to="CAD_LINKS.product" class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ca-subtle)] hover:text-[var(--ca-text)]">
+        <NuxtLink :to="localePath(CAD_LINKS.product)" class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ca-subtle)] hover:text-[var(--ca-text)]">
           <Icon name="lucide:arrow-left" class="h-3.5 w-3.5" />
           CoreAsia Download Manager
         </NuxtLink>
@@ -169,7 +169,7 @@ useHead(() => ({
             <a :href="`mailto:${CONTACT.email}`" class="ca-btn-primary">
               {{ t('legal.downloaderFaq.contactCta') }}
             </a>
-            <NuxtLink :to="CAD_LINKS.recover" class="ca-btn-secondary">
+            <NuxtLink :to="localePath(CAD_LINKS.recover)" class="ca-btn-secondary">
               {{ t('legal.downloaderFaq.recoverCta') }}
             </NuxtLink>
           </div>

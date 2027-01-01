@@ -1,3 +1,5 @@
+import { publicLocales } from './public-seo'
+
 // Language configuration for internationalization
 export const LOCALES = {
   id: {
@@ -76,4 +78,31 @@ export const formatNumber = (num: number, locale: string = DEFAULT_LOCALE): stri
   }
 
   return num.toLocaleString('id-ID')
+}
+
+export const LOCALE_STORAGE_KEY = 'coreasia-locale'
+
+/**
+ * Builds an internal path that preserves `?lang=en` when the active locale is `'en'`
+ * and the target public route supports English, preventing SSR and client `<NuxtLink>`
+ * navigation from snapping back to Bahasa Indonesia.
+ */
+export const buildLocalePath = (target: string, activeLocale: string = DEFAULT_LOCALE): string => {
+  if (!target || target.startsWith('#') || /^(?:https?:|mailto:|tel:)/i.test(target)) {
+    return target
+  }
+
+  const hashIdx = target.indexOf('#')
+  const beforeHash = hashIdx >= 0 ? target.slice(0, hashIdx) : target
+  const hash = hashIdx >= 0 ? target.slice(hashIdx) : ''
+  const queryIdx = beforeHash.indexOf('?')
+  const pathname = queryIdx >= 0 ? beforeHash.slice(0, queryIdx) : beforeHash
+
+  if (activeLocale !== 'en' || !publicLocales(pathname || '/').includes('en')) {
+    return target
+  }
+
+  const params = new URLSearchParams(queryIdx >= 0 ? beforeHash.slice(queryIdx + 1) : '')
+  params.set(LOCALE_QUERY_KEY, 'en')
+  return `${pathname}?${params.toString()}${hash}`
 }

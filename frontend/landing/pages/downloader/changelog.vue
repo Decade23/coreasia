@@ -3,7 +3,7 @@ import { CAD_CHANGELOG, type CadPlatformTag } from '~/utils/cadChangelog'
 import { CAD_LINKS } from '~/utils/constants'
 import { resolvePrimaryDownload } from '~/utils/cadCheckout'
 
-const { t, locale } = useCoreI18n()
+const { t, locale, localePath } = useCoreI18n()
 const route = useRoute()
 const os = useOS()
 const { useReveal } = useScrollReveal()
@@ -59,7 +59,7 @@ const platformClass = (tag: CadPlatformTag) => {
       </div>
 
       <div ref="heroSection" class="ca-container relative ca-section pt-6 sm:pt-8 pb-8">
-        <NuxtLink :to="CAD_LINKS.product" class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ca-subtle)] hover:text-[var(--ca-text)]">
+        <NuxtLink :to="localePath(CAD_LINKS.product)" class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ca-subtle)] hover:text-[var(--ca-text)]">
           <Icon name="lucide:arrow-left" class="h-3.5 w-3.5" />
           CoreAsia Download Manager
         </NuxtLink>
@@ -74,11 +74,19 @@ const platformClass = (tag: CadPlatformTag) => {
         </p>
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
-          <a :href="primaryDl.url" class="ca-btn-primary">
+          <a
+            :href="primaryDl.url"
+            :target="primaryDl.os === 'android' ? '_blank' : undefined"
+            :rel="primaryDl.os === 'android' ? 'noopener noreferrer' : undefined"
+            class="ca-btn-primary"
+          >
             {{ t('legal.downloaderChangelog.downloadCta') }} ({{ primaryOsLabel }})
-            <Icon name="lucide:arrow-down-to-line" class="h-4 w-4" />
+            <Icon
+              :name="primaryDl.os === 'android' ? 'lucide:external-link' : 'lucide:arrow-down-to-line'"
+              class="h-4 w-4"
+            />
           </a>
-          <NuxtLink :to="CAD_LINKS.faq" class="ca-btn-secondary">
+          <NuxtLink :to="localePath(CAD_LINKS.faq)" class="ca-btn-secondary">
             {{ t('legal.downloaderChangelog.faqCta') }}
           </NuxtLink>
         </div>

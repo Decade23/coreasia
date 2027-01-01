@@ -13,8 +13,8 @@ const heroSection = useReveal('fadeUp')
 const contentCard = useReveal('fadeUp', 100)
 
 useCoreSeo({
-    title: t('legal.downloaderRecover.title') as string,
-    description: sub(t('legal.downloaderRecover.description') as string) as string,
+    title: () => t('legal.downloaderRecover.title') as string,
+    description: () => sub(t('legal.downloaderRecover.description') as string) as string,
     path: '/downloader/recover',
     noindex: true,
 })

@@ -3,6 +3,8 @@ import {
   DEFAULT_LOCALE,
   LOCALES,
   LOCALE_QUERY_KEY,
+  LOCALE_STORAGE_KEY,
+  buildLocalePath,
   getLocaleInfo,
   isSupportedLocale,
   resolveLocaleFromQuery,
@@ -21,12 +23,15 @@ export const useCoreI18n = () => {
   // TANPA opsi `default`: default membuat Nuxt menuliskan cookie saat SSR ketika
   // pengunjung belum punya, dan header Set-Cookie itu ikut tersimpan di cache lalu
   // dipaksakan ke semua orang — menimpa preferensi bahasa mereka dengan 'id'.
-  // Cookie kini hanya lahir dari pilihan eksplisit pengguna.
-  const localeCookie = useCookie<keyof typeof LOCALES | undefined>('coreasia-locale')
+  // Cookie kini hanya lahir dari pilihan eksplisit pengguna atau URL ber-?lang di klien.
+  const localeCookie = useCookie<keyof typeof LOCALES | undefined>(LOCALE_STORAGE_KEY, {
+    path: '/',
+    sameSite: 'lax',
+  })
 
   // Cookie sengaja TIDAK ikut menentukan hasil render — lihat resolveLocaleFromQuery.
-  // Ia hanya dicatat saat pengguna memilih bahasa, lalu dipakai plugin sticky di
-  // sisi klien untuk mengarahkan ke URL ber-?lang.
+  // Ia hanya dicatat saat pengguna memilih bahasa / membuka ?lang di klien, lalu
+  // dipakai plugin sticky di sisi klien untuk menjaga URL ber-?lang tetap lengket.
   const resolveActiveLocale = () => resolveLocaleFromQuery(route.query)
 
   const locale = computed<keyof typeof LOCALES>({
@@ -36,8 +41,17 @@ export const useCoreI18n = () => {
     set(value) {
       const nextLocale = isSupportedLocale(value) ? value : DEFAULT_LOCALE
       localeCookie.value = nextLocale
+      if (import.meta.client) {
+        try {
+          window.localStorage.setItem(LOCALE_STORAGE_KEY, nextLocale)
+        } catch {
+          // Ignore storage restrictions (e.g. private browsing).
+        }
+      }
     },
   })
+
+  const localePath = (target: string): string => buildLocalePath(target, locale.value)
 
   const setLocale = async (nextLocale: keyof typeof LOCALES) => {
     const resolvedLocale = isSupportedLocale(nextLocale) ? nextLocale : DEFAULT_LOCALE
@@ -77,6 +91,7 @@ export const useCoreI18n = () => {
     localeInfo: currentLocaleInfo,
     availableLocales,
     content,
+    localePath,
     setLocale,
     t,
   }

@@ -820,15 +820,15 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       },
     },
     downloader: {
-      title: 'CoreAsia Download Manager: Fast Multi-Connection Downloads for macOS, Windows & Android',
+      title: 'CoreAsia Download Manager (CADM): Fast Multi-Connection Downloads for macOS, Windows & Android',
       description:
         'CoreAsia Download Manager (CADM) for macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (Google Play & Direct APK): fast multi-connection downloads, quality picker, MP3 audio extraction, local queue, and browser extensions with separate one-time Desktop and Android licenses.',
-      kicker: 'Download Manager for macOS, Windows & Android',
+      kicker: 'CoreAsia Download Manager (CADM)',
       hero: {
         title:
           'Save media &amp; files from the web <span class="ca-gradient-text">in one click</span>.',
         subtitle:
-          'CoreAsia Download Manager runs on macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (official Google Play & Direct APK) with fast multi-connection downloads, a quality picker, MP3 audio extraction, and a persistent local queue. Pick a one-time Desktop License (1 Mac + 1 Windows) or unlock Android Pro on Google Play.',
+          'CoreAsia Download Manager (CADM) runs on macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (official Google Play & Direct APK) with fast multi-connection downloads, a quality picker, MP3 audio extraction, and a persistent local queue. Pick a one-time Desktop License (1 Mac + 1 Windows) or unlock Android Pro on Google Play.',
         ctaPrimary: 'Download for macOS',
         ctaSecondary: 'See Pricing',
         ctaMac: 'Download for macOS',
@@ -851,6 +851,10 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         darkLabel: 'Dark Mode',
         lightLabel: 'Light Mode',
         alt: 'CoreAsia Download Manager (CADM) running normally with active multi-connection downloads',
+        videoAriaLabel: 'CoreAsia Download Manager (CADM) walkthrough video',
+        videoSummaryLabel: 'Video walkthrough summary',
+        videoSummaryBody:
+          '97-second walkthrough of CoreAsia Download Manager (CADM): capturing media from a browser extension or Android Share Sheet, picking video resolution or MP3 audio, accelerating large transfers with multi-connection streams, and previewing completed files locally in dark and light themes.',
       },
       workflowAside: {
         label: 'How It Works',
@@ -858,7 +862,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         installWinDesc:
           'Download the .exe installer from coreasia.id, run the setup wizard (per-user, no admin required), and launch the app. Try it free for 5 days.',
         installAndroidDesc:
-          'Install CoreAsia Downloader directly from Google Play on Android 8.0+ (or use the signed Direct APK from coreasia.id) and open the app. Try it free for 5 days.',
+          'Install CoreAsia Download Manager directly from Google Play on Android 8.0+ (or use the signed Direct APK from coreasia.id) and open the app. Try it free for 5 days.',
         step2AndroidTitle: '2. Share a link or open Media Grabber',
         step2AndroidDesc:
           'Send links straight from the Android Share Sheet, tap Quick Grab, or open pages inside the built-in Media Grabber to capture media & documents.',
@@ -1018,7 +1022,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         steps: [
           {
             title: 'Download the official APK from coreasia.id',
-            body: 'Tap "Download for Android (APK)" on this page to download CoreAsia-Download-Manager.apk directly from our official asset host assets.coreasia.id.',
+            body: 'Tap "Direct APK" or "Or download Direct APK (.apk)" on this page to download CoreAsia-Download-Manager.apk directly from our official asset host assets.coreasia.id.',
           },
           {
             title: 'Allow "Install unknown apps"',
@@ -1047,7 +1051,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         androidStandby: {
           cta: 'Get it on Google Play',
           ctaApk: 'Or download Direct APK (.apk)',
-          note: 'Unlock CoreAsia Pro Android directly via Google Play Billing (one-time purchase, 5-day free trial).',
+          note: 'Unlock CoreAsia Download Manager Pro on Android directly via Google Play Billing (one-time purchase, 5-day free trial).',
         },
         plans: [
           {

@@ -7,11 +7,13 @@ import {
   resolveCadmDownloadRequest,
 } from '../../server/lib/dl/cadm-download'
 import dlRouteHandler from '../../server/routes/dl/[platform].get'
+import dlHeadRouteHandler from '../../server/routes/dl/[platform].head'
 
 function createTestRouterApp() {
   const app = h3.createApp()
   const router = h3.createRouter()
   router.get('/dl/:platform', dlRouteHandler)
+  router.head('/dl/:platform', dlHeadRouteHandler)
   app.use(router)
   return h3.toWebHandler(app)
 }
@@ -63,6 +65,7 @@ describe('/dl/[platform] anti-unfurl route & OpenGraph preview', () => {
         expect(res.headers.get('location')).toBeNull()
         expect(res.headers.get('content-type')).toContain('text/html')
         expect(res.headers.get('cache-control')).toBe('private, no-store, max-age=0')
+        expect(res.headers.get('cdn-cache-control')).toBe('no-store')
         expect(res.headers.get('vary')).toBe('User-Agent')
         expect(res.headers.get('x-content-type-options')).toBe('nosniff')
 
@@ -73,7 +76,9 @@ describe('/dl/[platform] anti-unfurl route & OpenGraph preview', () => {
         expect(html).toContain('<meta property="og:title"')
         expect(html).toContain('<meta property="og:description"')
         expect(html).toContain(`<meta property="og:url" content="https://coreasia.id/dl/${platform}">`)
-        expect(html).toContain('<meta property="og:image" content="https://coreasia.id/social/og-image.png">')
+        expect(html).toContain(
+          '<meta property="og:image" content="https://coreasia.id/social/articles/download-manager.jpg">',
+        )
         expect(html.toLowerCase()).not.toContain('http-equiv="refresh"')
       }
     }

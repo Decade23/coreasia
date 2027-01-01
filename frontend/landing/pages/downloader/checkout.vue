@@ -2,13 +2,13 @@
 import { CAD_LINKS, MERCHANT } from '~/utils/constants'
 import { buildCheckoutUrl, sanitizeCheckoutToken } from '~/utils/cadCheckout'
 
-const { t, locale } = useCoreI18n()
+const { t, locale, localePath } = useCoreI18n()
 const route = useRoute()
 const config = useRuntimeConfig()
 
 useCoreSeo({
-  title: t('legal.downloaderCheckout.title') as string,
-  description: t('legal.downloaderCheckout.description') as string,
+  title: () => t('legal.downloaderCheckout.title') as string,
+  description: () => t('legal.downloaderCheckout.description') as string,
   path: CAD_LINKS.checkout,
   noindex: true,
 })
@@ -70,7 +70,7 @@ const submitCheckout = async () => {
   <div>
     <section class="ca-container ca-section pt-8 sm:pt-12">
       <div class="mx-auto max-w-xl">
-        <NuxtLink :to="CAD_LINKS.product" class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ca-subtle)] hover:text-[var(--ca-text)]">
+        <NuxtLink :to="localePath(CAD_LINKS.product)" class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ca-subtle)] hover:text-[var(--ca-text)]">
           <Icon name="lucide:arrow-left" class="h-3.5 w-3.5" />
           CoreAsia Download Manager
         </NuxtLink>

@@ -21,6 +21,7 @@ import { resolveCadmDownloadRequest } from '../../../lib/dl/cadm-download'
 
 export default defineEventHandler((event) => {
   setResponseHeader(event, 'cache-control', 'private, no-store, max-age=0')
+  setResponseHeader(event, 'cdn-cache-control', 'no-store')
   setResponseHeader(event, 'vary', 'User-Agent')
   setResponseHeader(event, 'x-content-type-options', 'nosniff')
   setResponseHeader(event, 'x-robots-tag', 'noindex, nofollow')
@@ -33,6 +34,7 @@ export default defineEventHandler((event) => {
     rawPlatform,
     userAgent,
     query: { ...query, lang: 'en' },
+    routePrefix: '/en/dl',
   })
 
   if (!resolved) {
@@ -45,7 +47,7 @@ export default defineEventHandler((event) => {
   if (resolved.kind === 'preview') {
     setResponseStatus(event, 200)
     setResponseHeader(event, 'content-type', 'text/html; charset=utf-8')
-    return resolved.html!
+    return event.method === 'HEAD' ? '' : resolved.html!
   }
 
   return sendRedirect(event, resolved.location!, 302)
