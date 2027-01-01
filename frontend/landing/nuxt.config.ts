@@ -92,6 +92,7 @@ export default defineNuxtConfig({
             { loc: '/products/pantau', changefreq: 'weekly', priority: 0.82 },
             { loc: '/products/leadku', changefreq: 'weekly', priority: 0.82 },
             { loc: '/products/downloader', changefreq: 'weekly', priority: 0.85 },
+            { loc: '/products/downloader?lang=en', changefreq: 'weekly', priority: 0.85 },
             { loc: '/downloader/faq', changefreq: 'monthly', priority: 0.72 },
             { loc: '/downloader/changelog', changefreq: 'weekly', priority: 0.68 },
             { loc: '/products/mounter', changefreq: 'weekly', priority: 0.85 },
@@ -397,7 +398,7 @@ export default defineNuxtConfig({
                 // mengizinkan skrip blob apa pun berjalan di seluruh halaman, jalur
                 // eskalasi XSS yang klasik; membatasinya di worker-src menutup risiko
                 // itu dan hanya menyentuh worker.
-                'Content-Security-Policy': `default-src 'self'; script-src 'self' 'unsafe-inline'${CHAT_SOURCE} https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'${CHAT_SOURCE}${CHAT_SOCKET} http://localhost:8084 https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://stats.g.doubleclick.net https://www.google.com https://www.google.co.id https://www.google.com.sg https://www.google.com.my https://www.google.com.au https://*.coreasia.id https://api.coreasia.id https://fjoiivcyrznawbbnkkmn.supabase.co; frame-src 'self'${CHAT_SOURCE} https://www.googletagmanager.com https://td.doubleclick.net; frame-ancestors 'self'`,
+                'Content-Security-Policy': `default-src 'self'; script-src 'self' 'unsafe-inline'${CHAT_SOURCE} https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https://assets.coreasia.id; font-src 'self' https://fonts.gstatic.com; connect-src 'self'${CHAT_SOURCE}${CHAT_SOCKET} http://localhost:8084 https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://stats.g.doubleclick.net https://www.google.com https://www.google.co.id https://www.google.com.sg https://www.google.com.my https://www.google.com.au https://*.coreasia.id https://api.coreasia.id https://fjoiivcyrznawbbnkkmn.supabase.co; frame-src 'self'${CHAT_SOURCE} https://www.googletagmanager.com https://td.doubleclick.net; frame-ancestors 'self'`,
             },
         },
         /* Halaman pratinjau untuk calon klien (lampiran proposal). Berdiri

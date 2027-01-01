@@ -3,6 +3,7 @@ import { DOWNLOADS } from './constants'
 export type CheckoutQuery = Record<string, string | null | undefined | Array<string | null | undefined>>
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign'] as const
+const GATEWAY_UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const
 
 /**
  * Keeps only URL-safe attribution tokens ([A-Za-z0-9._-], max 64 chars)
@@ -117,6 +118,7 @@ export function resolveAndroidCheckout(
 }
 
 export type CadDownloadOs = 'macos' | 'windows' | 'android'
+export type CadGatewayPlatform = 'mac' | 'windows' | 'android'
 
 export interface DownloadOption {
     os: CadDownloadOs
@@ -124,31 +126,63 @@ export interface DownloadOption {
     label: string
     beta: boolean
     directApk?: boolean
+    directApkUrl?: string
 }
 
 export interface PrimaryDownloadLabels {
     mac: string
     win: string
     android?: string
+    androidPlay?: string
+}
+
+/**
+ * Builds an anti-unfurl `/dl/{mac,windows,android}` gateway href preserving
+ * sanitized `utm_*` campaign tokens, `lang=en` on English locale, and `direct=1`
+ * when requesting the signed Direct APK fallback.
+ */
+export function buildCadmGatewayHref(
+    platform: CadGatewayPlatform,
+    query?: CheckoutQuery,
+    opts?: { locale?: string; directApk?: boolean },
+): string {
+    const params = new URLSearchParams()
+    for (const key of GATEWAY_UTM_KEYS) {
+        const val = sanitizeCheckoutToken(firstQueryValue(query, key))
+        if (val) {
+            params.set(key, val)
+        }
+    }
+    if (opts?.locale?.toLowerCase() === 'en') {
+        params.set('lang', 'en')
+    }
+    if (opts?.directApk === true) {
+        params.set('direct', '1')
+    }
+    const qs = params.toString()
+    return qs ? `/dl/${platform}?${qs}` : `/dl/${platform}`
 }
 
 export function resolvePrimaryDownload(
     os: string,
     labels: PrimaryDownloadLabels,
+    query?: CheckoutQuery,
+    locale?: string,
 ): DownloadOption {
     if (os === 'android') {
         return {
             os: 'android',
-            url: DOWNLOADS.android,
-            label: labels.android || 'Download for Android (APK)',
+            url: buildCadmGatewayHref('android', query, { locale }),
+            label: labels.androidPlay || labels.android || 'Get it on Google Play',
             beta: false,
-            directApk: DOWNLOADS.androidDirectApk,
+            directApk: false,
+            directApkUrl: buildCadmGatewayHref('android', query, { locale, directApk: true }),
         }
     }
     if (os === 'windows') {
         return {
             os: 'windows',
-            url: DOWNLOADS.windows,
+            url: buildCadmGatewayHref('windows', query, { locale }),
             label: labels.win,
             beta: DOWNLOADS.windowsBeta,
             directApk: false,
@@ -156,35 +190,40 @@ export function resolvePrimaryDownload(
     }
     return {
         os: 'macos',
-        url: DOWNLOADS.mac,
+        url: buildCadmGatewayHref('mac', query, { locale }),
         label: labels.mac,
         beta: false,
         directApk: false,
     }
 }
 
-export function resolveOtherDownloads(os: string): DownloadOption[] {
+export function resolveOtherDownloads(
+    os: string,
+    query?: CheckoutQuery,
+    locale?: string,
+): DownloadOption[] {
     const all: DownloadOption[] = [
         {
             os: 'macos',
-            url: DOWNLOADS.mac,
+            url: buildCadmGatewayHref('mac', query, { locale }),
             label: 'macOS',
             beta: false,
             directApk: false,
         },
         {
             os: 'windows',
-            url: DOWNLOADS.windows,
+            url: buildCadmGatewayHref('windows', query, { locale }),
             label: 'Windows',
             beta: DOWNLOADS.windowsBeta,
             directApk: false,
         },
         {
             os: 'android',
-            url: DOWNLOADS.android,
+            url: buildCadmGatewayHref('android', query, { locale }),
             label: 'Android',
             beta: false,
-            directApk: DOWNLOADS.androidDirectApk,
+            directApk: false,
+            directApkUrl: buildCadmGatewayHref('android', query, { locale, directApk: true }),
         },
     ]
     const primaryKey: CadDownloadOs =
@@ -192,8 +231,12 @@ export function resolveOtherDownloads(os: string): DownloadOption[] {
     return all.filter(item => item.os !== primaryKey)
 }
 
-export function resolveOtherDownload(os: string): DownloadOption {
-    return resolveOtherDownloads(os)[0]!
+export function resolveOtherDownload(
+    os: string,
+    query?: CheckoutQuery,
+    locale?: string,
+): DownloadOption {
+    return resolveOtherDownloads(os, query, locale)[0]!
 }
 
 export interface CadPlatformCounts {

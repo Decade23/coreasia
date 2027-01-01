@@ -126,30 +126,32 @@ describe('CAD checkout helper, 3-platform downloads & attribution', () => {
     expect(new URL(fullEn.gumroadHref).searchParams.get('ref')).toBe('landing-android-en')
   })
 
-  it('resolves OS-aware primary & other downloads across macOS, Windows, and Android Direct APK', () => {
+  it('resolves OS-aware primary & other downloads via /dl/{mac,windows,android} gateway with Google Play primary on Android', () => {
     expect(constants.DOWNLOADS.windowsBeta).toBe(false)
     expect(constants.DOWNLOADS.android).toBe('https://assets.coreasia.id/CoreAsia-Download-Manager.apk')
     expect(constants.DOWNLOADS.androidPlayStore).toBe('https://play.google.com/store/apps/details?id=id.coreasia.downloader')
     expect(constants.DOWNLOADS.androidDirectApk).toBe(true)
 
-    const labels = { mac: 'Download Mac', win: 'Download Win', android: 'Download Android APK' }
+    const labels = { mac: 'Download Mac', win: 'Download Win', android: 'Get it on Google Play' }
 
     const androidPrimary = resolvePrimaryDownload('android', labels)
     expect(androidPrimary.os).toBe('android')
-    expect(androidPrimary.url).toBe(constants.DOWNLOADS.android)
-    expect(androidPrimary.directApk).toBe(true)
+    expect(androidPrimary.url).toBe('/dl/android')
+    expect(androidPrimary.label).toBe('Get it on Google Play')
+    expect(androidPrimary.directApk).toBe(false)
+    expect(androidPrimary.directApkUrl).toBe('/dl/android?direct=1')
     expect(androidPrimary.beta).toBe(false)
     expect(resolveOtherDownloads('android').map(d => d.os)).toEqual(['macos', 'windows'])
 
     const winPrimary = resolvePrimaryDownload('windows', labels)
     expect(winPrimary.os).toBe('windows')
-    expect(winPrimary.url).toBe(constants.DOWNLOADS.windows)
+    expect(winPrimary.url).toBe('/dl/windows')
     expect(winPrimary.beta).toBe(false)
     expect(resolveOtherDownloads('windows').map(d => d.os)).toEqual(['macos', 'android'])
 
     const macPrimary = resolvePrimaryDownload('mac', labels)
     expect(macPrimary.os).toBe('macos')
-    expect(macPrimary.url).toBe(constants.DOWNLOADS.mac)
+    expect(macPrimary.url).toBe('/dl/mac')
     expect(macPrimary.beta).toBe(false)
     expect(resolveOtherDownloads('mac').map(d => d.os)).toEqual(['windows', 'android'])
 

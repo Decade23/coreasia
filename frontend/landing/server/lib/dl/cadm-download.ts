@@ -24,9 +24,10 @@ export interface CadmDownloadResolution {
 }
 
 const PREVIEW_BOT_UA_RE =
-  /(?:facebookexternalhit|meta-externalagent|facebot|linkedinbot|twitterbot|whatsapp|telegrambot|slackbot|discordbot|pinterestbot|redditbot|skypeuripreview|vkshare|embedly|quora link preview)/i
+  /(?:facebookexternalhit|meta-externalagent|facebot|linkedinbot|twitterbot|whatsapp|telegrambot|slackbot|discordbot|pinterestbot|skypeuripreview|vkshare|embedly|quora link preview|cardyb|bsky|applebot|mastodon|redditbot)/i
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const
+const ATTRIBUTION_KEYS = [...UTM_KEYS, 'ref'] as const
 
 const PLATFORM_ALIASES: Record<string, CadmDownloadPlatform> = {
   mac: 'mac',
@@ -101,7 +102,17 @@ function firstQueryString(val: unknown): string {
 }
 
 function sanitizeUtmValue(raw: string): string {
-  return raw.replace(/[^\w.-]/g, '').slice(0, 64)
+  return raw.replace(/[^A-Za-z0-9._-]/g, '').slice(0, 64)
+}
+
+export function buildEnCadmLandingTarget(query: Record<string, unknown> = {}): string {
+  const params = new URLSearchParams()
+  for (const key of ATTRIBUTION_KEYS) {
+    const val = sanitizeUtmValue(firstQueryString(query[key]))
+    if (val) params.set(key, val)
+  }
+  params.set('lang', 'en')
+  return `/products/downloader?${params.toString()}`
 }
 
 export function buildAndroidPlayStoreUrl(query: Record<string, unknown> = {}): string {
@@ -140,16 +151,20 @@ export function resolveCadmRedirectTarget(
 
 export function buildCadmPreviewHtml(
   platform: CadmDownloadPlatform,
-  query: Record<string, unknown> = {},
+  queryOrIsEn: Record<string, unknown> | boolean = {},
 ): string {
-  const isEn = firstQueryString(query.lang).toLowerCase() === 'en'
+  const isEn =
+    typeof queryOrIsEn === 'boolean'
+      ? queryOrIsEn
+      : firstQueryString(queryOrIsEn.lang).toLowerCase() === 'en'
   const copy = PLATFORM_COPY[platform]
   const title = escapeHtml(isEn ? copy.titleEn : copy.titleId)
   const desc = escapeHtml(isEn ? copy.descEn : copy.descId)
   const langAttr = isEn ? 'en' : 'id'
   const ogLocale = isEn ? 'en_US' : 'id_ID'
-  const shareUrl = `${SITE_ORIGIN}/dl/${platform}`
-  const productUrl = `${SITE_ORIGIN}/products/downloader`
+  const langSuffix = isEn ? '?lang=en' : ''
+  const shareUrl = `${SITE_ORIGIN}/dl/${platform}${langSuffix}`
+  const productUrl = `${SITE_ORIGIN}/products/downloader${langSuffix}`
   const ogImage = `${SITE_ORIGIN}/social/og-image.png`
 
   return [

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { LINKS, MERCHANT, CAD_LINKS, DOWNLOADS, CAD_CHECKOUT_ID, CAD_ANDROID_PRICING } from '~/utils/constants'
 import {
+  buildCadmGatewayHref,
   buildCheckoutUrl,
   isIdrCheckoutEnabled,
   resolveAndroidCheckout,
@@ -14,30 +15,45 @@ const route = useRoute()
 const config = useRuntimeConfig()
 const analytics = useAnalytics()
 
+const checkoutQuery = computed(
+  () => route.query as Record<string, string | null | undefined | Array<string | null | undefined>>,
+)
+
 // Unduhan otomatis sesuai OS pengunjung (Android/Windows/macOS); ketiganya selalu tersedia.
 const os = useOS()
 const primaryDl = computed(() =>
-  resolvePrimaryDownload(os.value, {
-    mac: t('solutions.downloader.hero.ctaMac') as string,
-    win: t('solutions.downloader.hero.ctaWin') as string,
-    android: t('solutions.downloader.hero.ctaAndroid') as string,
-  }),
+  resolvePrimaryDownload(
+    os.value,
+    {
+      mac: t('solutions.downloader.hero.ctaMac') as string,
+      win: t('solutions.downloader.hero.ctaWin') as string,
+      android: t('solutions.downloader.hero.ctaAndroid') as string,
+      androidPlay: t('solutions.downloader.hero.ctaPlayStore') as string,
+    },
+    checkoutQuery.value,
+    locale.value,
+  ),
 )
-const otherDls = computed(() => resolveOtherDownloads(os.value))
+const otherDls = computed(() => resolveOtherDownloads(os.value, checkoutQuery.value, locale.value))
 
 const detectedPlatformOs = computed<CadDownloadOs>(() =>
   os.value === 'android' ? 'android' : os.value === 'windows' ? 'windows' : 'macos',
 )
 
-// Panduan Direct APK otomatis terbuka untuk pengunjung Android dan bisa dibuka siapa saja.
+// Panduan Direct APK tetap tertutup secara bawaan agar Google Play menjadi aksi utama yang bersih;
+// baru terbuka ketika pengguna mengeklik tautan/panduan Direct APK secara eksplisit.
 const showApkGuide = ref(false)
 const showcaseTheme = ref<'dark' | 'light'>('dark')
-watch(
-  os,
-  (val) => {
-    if (val === 'android') showApkGuide.value = true
-  },
-  { immediate: true },
+
+const DEMO_VIDEO_URL = computed(() =>
+  locale.value === 'en'
+    ? 'https://assets.coreasia.id/media/cadm-demo-en-16x9.mp4'
+    : 'https://assets.coreasia.id/media/cadm-sinema-97-suara-16x9.mp4',
+)
+const DEMO_POSTER_URL = computed(() =>
+  locale.value === 'en'
+    ? 'https://assets.coreasia.id/media/cadm-demo-en-poster-16x9.jpg'
+    : 'https://assets.coreasia.id/media/cadm-sinema-97-sampul-16x9.jpg',
 )
 
 const pageTitle = computed(() => t('solutions.downloader.title') as string)
@@ -45,8 +61,8 @@ const pageDescription = computed(() => t('solutions.downloader.description') as 
 const PAGE_URL = 'https://coreasia.id/products/downloader'
 
 useCoreSeo({
-  title: pageTitle.value,
-  description: pageDescription.value,
+  title: () => pageTitle.value,
+  description: () => pageDescription.value,
   path: '/products/downloader',
 })
 
@@ -57,7 +73,6 @@ useSchemaOrg([
   }),
 ])
 
-const checkoutQuery = computed(() => route.query as Record<string, string | null | undefined | Array<string | null | undefined>>)
 const mayarBaseUrl = computed(() => String(config.public.cadMayarBuyUrl || '').trim())
 const gumroadBuyHref = computed(() =>
   buildCheckoutUrl(MERCHANT.buyUrl, `landing-${locale.value}`, checkoutQuery.value),
@@ -190,10 +205,18 @@ const platforms = computed(() => {
 })
 
 function platformDownloadUrl(targetOs: CadDownloadOs): string {
-  if (targetOs === 'android') return DOWNLOADS.android
-  if (targetOs === 'windows') return DOWNLOADS.windows
-  return DOWNLOADS.mac
+  if (targetOs === 'android') {
+    return buildCadmGatewayHref('android', checkoutQuery.value, { locale: locale.value })
+  }
+  if (targetOs === 'windows') {
+    return buildCadmGatewayHref('windows', checkoutQuery.value, { locale: locale.value })
+  }
+  return buildCadmGatewayHref('mac', checkoutQuery.value, { locale: locale.value })
 }
+
+const directApkDownloadUrl = computed(() =>
+  buildCadmGatewayHref('android', checkoutQuery.value, { locale: locale.value, directApk: true }),
+)
 
 interface ApkGuideStep {
   title: string
@@ -203,8 +226,19 @@ const apkGuideSteps = computed(
   () => (t('solutions.downloader.directApkGuide.steps') as ApkGuideStep[]) || [],
 )
 
+interface PricingPlanItem {
+  name: string
+  action: 'download' | 'buy_desktop' | 'buy_android'
+  price: string
+  description: string
+  features: string[]
+  cta: string
+  popular?: boolean
+  android?: boolean
+}
+
 const pricingPlans = computed(
-  () => (t('solutions.downloader.pricing.plans') as Array<Record<string, any>>) || [],
+  () => (t('solutions.downloader.pricing.plans') as PricingPlanItem[]) || [],
 )
 const idrCheckoutCopy = computed(
   () => (t('solutions.downloader.pricing.idrCheckout') as Record<string, string> | undefined) || null,
@@ -279,13 +313,13 @@ const relatedItems = computed(
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
                 v-if="primaryDl.os === 'android'"
-                :href="DOWNLOADS.androidPlayStore"
+                :href="primaryDl.url"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="ca-btn-primary"
-                @click="trackDownload('hero_play_store', 'android_play', DOWNLOADS.androidPlayStore)"
+                @click="trackDownload('hero_play_store', 'android_play', primaryDl.url)"
               >
-                {{ t('solutions.downloader.hero.ctaPlayStore') }}
+                {{ primaryDl.label }}
                 <Icon name="lucide:external-link" class="h-4 w-4" />
               </a>
               <a
@@ -305,33 +339,39 @@ const relatedItems = computed(
                 {{ t('solutions.downloader.hero.ctaSecondary') }}
               </NuxtLink>
             </div>
+            <p
+              v-if="primaryDl.os === 'macos'"
+              class="mt-2.5 text-xs font-medium text-[var(--ca-subtle)]"
+            >
+              {{ t('solutions.downloader.hero.macArchNote') }}
+            </p>
             <p class="mt-3 text-sm text-[var(--ca-subtle)]">
               {{ t('solutions.downloader.hero.alsoOther') }}
               <template v-if="primaryDl.os === 'android'">
                 <a
-                  :href="DOWNLOADS.android"
+                  :href="primaryDl.directApkUrl || directApkDownloadUrl"
                   class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
-                  @click="trackDownload('hero_direct_apk', 'android', DOWNLOADS.android)"
-                >{{ t('solutions.downloader.hero.androidBadge') }}</a>
-                <span class="mx-1.5 text-[var(--ca-subtle)]">·</span>
-              </template>
-              <template v-else>
-                <a
-                  :href="DOWNLOADS.androidPlayStore"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
-                  @click="trackDownload('hero_other_play_store', 'android_play', DOWNLOADS.androidPlayStore)"
-                >{{ t('solutions.downloader.hero.playStoreLabel') }}</a>
+                  @click="showApkGuide = true; trackDownload('hero_direct_apk', 'android_apk', primaryDl.directApkUrl || directApkDownloadUrl)"
+                >{{ t('solutions.downloader.hero.directApkLabel') }}</a>
                 <span class="mx-1.5 text-[var(--ca-subtle)]">·</span>
               </template>
               <template v-for="(item, idx) in otherDls" :key="item.os">
                 <span v-if="idx > 0" class="mx-1.5 text-[var(--ca-subtle)]">·</span>
                 <a
                   :href="item.url"
+                  :target="item.os === 'android' ? '_blank' : undefined"
+                  :rel="item.os === 'android' ? 'noopener noreferrer' : undefined"
                   class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
                   @click="trackDownload('hero_other', item.os, item.url)"
-                >{{ item.label }}<template v-if="item.beta"> ({{ t('solutions.downloader.hero.winBadge') }})</template><template v-else-if="item.directApk"> ({{ t('solutions.downloader.hero.androidBadge') }})</template></a>
+                >{{ item.label }}<template v-if="item.beta"> ({{ t('solutions.downloader.hero.winBadge') }})</template><template v-else-if="item.os === 'android'"> ({{ t('solutions.downloader.hero.androidBadge') }})</template><template v-else-if="item.os === 'macos'"> ({{ t('solutions.downloader.hero.macArchNote') }})</template></a>
+              </template>
+              <template v-if="primaryDl.os !== 'android'">
+                <span class="mx-1.5 text-[var(--ca-subtle)]">·</span>
+                <a
+                  :href="directApkDownloadUrl"
+                  class="font-semibold text-[var(--ca-text)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-gold)]"
+                  @click="showApkGuide = true; trackDownload('hero_other_apk', 'android_apk', directApkDownloadUrl)"
+                >{{ t('solutions.downloader.hero.directApkLabel') }}</a>
               </template>
             </p>
 
@@ -409,12 +449,24 @@ const relatedItems = computed(
         </div>
 
         <div class="ca-card overflow-hidden p-2 sm:p-3">
+          <video
+            :key="DEMO_VIDEO_URL"
+            :src="DEMO_VIDEO_URL"
+            :poster="DEMO_POSTER_URL"
+            controls
+            playsinline
+            preload="metadata"
+            class="aspect-video block w-full rounded-xl border border-[color:var(--ca-border)] bg-slate-950 object-cover"
+          />
+        </div>
+
+        <div class="ca-card mt-5 overflow-hidden p-2 sm:p-3">
           <img
             :src="showcaseTheme === 'dark' ? '/images/cadm/cadm-desktop-dark.webp' : '/images/cadm/cadm-desktop-light.webp'"
             :alt="t('solutions.downloader.showcase.alt') as string"
             width="1280"
             height="780"
-            loading="eager"
+            loading="lazy"
             decoding="async"
             class="block w-full rounded-xl border border-[color:var(--ca-border)]"
           >
@@ -483,10 +535,10 @@ const relatedItems = computed(
                 <rect x="138" y="32" width="44" height="4" rx="2" fill="#E4DECF" />
                 <rect x="138" y="50" width="44" height="44" rx="12" fill="#F59E0B" />
                 <path d="M160 61v20m0 0l-7.5-7.5m7.5 7.5l7.5-7.5" stroke="#14213D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-                <text x="160" y="112" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#14213D">Direct APK</text>
-                <text x="160" y="126" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#5B5848">Android 8.0+ · SHA-256</text>
+                <text x="160" y="112" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#14213D">Google Play</text>
+                <text x="160" y="126" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" fill="#5B5848">Android 8.0+ · Pro &amp; APK</text>
                 <rect x="116" y="140" width="88" height="22" rx="11" fill="#F4B431" />
-                <text x="160" y="154" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#14213D">Install APK</text>
+                <text x="160" y="154" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5" font-weight="800" fill="#14213D">Install</text>
               </svg>
               <svg
                 v-else-if="os === 'windows'"
@@ -671,22 +723,22 @@ const relatedItems = computed(
             </p>
             <template v-if="platform.os === 'android'">
               <a
-                :href="DOWNLOADS.androidPlayStore"
+                :href="platformDownloadUrl('android')"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="mt-5"
                 :class="platform.os === detectedPlatformOs ? 'ca-btn-primary' : 'ca-btn-secondary'"
-                @click="trackDownload('platform_card_play_store', 'android_play', DOWNLOADS.androidPlayStore)"
+                @click="trackDownload('platform_card_play_store', 'android_play', platformDownloadUrl('android'))"
               >
                 {{ platform.playStoreCta || t('solutions.downloader.hero.ctaPlayStore') }}
                 <Icon name="lucide:external-link" class="h-4 w-4" />
               </a>
               <a
-                :href="platformDownloadUrl(platform.os)"
+                :href="directApkDownloadUrl"
                 class="mt-2.5 text-center text-xs font-medium text-[var(--ca-subtle)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-text)]"
-                @click="trackDownload('platform_card_apk', platform.os, platformDownloadUrl(platform.os))"
+                @click="showApkGuide = true; trackDownload('platform_card_apk', 'android_apk', directApkDownloadUrl)"
               >
-                {{ platform.ctaLabel }} ({{ t('solutions.downloader.hero.androidBadge') }})
+                {{ platform.ctaLabel }} ({{ t('solutions.downloader.hero.directApkLabel') }})
               </a>
             </template>
             <a
@@ -935,22 +987,22 @@ const relatedItems = computed(
               </a>
               <template v-else>
                 <a
-                  :href="DOWNLOADS.androidPlayStore"
+                  :href="platformDownloadUrl('android')"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="mt-6"
                   :class="os === 'android' ? 'ca-btn-primary' : 'ca-btn-secondary'"
-                  @click="trackDownload('pricing_android_play_store', 'android_play', DOWNLOADS.androidPlayStore)"
+                  @click="trackDownload('pricing_android_play_store', 'android_play', platformDownloadUrl('android'))"
                 >
                   {{ androidStandbyCopy?.cta || plan.cta }}
                   <Icon name="lucide:external-link" class="h-4 w-4" />
                 </a>
                 <a
-                  :href="DOWNLOADS.android"
+                  :href="directApkDownloadUrl"
                   class="mt-2.5 text-center text-xs font-medium text-[var(--ca-subtle)] underline decoration-dotted underline-offset-4 hover:text-[var(--ca-text)]"
-                  @click="trackDownload('pricing_android_apk', 'android', DOWNLOADS.android)"
+                  @click="showApkGuide = true; trackDownload('pricing_android_apk', 'android_apk', directApkDownloadUrl)"
                 >
-                  {{ androidStandbyCopy?.ctaApk || t('solutions.downloader.hero.ctaAndroid') }}
+                  {{ androidStandbyCopy?.ctaApk || t('solutions.downloader.hero.directApkLabel') }}
                 </a>
                 <p v-if="androidStandbyCopy?.note" class="mt-2 text-center text-xs text-[var(--ca-subtle)]">
                   {{ androidStandbyCopy.note }}

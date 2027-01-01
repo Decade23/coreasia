@@ -1,10 +1,10 @@
-import { toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { publicCanonical, publicLocales, publicSocialImages } from '~/utils/public-seo'
 
-interface CoreSeoOptions {
-    title: string
-    description: string
-    path?: string
+export interface CoreSeoOptions {
+    title: MaybeRefOrGetter<string>
+    description: MaybeRefOrGetter<string>
+    path?: MaybeRefOrGetter<string | undefined>
     image?: string
     twitterImage?: string
     ogImageWidth?: number
@@ -14,7 +14,7 @@ interface CoreSeoOptions {
     robots?: string
     noindex?: boolean
     ogType?: 'website' | 'article'
-    imageAlt?: string
+    imageAlt?: MaybeRefOrGetter<string | undefined>
 }
 
 export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
@@ -23,7 +23,10 @@ export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
     const origin = useSiteOrigin()
     const seo = computed(() => {
         const options = toValue(input)
-        const path = options.path || route.path || '/'
+        const title = toValue(options.title)
+        const description = toValue(options.description)
+        const path = toValue(options.path) || route.path || '/'
+        const imageAlt = toValue(options.imageAlt)
         const available = publicLocales(path)
         const language = available.includes(locale.value) ? locale.value : 'id'
         const canonical = publicCanonical(origin.value, path, language, available)
@@ -32,6 +35,9 @@ export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
         const knownImage = !options.image || /^\/(?:articles\/[-a-z]+-1200\.webp|social\/articles\/[-a-z]+\.jpg)$/.test(image)
         return {
             ...options,
+            title,
+            description,
+            imageAlt,
             path,
             available,
             language,
@@ -46,9 +52,11 @@ export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
             robots: options.noindex ? 'noindex, nofollow' : options.robots || 'index, follow, max-image-preview:large',
         }
     })
+    const canonicalUrl = computed(() => seo.value.canonical)
+    const localeMeta = computed(() => (seo.value.language === 'en' ? 'en_US' : 'id_ID'))
     useHead(() => ({
         link: [
-            { rel: 'canonical', href: seo.value.canonical },
+            { rel: 'canonical', href: canonicalUrl.value },
             ...seo.value.available.map((language) => ({
                 rel: 'alternate',
                 hreflang: language === 'en' ? 'en-US' : 'id-ID',
@@ -70,9 +78,9 @@ export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
         ogTitle: () => seo.value.title,
         ogDescription: () => seo.value.description,
         ogType: () => seo.value.ogType || 'website',
-        ogUrl: () => seo.value.canonical,
+        ogUrl: () => canonicalUrl.value,
         ogSiteName: 'CoreAsia Teknologi',
-        ogLocale: () => (seo.value.language === 'en' ? 'en_US' : 'id_ID'),
+        ogLocale: () => localeMeta.value,
         ogImage: () => seo.value.image,
         ogImageSecureUrl: () => (seo.value.image.startsWith('https:') ? seo.value.image : undefined),
         ogImageWidth: () => seo.value.width,

@@ -217,10 +217,10 @@ const ID_CONTENT = {
         icon: 'lucide:download',
         tagline: 'Download Manager macOS, Windows & Android',
         description:
-          'Download manager untuk macOS (Apple Silicon), Windows, dan Android 8.0+ (Direct APK): simpan media & berkas dari web dengan satu klik. Unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, antrean lokal, dan ekstensi browser. Lisensi Desktop (1 Mac + 1 Windows) dan Android (1 perangkat) tersedia terpisah.',
+          'Download manager untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (Google Play & Direct APK): simpan media & berkas dari web dengan satu klik. Unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, antrean lokal, dan ekstensi browser. Lisensi Desktop (1 Mac + 1 Windows) dan Android (1 perangkat) tersedia terpisah.',
         features: [
           'Lisensi Desktop (1 Mac + 1 Windows) & Android terpisah (1 perangkat)',
-          'Tersedia di macOS, Windows & Android 8.0+ (Direct APK)',
+          'Tersedia di macOS, Windows 10/11 & Android 8.0+ (Google Play & Direct APK)',
           'Pemilih kualitas, ekstraksi audio MP3 & multi-koneksi',
           'Antrean persisten + riwayat tersimpan lokal',
         ],
@@ -618,22 +618,24 @@ const ID_CONTENT = {
     downloader: {
       title: 'CoreAsia Download Manager: Unduh Cepat Multi-Koneksi untuk macOS, Windows & Android',
       description:
-        'CoreAsia Download Manager (CAD) untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (Direct APK): unduhan cepat multi-koneksi, pemilih kualitas, audio MP3, antrean lokal, dan ekstensi browser dengan lisensi sekali bayar terpisah untuk Desktop dan Android.',
+        'CoreAsia Download Manager (CADM) untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (Google Play & Direct APK): unduhan cepat multi-koneksi, pemilih kualitas, audio MP3, antrean lokal, dan ekstensi browser dengan lisensi sekali bayar terpisah untuk Desktop dan Android.',
       kicker: 'Download Manager untuk macOS, Windows & Android',
       hero: {
         title:
           'Simpan media &amp; file dari web <span class="ca-gradient-text">dengan satu klik</span>.',
         subtitle:
-          'CoreAsia Download Manager (CAD) hadir untuk macOS (Apple Silicon), Windows, dan Android 8.0+ (Direct APK) dengan unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, serta antrean lokal. Pilih lisensi sekali bayar untuk Desktop (1 Mac + 1 Windows) atau Android secara terpisah.',
+          'CoreAsia Download Manager hadir untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (resmi di Google Play & Direct APK) dengan unduhan cepat multi-koneksi, pemilih kualitas, ekstraksi audio MP3, serta antrean lokal. Pilih lisensi sekali bayar untuk Desktop (1 Mac + 1 Windows) atau Android secara terpisah.',
         ctaPrimary: 'Unduh untuk macOS',
         ctaSecondary: 'Lihat Harga',
         ctaMac: 'Unduh untuk macOS',
         ctaWin: 'Unduh untuk Windows',
-        ctaAndroid: 'Unduh untuk Android (APK)',
+        ctaAndroid: 'Dapatkan di Google Play',
         ctaPlayStore: 'Dapatkan di Google Play',
         playStoreLabel: 'Google Play',
+        macArchNote: 'Apple Silicon (M1-M5)',
+        directApkLabel: 'Direct APK',
         winBadge: 'Stabil',
-        androidBadge: 'Direct APK',
+        androidBadge: 'Google Play',
         alsoOther: 'Juga tersedia untuk',
         chips: ['macOS · Windows · Android', 'Coba Gratis 5 Hari', 'Multi-koneksi', 'Privasi-first'],
       },
@@ -652,7 +654,7 @@ const ID_CONTENT = {
         installWinDesc:
           'Unduh installer .exe dari coreasia.id, jalankan wizard (per-user, tanpa hak admin), lalu buka aplikasi. Coba gratis selama 5 hari.',
         installAndroidDesc:
-          'Unduh Direct APK dari coreasia.id, izinkan pemasangan dari sumber ini di Android 8.0+, lalu buka aplikasi. Coba gratis 5 hari.',
+          'Pasang CoreAsia Downloader resmi dari Google Play di Android 8.0+ (atau gunakan Direct APK dari coreasia.id), lalu buka aplikasi. Coba gratis 5 hari.',
         step2AndroidTitle: '2. Bagikan tautan atau buka Media Grabber',
         step2AndroidDesc:
           'Kirim tautan langsung lewat Share Sheet Android, gunakan Quick Grab, atau buka halaman di Media Grabber bawaan untuk menangkap media & dokumen.',
@@ -731,7 +733,7 @@ const ID_CONTENT = {
         installWinDesc:
           'Unduh installer .exe lalu ikuti wizard pemasangan (per-user, tanpa hak admin). Coba gratis 5 hari.',
         installAndroidDesc:
-          'Unduh file .apk dari coreasia.id, aktifkan izin "Install unknown apps", lalu pasang. Coba gratis 5 hari.',
+          'Pasang langsung dari Google Play di Android 8.0+ (atau unduh Direct APK dari coreasia.id). Coba gratis 5 hari.',
         step2AndroidTitle: 'Gunakan Share Sheet atau Media Grabber',
         step2AndroidDesc:
           'Di Android, bagikan tautan langsung ke CoreAsia lewat Share Sheet, ketuk Quick Grab, atau tangkap berkas lewat Media Grabber bawaan.',
@@ -762,7 +764,7 @@ const ID_CONTENT = {
         label: 'Platform',
         title: 'Tersedia di macOS, Windows & Android',
         subtitle:
-          'CoreAsia Download Manager hadir untuk macOS (Apple Silicon), Windows 10/11 (64-bit), dan Android 8.0+ (Direct APK) dengan lisensi Desktop dan Android yang terpisah.',
+          'CoreAsia Download Manager hadir untuk macOS (Apple Silicon), Windows 10/11 (64-bit), dan Android 8.0+ (Google Play & Direct APK) dengan lisensi Desktop dan Android yang terpisah.',
         recommendedBadge: 'Perangkat Anda',
         items: [
           {
@@ -889,7 +891,7 @@ const ID_CONTENT = {
             name: 'Android License',
             action: 'buy_android',
             price: '$12',
-            description: 'Sekali bayar, tanpa langganan. Lisensi mandiri khusus untuk 1 perangkat Android 8.0+ (Direct APK).',
+            description: 'Sekali bayar, tanpa langganan. Lisensi mandiri khusus untuk 1 perangkat Android 8.0+ (Google Play & Direct APK).',
             android: true,
             features: [
               'Sekali bayar untuk 1 perangkat Android',
@@ -951,8 +953,8 @@ const ID_CONTENT = {
       cta: {
         title: 'Siap menyimpan media & file dari web lebih cepat?',
         subtitle:
-          'Unduh CoreAsia Download Manager untuk macOS, Windows, atau Android 8.0+ (Direct APK) dan coba gratis 3 hari.',
-        ctaPrimary: 'Unduh Gratis (3 Hari)',
+          'Unduh CoreAsia Download Manager untuk macOS (Apple Silicon), Windows 10/11, atau Android 8.0+ di Google Play (tersedia juga Direct APK) dan coba gratis 5 hari.',
+        ctaPrimary: 'Coba Gratis 5 Hari',
         ctaSecondary: 'hello@coreasia.id',
         faqLabel: 'FAQ & Panduan',
         changelogLabel: 'Changelog',
@@ -2838,7 +2840,7 @@ const ID_CONTENT = {
         description: 'Aplikasi lintas platform untuk menyimpan media dan berkas dari web di macOS, Windows, dan Android. Tempel tautannya, bagikan lewat Share Sheet Android, atau biarkan pendamping peramban menemukan media di halaman yang sedang dibuka.',
         link: 'https://coreasia.id/products/downloader',
         highlights: ['Antrean unduhan berjalan bersamaan dan tidak hilang saat aplikasi ditutup', 'Resolusi dan berkas teks terjemahan dipilih sebelum unduhan dimulai', 'Pendamping peramban (Chrome, Edge & Firefox) serta Share Sheet & Media Grabber Android', 'Lisensi sekali bayar terpisah untuk Desktop (1 Mac + 1 Windows) dan Android (1 perangkat)'],
-        meta: ['Dipakai perorangan, dipasang langsung di perangkat sendiri', 'Tersedia untuk macOS, Windows (Beta), dan Android 8.0+ (Direct APK)', 'Bisa dicoba gratis tiga hari sebelum membeli'],
+        meta: ['Dipakai perorangan, dipasang langsung di perangkat sendiri', 'Tersedia untuk macOS, Windows 10/11, dan Android 8.0+ (Google Play & Direct APK)', 'Bisa dicoba gratis lima hari sebelum membeli'],
       },
       {
         title: 'CoreAsia Mounter',
@@ -2980,12 +2982,12 @@ const ID_CONTENT = {
     },
     downloaderPrivacy: {
       title: 'Kebijakan Privasi CoreAsia Download Manager',
-      description: 'Kebijakan privasi CoreAsia Download Manager (aplikasi macOS & Windows beserta ekstensi Chrome, Edge & Firefox): riwayat dan tautan tetap lokal di perangkat Anda.',
+      description: 'Kebijakan privasi CoreAsia Download Manager (aplikasi macOS, Windows 10/11 & Android 8.0+ beserta ekstensi Chrome, Edge & Firefox): riwayat dan tautan tetap lokal di perangkat Anda.',
       lastUpdated: 'Terakhir diperbarui: Desember 2026',
       sections: {
         intro: {
           title: '1. Ringkasan',
-          content: 'CoreAsia Download Manager (selanjutnya "CAD") adalah aplikasi download manager untuk macOS dan Windows beserta ekstensi pendamping untuk Chrome, Edge, dan Firefox, dikelola oleh {company} (CoreAsia). Pemrosesan unduhan dilakukan sepenuhnya secara lokal di perangkat Anda. Kami tidak mengunggah riwayat unduhan, nama file, isi unduhan, maupun URL Anda ke server kami, dan kami tidak menjual data pribadi Anda. Data yang diproses secara daring terbatas pada: (a) data transaksi yang diproses oleh penyedia pembayaran ({mor} untuk checkout global USD, atau Mayar untuk checkout lokal IDR di Indonesia); (b) aktivasi & verifikasi lisensi berbasis perangkat; (c) diagnostik teknis ter-pseudonim yang dapat Anda matikan kapan saja di Pengaturan; dan (d) pengungkapan yang diwajibkan hukum yang berlaku.',
+          content: 'CoreAsia Download Manager (selanjutnya "CAD") adalah aplikasi download manager untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (melalui Google Play dan Direct APK) beserta ekstensi pendamping untuk Chrome, Edge, dan Firefox, dikelola oleh {company} (CoreAsia). Pemrosesan unduhan dilakukan sepenuhnya secara lokal di perangkat Anda. Kami tidak mengunggah riwayat unduhan, nama file, isi unduhan, maupun URL Anda ke server kami, dan kami tidak menjual data pribadi Anda. Data yang diproses secara daring terbatas pada: (a) data transaksi yang diproses oleh penyedia pembayaran ({mor} untuk checkout global USD, Google Play Billing di Android, atau Mayar untuk checkout lokal IDR di Indonesia); (b) aktivasi & verifikasi lisensi berbasis perangkat; (c) diagnostik teknis ter-pseudonim yang dapat Anda matikan kapan saja di Pengaturan; dan (d) pengungkapan yang diwajibkan hukum yang berlaku.',
         },
         controller: {
           title: '2. Pengendali Data & Peran',
@@ -3074,12 +3076,12 @@ const ID_CONTENT = {
     },
     downloaderTerms: {
       title: 'Syarat dan Ketentuan CoreAsia Download Manager',
-      description: 'Syarat dan ketentuan penggunaan CoreAsia Download Manager (aplikasi macOS & Windows beserta ekstensi Chrome, Edge & Firefox). Harap baca dengan saksama sebelum menggunakan produk.',
+      description: 'Syarat dan ketentuan penggunaan CoreAsia Download Manager (aplikasi macOS, Windows 10/11 & Android 8.0+ beserta ekstensi Chrome, Edge & Firefox). Harap baca dengan saksama sebelum menggunakan produk.',
       lastUpdated: 'Terakhir diperbarui: Desember 2026',
       sections: {
         intro: {
           title: '1. Ketentuan Umum',
-          content: 'CoreAsia Download Manager ("CAD") adalah download manager untuk macOS (Apple Silicon), Windows (64-bit), dan Android 8.0+ (Direct APK) beserta ekstensi pendamping untuk Chrome, Edge, dan Firefox, dikelola oleh {company} (CoreAsia). Dengan mengunduh, memasang, atau menggunakan CAD, Anda menyetujui untuk terikat dengan syarat dan ketentuan ini.',
+          content: 'CoreAsia Download Manager ("CAD") adalah download manager untuk macOS (Apple Silicon), Windows 10/11 (64-bit), dan Android 8.0+ (resmi di Google Play serta Direct APK) beserta ekstensi pendamping untuk Chrome, Edge, dan Firefox, dikelola oleh {company} (CoreAsia). Dengan mengunduh, memasang, atau menggunakan CAD, Anda menyetujui untuk terikat dengan syarat dan ketentuan ini.',
         },
         natureRoles: {
           title: '2. Sifat Alat, Tanpa Hosting, & Peran Para Pihak',
@@ -3270,7 +3272,7 @@ const ID_CONTENT = {
     },
     downloaderFaq: {
       title: 'FAQ & Panduan CoreAsia Download Manager',
-      description: 'Jawaban lengkap seputar pemasangan di macOS, Windows & Android Direct APK, lisensi terpisah Desktop (1 Mac + 1 Windows) dan Android (1 perangkat), masa tenggang luring 14 hari, pindah perangkat, ekstensi browser, dan refund 14 hari.',
+      description: 'Jawaban lengkap seputar pemasangan di macOS, Windows 10/11 & Android (Google Play & Direct APK), lisensi terpisah Desktop (1 Mac + 1 Windows) dan Android (1 perangkat), masa tenggang luring 14 hari, pindah perangkat, ekstensi browser, dan refund 14 hari.',
       kicker: 'Pusat Bantuan CADM',
       subtitle: 'Semua yang perlu Anda tahu sebelum memasang di macOS, Windows, atau Android, memilih Lisensi Desktop atau Android, atau menghubungi tim dukungan kami.',
       allCategories: 'Semua Topik',
@@ -3288,12 +3290,12 @@ const ID_CONTENT = {
               a: 'Di macOS, unduh file .dmg dari coreasia.id lalu seret CoreAsia Download Manager ke folder Applications dan buka aplikasinya. Di Windows, unduh installer .exe lalu jalankan wizard pemasangan (per-user, tanpa hak administrator) sampai selesai.',
             },
             {
-              q: 'Bagaimana cara memasang CoreAsia Download Manager di Android (Direct APK)?',
-              a: 'Unduh CoreAsia-Download-Manager.apk langsung dari coreasia.id (assets.coreasia.id), ketuk berkasnya, lalu aktifkan izin "Allow install unknown apps" (Izinkan instalasi dari sumber ini) untuk browser Anda. Aplikasi mendukung Android 8.0+ (arm64-v8a) dan dilengkapi pembaruan mandiri yang memverifikasi checksum SHA-256 serta sertifikat tanda tangan APK secara otomatis.',
+              q: 'Bagaimana cara memasang CoreAsia Download Manager di Android?',
+              a: 'Cara tercepat adalah memasang resmi dari Google Play Store di Android 8.0+ (arm64-v8a). Sebagai opsi alternatif, Anda juga dapat mengunduh Direct APK (CoreAsia-Download-Manager.apk) dari coreasia.id, mengetuk berkasnya, dan mengaktifkan izin "Allow install unknown apps" untuk browser Anda; versi Direct APK dilengkapi pembaruan mandiri yang memverifikasi checksum SHA-256 serta sertifikat tanda tangan APK secara otomatis.',
             },
             {
               q: 'Perangkat apa saja yang didukung?',
-              a: 'macOS 14+ pada Mac Apple Silicon (M1, M2, M3, M4, M5), Windows 10/11 (64-bit), serta Android 8.0+ (arm64-v8a) melalui Direct APK resmi. Mac berbasis prosesor Intel belum didukung.',
+              a: 'macOS 14+ pada Mac Apple Silicon (M1, M2, M3, M4, M5), Windows 10/11 (64-bit), serta Android 8.0+ (arm64-v8a) melalui Google Play Store resmi maupun Direct APK. Mac berbasis prosesor Intel belum didukung.',
             },
           ],
         },
@@ -3391,12 +3393,12 @@ const ID_CONTENT = {
     },
     downloaderChangelog: {
       title: 'Catatan Rilis CoreAsia Download Manager',
-      description: 'Riwayat pembaruan CoreAsia Download Manager untuk macOS, Windows, Android Direct APK, dan ekstensi browser: fitur baru, peningkatan stabilitas, dan perbaikan keamanan.',
+      description: 'Riwayat pembaruan CoreAsia Download Manager untuk macOS, Windows 10/11, Android (Google Play & Direct APK), dan ekstensi browser: fitur baru, peningkatan stabilitas, dan perbaikan keamanan.',
       kicker: 'Changelog Publik',
-      subtitle: 'Catatan pembaruan resmi untuk aplikasi macOS (Apple Silicon), Windows, Android 8.0+ (Direct APK), dan ekstensi Chrome, Edge & Firefox.',
+      subtitle: 'Catatan pembaruan resmi untuk aplikasi macOS (Apple Silicon), Windows 10/11, Android 8.0+ (Google Play & Direct APK), dan ekstensi Chrome, Edge & Firefox.',
       downloadCta: 'Unduh Versi Terbaru',
       faqCta: 'Baca FAQ',
-      cadenceNote: 'Aplikasi memberi notifikasi saat rilis baru tersedia (di Android disertai verifikasi SHA-256 & tanda tangan APK otomatis). Pembaruan lini v2.x gratis bagi seluruh pemilik Lifetime License.',
+      cadenceNote: 'Pembaruan Android dapat dipasang langsung melalui Google Play Store (atau pembaruan dalam aplikasi berverifikasi SHA-256 & tanda tangan APK untuk Direct APK). Pembaruan lini v2.x gratis bagi seluruh pemilik Lifetime License.',
     },
     downloaderCheckout: {
       title: 'Checkout CoreAsia Download Manager',

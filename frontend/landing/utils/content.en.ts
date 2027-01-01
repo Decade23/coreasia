@@ -256,10 +256,10 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         icon: 'lucide:download',
         tagline: 'macOS, Windows & Android Download Manager',
         description:
-          'A fast download manager for macOS (Apple Silicon), Windows, and Android 8.0+ (Direct APK): save media & files from the web in one click. Multi-connection speed, quality picker, MP3 audio extraction, local queue, and browser extensions. Separate Desktop (1 Mac + 1 Windows) and Android (1 device) licenses.',
+          'A fast download manager for macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (Google Play & Direct APK): save media & files from the web in one click. Multi-connection speed, quality picker, MP3 audio extraction, local queue, and browser extensions. Separate Desktop (1 Mac + 1 Windows) and Android (1 device) licenses.',
         features: [
           'Separate Desktop (1 Mac + 1 Windows) & Android (1 device) licenses',
-          'Available for macOS, Windows & Android 8.0+ (Direct APK)',
+          'Available on macOS, Windows 10/11 & Android 8.0+ (Google Play & Direct APK)',
           'Quality picker, MP3 audio extraction & multi-connection speed',
           'Persistent queue + local download history',
         ],
@@ -822,22 +822,24 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     downloader: {
       title: 'CoreAsia Download Manager: Fast Multi-Connection Downloads for macOS, Windows & Android',
       description:
-        'CoreAsia Download Manager (CAD) for macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (Direct APK): fast multi-connection downloads, quality picker, MP3 audio extraction, local queue, and browser extensions with separate one-time Desktop and Android licenses.',
+        'CoreAsia Download Manager (CADM) for macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (Google Play & Direct APK): fast multi-connection downloads, quality picker, MP3 audio extraction, local queue, and browser extensions with separate one-time Desktop and Android licenses.',
       kicker: 'Download Manager for macOS, Windows & Android',
       hero: {
         title:
           'Save media &amp; files from the web <span class="ca-gradient-text">in one click</span>.',
         subtitle:
-          'CoreAsia Download Manager (CAD) runs on macOS (Apple Silicon), Windows, and Android 8.0+ (Direct APK) with fast multi-connection downloads, a quality picker, MP3 audio extraction, and a persistent local queue. Pick a one-time Desktop License (1 Mac + 1 Windows) or a standalone Android License.',
+          'CoreAsia Download Manager runs on macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (official Google Play & Direct APK) with fast multi-connection downloads, a quality picker, MP3 audio extraction, and a persistent local queue. Pick a one-time Desktop License (1 Mac + 1 Windows) or unlock Android Pro on Google Play.',
         ctaPrimary: 'Download for macOS',
         ctaSecondary: 'See Pricing',
         ctaMac: 'Download for macOS',
         ctaWin: 'Download for Windows',
-        ctaAndroid: 'Download for Android (APK)',
+        ctaAndroid: 'Get it on Google Play',
         ctaPlayStore: 'Get it on Google Play',
         playStoreLabel: 'Google Play',
+        macArchNote: 'Apple Silicon (M1-M5)',
+        directApkLabel: 'Direct APK',
         winBadge: 'Stable',
-        androidBadge: 'Direct APK',
+        androidBadge: 'Google Play',
         alsoOther: 'Also available for',
         chips: ['macOS · Windows · Android', '5-Day Free Trial', 'Multi-connection', 'Privacy-first'],
       },
@@ -856,7 +858,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         installWinDesc:
           'Download the .exe installer from coreasia.id, run the setup wizard (per-user, no admin required), and launch the app. Try it free for 5 days.',
         installAndroidDesc:
-          'Download the Direct APK from coreasia.id, allow "Install unknown apps" on Android 8.0+, and launch the app. Try it free for 5 days.',
+          'Install CoreAsia Downloader directly from Google Play on Android 8.0+ (or use the signed Direct APK from coreasia.id) and open the app. Try it free for 5 days.',
         step2AndroidTitle: '2. Share a link or open Media Grabber',
         step2AndroidDesc:
           'Send links straight from the Android Share Sheet, tap Quick Grab, or open pages inside the built-in Media Grabber to capture media & documents.',
@@ -935,7 +937,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         installWinDesc:
           'Download the .exe installer and follow the setup wizard (per-user, no admin). Try it free for 5 days.',
         installAndroidDesc:
-          'Download the .apk from coreasia.id, allow "Install unknown apps", and install. Try it free for 5 days.',
+          'Install straight from Google Play on Android 8.0+ (or download the signed Direct APK from coreasia.id). Try it free for 5 days.',
         step2AndroidTitle: 'Use Share Sheet or Media Grabber',
         step2AndroidDesc:
           'On Android, share links straight to CoreAsia via the Share Sheet, tap Quick Grab, or capture files using the built-in Media Grabber.',
@@ -966,7 +968,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         label: 'Platform',
         title: 'Available on macOS, Windows & Android',
         subtitle:
-          'CoreAsia Download Manager runs on macOS (Apple Silicon), Windows 10/11 (64-bit), and Android 8.0+ (Direct APK) with separate Desktop and Android licenses.',
+          'CoreAsia Download Manager runs on macOS (Apple Silicon), Windows 10/11 (64-bit), and Android 8.0+ (Google Play & Direct APK) with separate Desktop and Android licenses.',
         recommendedBadge: 'Your Device',
         items: [
           {
@@ -1079,7 +1081,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
             name: 'Android License',
             action: 'buy_android',
             price: '$12',
-            description: 'One-time payment, no subscription. Standalone license for 1 Android 8.0+ phone (Direct APK).',
+            description: 'One-time payment, no subscription. Standalone license for 1 Android 8.0+ phone (Google Play & Direct APK).',
             android: true,
             features: [
               'One-time payment for 1 Android phone',
@@ -1141,8 +1143,8 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       cta: {
         title: 'Ready to save media & files from the web faster?',
         subtitle:
-          'Download CoreAsia Download Manager for macOS, Windows, or Android 8.0+ (Direct APK) and try it free for 5 days.',
-        ctaPrimary: 'Download Free (3-Day Trial)',
+          'Download CoreAsia Download Manager for macOS (Apple Silicon), Windows 10/11, or Android 8.0+ on Google Play (Direct APK also available) and try it free for 5 days.',
+        ctaPrimary: 'Start 5-Day Free Trial',
         ctaSecondary: 'hello@coreasia.id',
         faqLabel: 'FAQ & Guide',
         changelogLabel: 'Changelog',
@@ -2740,7 +2742,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
         description: 'A cross-platform app for saving files and media from the web on macOS, Windows, and Android. Paste a link, send via Android Share Sheet, or let the browser companion detect downloadable items on your open page.',
         link: 'https://coreasia.id/products/downloader',
         highlights: ['Downloads run side by side and survive closing the app', 'Resolution and subtitle files are chosen before the download starts', 'Chrome, Edge & Firefox companion plus Android Share Sheet & Media Grabber', 'Separate one-time lifetime licenses for Desktop (1 Mac + 1 Windows) and Android (1 device)'],
-        meta: ['Used by individuals, installed directly on their own devices', 'Available for macOS, Windows (Beta), and Android 8.0+ (Direct APK)', 'Free to try for three days before buying'],
+        meta: ['Used by individuals, installed directly on their own devices', 'Available for macOS, Windows 10/11, and Android 8.0+ (Google Play & Direct APK)', 'Free to try for five days before buying'],
       },
       {
         title: 'CoreAsia Mounter',
@@ -2884,12 +2886,12 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     downloaderPrivacy: {
       title: 'CoreAsia Download Manager Privacy Policy',
       description:
-        'CoreAsia Download Manager privacy policy (macOS & Windows desktop app plus Chrome, Edge & Firefox extension): download history and URLs stay locally on your device.',
+        'CoreAsia Download Manager privacy policy (macOS, Windows 10/11 & Android 8.0+ apps plus Chrome, Edge & Firefox extension): download history and URLs stay locally on your device.',
       lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
           title: '1. Summary',
-          content: 'CoreAsia Download Manager ("CAD") is a desktop download manager for macOS and Windows with a companion browser extension for Chrome, Edge, and Firefox, operated by {company} (CoreAsia). Download processing happens locally on your computer. We never upload your download history, file names, downloaded contents, or URLs to our servers, and we never sell personal data. Network processing is strictly limited to: (a) purchase transactions processed by the seller of record ({mor}) under its privacy policy; (b) online device-locked license activation and verification; (c) pseudonymized technical diagnostics that you can switch off anytime in Settings; and (d) disclosures required by applicable law.',
+          content: 'CoreAsia Download Manager ("CAD") is a download manager for macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (via Google Play and Direct APK) with a companion browser extension for Chrome, Edge, and Firefox, operated by {company} (CoreAsia). Download processing happens locally on your device. We never upload your download history, file names, downloaded contents, or URLs to our servers, and we never sell personal data. Network processing is strictly limited to: (a) purchase transactions processed by the seller of record ({mor}, or Google Play Billing on Android) under its privacy policy; (b) online device-locked license activation and verification; (c) pseudonymized technical diagnostics that you can switch off anytime in Settings; and (d) disclosures required by applicable law.',
         },
         controller: {
           title: '2. Data Controller & Roles',
@@ -2979,12 +2981,12 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     downloaderTerms: {
       title: 'CoreAsia Download Manager Terms and Conditions',
       description:
-        'Terms and conditions for using CoreAsia Download Manager (macOS & Windows app plus Chrome, Edge & Firefox extension). Please review them carefully before using the product.',
+        'Terms and conditions for using CoreAsia Download Manager (macOS, Windows 10/11 & Android 8.0+ apps plus Chrome, Edge & Firefox extension). Please review them carefully before using the product.',
       lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
           title: '1. General Terms',
-          content: 'CoreAsia Download Manager ("CAD") is a download manager for macOS (Apple Silicon), Windows (64-bit), and Android 8.0+ (Direct APK) with a companion browser extension for Chrome, Edge, and Firefox, operated by {company} (CoreAsia). By downloading, installing, or using CAD, you agree to be bound by these terms and conditions.',
+          content: 'CoreAsia Download Manager ("CAD") is a download manager for macOS (Apple Silicon), Windows 10/11 (64-bit), and Android 8.0+ (official Google Play and Direct APK) with a companion browser extension for Chrome, Edge, and Firefox, operated by {company} (CoreAsia). By downloading, installing, or using CAD, you agree to be bound by these terms and conditions.',
         },
         natureRoles: {
           title: '2. Nature of the Tool, No Hosting, & Roles of the Parties',
@@ -3174,7 +3176,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderFaq: {
       title: 'CoreAsia Download Manager FAQ & Guide',
-      description: 'Answers on installing on macOS, Windows & Android Direct APK, separate Desktop (1 Mac + 1 Windows) and Android (1 device) licensing, 14-day offline grace, device transfer, browser extensions, and 14-day refund policy.',
+      description: 'Answers on installing on macOS, Windows 10/11 & Android (Google Play & Direct APK), separate Desktop (1 Mac + 1 Windows) and Android (1 device) licensing, 14-day offline grace, device transfer, browser extensions, and 14-day refund policy.',
       kicker: 'CADM Help Center',
       subtitle: 'Everything you need to know about installing on macOS, Windows, or Android, choosing a Desktop or Android license, or getting support.',
       allCategories: 'All Topics',
@@ -3192,12 +3194,12 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
               a: 'On macOS, download the .dmg from coreasia.id, drag CoreAsia Download Manager into your Applications folder, and open it. On Windows, download the .exe installer and follow the per-user setup wizard (no admin privileges required).',
             },
             {
-              q: 'How do I install CoreAsia Download Manager on Android (Direct APK)?',
-              a: 'Download CoreAsia-Download-Manager.apk directly from coreasia.id (assets.coreasia.id), open the file, and enable "Allow install unknown apps" for your browser. The app supports Android 8.0+ (arm64-v8a) and includes a built-in auto-updater that verifies SHA-256 checksums and the APK signing certificate automatically.',
+              q: 'How do I install CoreAsia Download Manager on Android?',
+              a: 'The fastest way is installing directly from the official Google Play Store on Android 8.0+ (arm64-v8a). As an alternate option, you can download the signed Direct APK (CoreAsia-Download-Manager.apk) from coreasia.id, open the file, and enable "Allow install unknown apps" for your browser; the Direct APK build includes a built-in auto-updater that verifies SHA-256 checksums and the APK signing certificate automatically.',
             },
             {
               q: 'Which operating systems and chips are supported?',
-              a: 'macOS 14+ on Apple Silicon Macs (M1, M2, M3, M4, M5), Windows 10/11 (64-bit), and Android 8.0+ (arm64-v8a) via Direct APK. Intel Macs are not currently supported.',
+              a: 'macOS 14+ on Apple Silicon Macs (M1, M2, M3, M4, M5), Windows 10/11 (64-bit), and Android 8.0+ (arm64-v8a) via Google Play or Direct APK. Intel Macs are not currently supported.',
             },
           ],
         },
@@ -3291,12 +3293,12 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderChangelog: {
       title: 'CoreAsia Download Manager Changelog',
-      description: 'Official release notes for CoreAsia Download Manager on macOS, Windows, Android Direct APK, and Chrome/Edge/Firefox extensions: new features, stability fixes, and security updates.',
+      description: 'Official release notes for CoreAsia Download Manager on macOS, Windows 10/11, Android (Google Play & Direct APK), and Chrome/Edge/Firefox extensions: new features, stability fixes, and security updates.',
       kicker: 'Public Changelog',
-      subtitle: 'Release history for macOS (Apple Silicon), Windows, Android 8.0+ (Direct APK), and companion browser extensions.',
+      subtitle: 'Release history for macOS (Apple Silicon), Windows 10/11, Android 8.0+ (Google Play & Direct APK), and companion browser extensions.',
       downloadCta: 'Download Latest',
       faqCta: 'Read FAQ',
-      cadenceNote: 'The app notifies you whenever a new release is available (with automatic SHA-256 & APK signature checks on Android). All v2.x updates are included with your Lifetime License.',
+      cadenceNote: 'Android updates install automatically via Google Play Store, while desktop and Direct APK builds notify you in-app (with automatic SHA-256 & APK signature checks on Android). All v2.x updates are included with your Lifetime License.',
     },
     downloaderCheckout: {
       title: 'CoreAsia Download Manager Checkout',

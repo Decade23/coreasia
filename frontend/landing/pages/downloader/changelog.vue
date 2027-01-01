@@ -4,27 +4,37 @@ import { CAD_LINKS } from '~/utils/constants'
 import { resolvePrimaryDownload } from '~/utils/cadCheckout'
 
 const { t, locale } = useCoreI18n()
+const route = useRoute()
 const os = useOS()
 const { useReveal } = useScrollReveal()
 const heroSection = useReveal('fadeUp')
 
 useCoreSeo({
-  title: t('legal.downloaderChangelog.title') as string,
-  description: t('legal.downloaderChangelog.description') as string,
+  title: () => t('legal.downloaderChangelog.title') as string,
+  description: () => t('legal.downloaderChangelog.description') as string,
   path: CAD_LINKS.changelog,
 })
 
 const lang = computed<'id' | 'en'>(() => (locale.value === 'en' ? 'en' : 'id'))
+const checkoutQuery = computed(
+  () => route.query as Record<string, string | null | undefined | Array<string | null | undefined>>,
+)
 const primaryDl = computed(() =>
-  resolvePrimaryDownload(os.value, {
-    mac: t('solutions.downloader.hero.ctaMac') as string,
-    win: t('solutions.downloader.hero.ctaWin') as string,
-    android: t('solutions.downloader.hero.ctaAndroid') as string,
-  }),
+  resolvePrimaryDownload(
+    os.value,
+    {
+      mac: t('solutions.downloader.hero.ctaMac') as string,
+      win: t('solutions.downloader.hero.ctaWin') as string,
+      android: t('solutions.downloader.hero.ctaAndroid') as string,
+      androidPlay: t('solutions.downloader.hero.ctaPlayStore') as string,
+    },
+    checkoutQuery.value,
+    locale.value,
+  ),
 )
 
 const primaryOsLabel = computed(() => {
-  if (primaryDl.value.os === 'android') return 'Android APK'
+  if (primaryDl.value.os === 'android') return 'Google Play'
   if (primaryDl.value.os === 'windows') return 'Windows'
   return 'macOS'
 })
