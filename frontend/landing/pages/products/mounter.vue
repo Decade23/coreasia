@@ -1,31 +1,24 @@
 <script setup lang="ts">
-import { MOUNTER } from '~/utils/constants'
+import { COMPANY, MOUNTER } from '~/utils/constants'
 
 // Catatan internal: verifikasi klaim keamanan ("tanpa kernel extension" /
 // "no system extension") terhadap build final sebelum publish.
 
 const { t } = useCoreI18n()
 
-const PAGE_DESCRIPTION = t('solutions.mounter.description') as string
+const pageDescription = computed(() => t('solutions.mounter.description') as string)
 const PAGE_URL = 'https://coreasia.id/products/mounter'
 
-useCoreSeo({
+useCoreSeo(() => ({
   title: t('solutions.mounter.title') as string,
-  description: PAGE_DESCRIPTION,
+  description: pageDescription.value,
   path: '/products/mounter',
-  image: '/social/og-mounter.png',
-  // Berkas og-mounter.png berukuran 1280x640, bukan 1200x630 bawaan. Deklarasi
-  // sengaja mengikuti berkasnya supaya scraper tidak salah memotong kartu.
-  // Perbaikan rasio ke 1.91:1 adalah pekerjaan desain, bukan metadata.
-  ogImageWidth: 1280,
-  ogImageHeight: 640,
-  ogImageType: 'image/png',
-})
+}))
 
 useSchemaOrg([
   defineWebPage({
     name: 'CoreAsia Mounter',
-    description: PAGE_DESCRIPTION,
+    description: () => pageDescription.value,
   }),
 ])
 
@@ -34,7 +27,7 @@ const faqItems = computed(
 )
 
 // Software application + FAQ schema untuk rich snippets
-useHead({
+useHead(() => ({
   script: [
     {
       type: 'application/ld+json',
@@ -44,12 +37,13 @@ useHead({
         name: 'CoreAsia Mounter',
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'macOS',
-        description: PAGE_DESCRIPTION,
+        description: pageDescription.value,
         url: PAGE_URL,
         provider: {
           '@type': 'Organization',
-          name: 'PT Inti Asia Teknologi',
-          url: 'https://coreasia.id',
+          '@id': `${COMPANY.url}/#identity`,
+          name: COMPANY.name,
+          url: COMPANY.url,
         },
         offers: {
           '@type': 'AggregateOffer',
@@ -74,7 +68,7 @@ useHead({
       }),
     },
   ],
-})
+}))
 
 const { useReveal, revealRef } = useScrollReveal()
 

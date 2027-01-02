@@ -48,7 +48,7 @@ export const COMPANY = {
     domain: 'coreasia.id',
     url: 'https://coreasia.id',
     description:
-        'Ekosistem produk digital dan mitra teknologi strategis untuk sertifikasi, monitoring web, CRM, dan model pertumbuhan berbasis SaaS maupun venture.',
+        'Software house dan ekosistem produk digital Indonesia untuk jasa pembuatan website, aplikasi web custom, sistem operasional, download manager, CRM, dan pencatatan usaha.',
 } as const
 
 // Merchant of Record (penjual sah) untuk pembelian CoreAsia Download Manager.
@@ -131,12 +131,48 @@ export const CAD_LINKS = {
     refund: '/downloader/refund',
 } as const
 
+export type CadmDownloadPlatform = 'mac' | 'windows' | 'android'
+
+export interface CadmPlatformCopy {
+    titleId: string
+    descId: string
+    titleEn: string
+    descEn: string
+}
+
+export const CADM_PLATFORM_COPY: Record<CadmDownloadPlatform, CadmPlatformCopy> = {
+    mac: {
+        titleId: 'CADM - CoreAsia Download Manager untuk macOS',
+        descId:
+            'Unduh berkas besar di macOS Apple Silicon tetap stabil dan bisa disambung lagi saat koneksi terputus. Coba gratis 5 hari.',
+        titleEn: 'CADM - CoreAsia Download Manager for macOS',
+        descEn:
+            'Fast multi-connection download manager for macOS Apple Silicon with instant pause and resume. Free 5-day trial.',
+    },
+    windows: {
+        titleId: 'CADM - CoreAsia Download Manager untuk Windows',
+        descId:
+            'Unduh berkas besar di Windows 10/11 (64-bit) lebih cepat tanpa hak admin dan sambung lagi saat sinyal putus. Coba gratis 5 hari.',
+        titleEn: 'CADM - CoreAsia Download Manager for Windows',
+        descEn:
+            'Fast per-user download manager for Windows 10/11 (64-bit) with reliable pause and resume. Free 5-day trial.',
+    },
+    android: {
+        titleId: 'CADM - CoreAsia Downloader untuk Android',
+        descId:
+            'Tersedia resmi di Google Play: unduhan 8 jalur paralel, Browser Grabber bebas iklan, dan pratinjau berkas bawaan.',
+        titleEn: 'CADM - CoreAsia Downloader for Android',
+        descEn:
+            'Available on Google Play: 8-stream parallel downloads, ad-free Browser Grabber, and built-in file preview.',
+    },
+}
+
 export const BRAND_ASSETS = {
     logo: '/logos/logo-512.png',
     logoWebp: '/logos/logo-512.webp',
     favicon: '/favicons/favicon-48.png',
-    socialImage: '/social/og-image.webp',
-    twitterImage: '/social/twitter-card.webp',
+    socialImage: '/og/page/id/home.png',
+    twitterImage: '/og/page/id/home.png',
 } as const
 
 export const STRUCTURED_SAME_AS = [LINKS.instagram] as const

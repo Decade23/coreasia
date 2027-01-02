@@ -472,7 +472,7 @@ const ID_CONTENT = {
     pantau: {
       title: 'Pantau - Dashboard Analytics Website & SEO Monitoring Indonesia',
       description:
-        'Pantau adalah dashboard monitoring website Indonesia yang menggabungkan Google Analytics 4, Search Console, keyword ranking, SEO audit, AI assistant, dan laporan PDF otomatis. Mulai gratis.',
+        'Dashboard monitoring website Indonesia yang menyatukan Google Analytics 4, Search Console, peringkat keyword, audit SEO, dan laporan PDF otomatis.',
       kicker: 'Website Analytics Dashboard',
       hero: {
         title:
@@ -616,9 +616,9 @@ const ID_CONTENT = {
       },
     },
     downloader: {
-      title: 'CoreAsia Download Manager: Unduh Cepat Multi-Koneksi untuk macOS, Windows & Android',
+      title: 'CoreAsia Download Manager untuk macOS, Windows & Android',
       description:
-        'CoreAsia Download Manager (CAD) untuk macOS (Apple Silicon), Windows 10/11, dan Android 8.0+ (Direct APK): unduhan cepat multi-koneksi, pemilih kualitas, audio MP3, antrean lokal, dan ekstensi browser dengan lisensi sekali bayar terpisah untuk Desktop dan Android.',
+        'Download manager multi-koneksi untuk macOS, Windows 10/11, dan Android: pilih resolusi video, ekstrak MP3, dan kelola antrean lokal dengan ekstensi browser.',
       kicker: 'Download Manager untuk macOS, Windows & Android',
       hero: {
         title:
@@ -968,7 +968,7 @@ const ID_CONTENT = {
     mounter: {
       title: 'CoreAsia Mounter — NTFS for Mac: Tulis ke Drive NTFS di Apple Silicon',
       description:
-        'CoreAsia Mounter membuka fitur tulis ke drive NTFS di Mac Apple Silicon. Colok drive — langsung dikenali dan ter-mount otomatis, siap ditulis dari menu bar. Membaca NTFS gratis selamanya; fitur tulis $25 sekali bayar, lifetime.',
+        'Baca dan tulis drive NTFS di Mac Apple Silicon langsung dari menu bar tanpa kernel extension. Baca NTFS gratis selamanya, akses tulis sekali bayar $25.',
       kicker: 'NTFS for Mac',
       hero: {
         title:
@@ -3074,7 +3074,7 @@ const ID_CONTENT = {
     },
     downloaderTerms: {
       title: 'Syarat dan Ketentuan CoreAsia Download Manager',
-      description: 'Syarat dan ketentuan penggunaan CoreAsia Download Manager (aplikasi macOS & Windows beserta ekstensi Chrome, Edge & Firefox). Harap baca dengan saksama sebelum menggunakan produk.',
+      description: 'Syarat dan ketentuan penggunaan aplikasi CoreAsia Download Manager di macOS, Windows, Android, serta ekstensi browser Chrome, Edge, dan Firefox.',
       lastUpdated: 'Terakhir diperbarui: Desember 2026',
       sections: {
         intro: {
@@ -3203,7 +3203,7 @@ const ID_CONTENT = {
     },
     downloaderRefund: {
       title: 'Kebijakan Pengembalian Dana CoreAsia Download Manager',
-      description: 'Kebijakan refund CoreAsia Download Manager: jaminan uang kembali 14 hari untuk Lisensi Desktop (1 Mac + 1 Windows) dan Lisensi Android (1 perangkat), hak konsumen, dan prosedur pengajuan.',
+      description: 'Kebijakan pengembalian dana 14 hari untuk Lisensi Desktop (1 Mac + 1 Windows) dan Lisensi Android CoreAsia Download Manager beserta cara pengajuan.',
       lastUpdated: 'Terakhir diperbarui: Desember 2026',
       sections: {
         intro: {
@@ -3270,7 +3270,7 @@ const ID_CONTENT = {
     },
     downloaderFaq: {
       title: 'FAQ & Panduan CoreAsia Download Manager',
-      description: 'Jawaban lengkap seputar pemasangan di macOS, Windows & Android Direct APK, lisensi terpisah Desktop (1 Mac + 1 Windows) dan Android (1 perangkat), masa tenggang luring 14 hari, pindah perangkat, ekstensi browser, dan refund 14 hari.',
+      description: 'Panduan pemasangan CoreAsia Download Manager di macOS, Windows, dan Android, aktivasi lisensi Desktop/Android, pindah perangkat, ekstensi, serta refund 14 hari.',
       kicker: 'Pusat Bantuan CADM',
       subtitle: 'Semua yang perlu Anda tahu sebelum memasang di macOS, Windows, atau Android, memilih Lisensi Desktop atau Android, atau menghubungi tim dukungan kami.',
       allCategories: 'Semua Topik',
@@ -3391,7 +3391,7 @@ const ID_CONTENT = {
     },
     downloaderChangelog: {
       title: 'Catatan Rilis CoreAsia Download Manager',
-      description: 'Riwayat pembaruan CoreAsia Download Manager untuk macOS, Windows, Android Direct APK, dan ekstensi browser: fitur baru, peningkatan stabilitas, dan perbaikan keamanan.',
+      description: 'Catatan rilis resmi CoreAsia Download Manager untuk macOS, Windows, Android, dan ekstensi browser: fitur baru, peningkatan stabilitas, dan keamanan.',
       kicker: 'Changelog Publik',
       subtitle: 'Catatan pembaruan resmi untuk aplikasi macOS (Apple Silicon), Windows, Android 8.0+ (Direct APK), dan ekstensi Chrome, Edge & Firefox.',
       downloadCta: 'Unduh Versi Terbaru',

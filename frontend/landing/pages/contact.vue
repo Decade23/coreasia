@@ -268,24 +268,17 @@ const handleSubmit = async () => {
         formState.isSubmitting = false
     }
 }
-useCoreSeo({
+useCoreSeo(() => ({
     title: t('contact.title') as string,
     description: t('contact.description') as string,
     path: '/contact',
-    image: '/social/linkedin-share.webp',
-    // Kartu LinkedIn kami 1200x627 dan benar-benar WebP, beda dari bawaan
-    // 1200x630 PNG. Deklarasi harus ikut berkasnya, bukan sebaliknya.
-    ogImageWidth: 1200,
-    ogImageHeight: 627,
-    ogImageType: 'image/webp',
-    twitterImage: '/social/twitter-card.webp',
-})
+}))
 
 useSchemaOrg([
     defineWebPage({
         '@type': 'ContactPage',
-        name: t('contact.schema.name') as string,
-        description: t('contact.schema.description') as string,
+        name: () => t('contact.schema.name') as string,
+        description: () => t('contact.schema.description') as string,
         url: `${COMPANY.url}/contact`,
     }),
 ])

@@ -39,21 +39,61 @@ const { data: articleResponse, error: articleError } = await useFetch<{ data: Pu
 if (articleError.value || !articleResponse.value?.data) throw createError({ statusCode: 404, message: 'Artikel tidak ditemukan' })
 const article = computed(() => articleResponse.value!.data)
 const cover = computed(() => resolveArticleCover(article.value))
-useCoreSeo(() => ({ title: article.value.title, description: article.value.description, path: `/artikel/${slug}`, ogType: 'article', image: cover.value.socialSrc, imageAlt: cover.value.alt, ogImageWidth: cover.value.width, ogImageHeight: cover.value.height }))
-useHead(() => ({ script: [{ type: 'application/ld+json', innerHTML: stringifyJsonLd({
-  '@context': 'https://schema.org', '@type': 'Article', '@id': `${siteOrigin.value}/artikel/${slug}#article`,
-  headline: article.value.title, description: article.value.description,
-  datePublished: article.value.published_at, dateModified: article.value.updated_at,
-  image: [new URL(cover.value.socialSrc, siteOrigin.value).href],
-  author: { '@type': 'Organization', name: article.value.author, url: siteOrigin.value },
-  publisher: { '@type': 'Organization', name: COMPANY.name, url: siteOrigin.value, logo: { '@type': 'ImageObject', url: `${siteOrigin.value}${BRAND_ASSETS.logo}` } },
-  mainEntityOfPage: `${siteOrigin.value}/artikel/${slug}`, inLanguage: 'id-ID',
-}) }] }))
+const categoryLabel = (key: string) => (t('blog.categories') as Record<string, string>)[articleCategory(key)] || key
+const wordCount = computed(
+    () =>
+        article.value.content
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/[#*`>_~[\]()]/g, ' ')
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean).length,
+)
+useCoreSeo(() => ({
+    title: article.value.seo_title || article.value.title,
+    description: article.value.seo_description || article.value.description,
+    path: `/artikel/${slug}`,
+    ogType: 'article',
+    image: cover.value.socialSrc,
+    imageAlt: cover.value.socialAlt,
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+}))
+useHead(() => ({
+    script: [
+        {
+            type: 'application/ld+json',
+            innerHTML: stringifyJsonLd({
+                '@context': 'https://schema.org',
+                '@type': 'Article',
+                '@id': `${siteOrigin.value}/artikel/${slug}#article`,
+                headline: article.value.title,
+                description: article.value.seo_description || article.value.description,
+                datePublished: article.value.published_at,
+                dateModified: article.value.updated_at,
+                image: [new URL(cover.value.socialSrc, siteOrigin.value).href],
+                articleSection: categoryLabel(article.value.category),
+                keywords: article.value.tags.join(', '),
+                wordCount: wordCount.value,
+                timeRequired: `PT${article.value.read_time}M`,
+                author: { '@type': 'Organization', name: article.value.author, url: siteOrigin.value },
+                publisher: {
+                    '@type': 'Organization',
+                    '@id': `${siteOrigin.value}/#identity`,
+                    name: COMPANY.name,
+                    url: siteOrigin.value,
+                    logo: { '@type': 'ImageObject', url: `${siteOrigin.value}${BRAND_ASSETS.logo}` },
+                },
+                mainEntityOfPage: `${siteOrigin.value}/artikel/${slug}`,
+                inLanguage: 'id-ID',
+            }),
+        },
+    ],
+}))
 useSeoMeta({ articlePublishedTime: () => article.value.published_at, articleModifiedTime: () => article.value.updated_at })
 const { data: catalogResponse } = await useFetch<{ data: PublicArticle[] }>('/api/public/articles', { key: 'public-article-catalog', default: () => ({ data: [] }) })
 const relatedArticles = computed(() => [...(catalogResponse.value?.data || [])].filter(item => item.slug !== slug).sort((a, b) => Number(articleCategory(a.category) !== articleCategory(article.value.category)) - Number(articleCategory(b.category) !== articleCategory(article.value.category)) || Date.parse(b.published_at) - Date.parse(a.published_at)).slice(0, 3))
 const formatDate = (value: string) => new Date(value).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jakarta' })
-const categoryLabel = (key: string) => (t('blog.categories') as Record<string, string>)[articleCategory(key)] || key
 const getPublishDate = (item: PublicArticle) => item.published_at
 const getReadTime = (item: PublicArticle) => item.read_time
 const getTags = (item: PublicArticle) => item.tags
@@ -129,7 +169,9 @@ const goToArticles = async () => {
                         <span class="text-xs text-[var(--ca-subtle)]">
                             {{ getReadTime(article) }} {{ t('blog.readTime') }}
                         </span>
-                        <span class="text-xs text-[var(--ca-subtle)]">{{ formatDate(getPublishDate(article)) }}</span>
+                        <time :datetime="getPublishDate(article)" class="text-xs text-[var(--ca-subtle)]">
+                            {{ formatDate(getPublishDate(article)) }}
+                        </time>
                     </div>
                     <h1
                         class="mt-4 text-balance font-display text-3xl font-bold leading-[1.12] text-[var(--ca-text)] sm:text-4xl lg:text-[3rem]"

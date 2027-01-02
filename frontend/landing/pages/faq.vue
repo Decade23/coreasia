@@ -1,15 +1,11 @@
 <script setup lang="ts">
 const { t } = useCoreI18n()
 
-useCoreSeo({
+useCoreSeo(() => ({
   title: t('faqPage.title') as string,
   description: t('faqPage.description') as string,
   path: '/faq',
-})
-
-useSchemaOrg([
-  defineWebPage({ name: t('faqPage.heading') as string }),
-])
+}))
 
 // Build FAQPage schema from all categories
 const allFaqs = computed(() => {
@@ -26,22 +22,18 @@ const categories = computed(() => {
   return Object.entries(cats).map(([key, val]) => ({ key, ...val }))
 })
 
-useHead({
-  script: [
-    {
-      type: 'application/ld+json',
-      innerHTML: JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: allFaqs.value.map(faq => ({
-          '@type': 'Question',
-          name: faq.question,
-          acceptedAnswer: { '@type': 'Answer', text: faq.answer },
-        })),
-      }),
-    },
-  ],
-})
+useSchemaOrg([
+  defineWebPage({
+    '@type': 'FAQPage',
+    name: () => t('faqPage.heading') as string,
+  }),
+  ...allFaqs.value.map(faq =>
+    defineQuestion({
+      name: faq.question,
+      acceptedAnswer: faq.answer,
+    }),
+  ),
+])
 
 const activeCategory = ref<string | null>(null)
 </script>

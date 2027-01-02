@@ -39,14 +39,10 @@ const teksUi = computed(() =>
 
 const tautanLokal = (path: string) => (isEn.value ? { path, query: { lang: 'en' } } : { path })
 
-useCoreSeo({
-    title: initialPolicy.judul,
-    description: initialPolicy.pembuka,
-    path: `/privasi/${slug.value}`,
-})
-
-useHead(() => ({
+useCoreSeo(() => ({
     title: kebijakan.value.judul,
+    description: kebijakan.value.pembuka,
+    path: `/privasi/${slug.value}`,
 }))
 </script>
 

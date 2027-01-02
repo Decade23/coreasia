@@ -1,20 +1,13 @@
 <script setup lang="ts">
-import { LEADKU, LINKS } from '~/utils/constants'
+import { COMPANY, LEADKU, LINKS } from '~/utils/constants'
 
 const { t } = useCoreI18n()
 
-useCoreSeo({
+useCoreSeo(() => ({
   title: t('solutions.leadku.title') as string,
   description: t('solutions.leadku.description') as string,
   path: '/products/leadku',
-  // Kartu khusus LeadKu, 1200x630 PNG, tersedia di public/social/og-leadku.png.
-  // Dimensi ditulis eksplisit supaya deklarasi tetap ikut berkasnya kalau aset
-  // ini nanti diganti versi desain.
-  image: '/social/og-leadku.png',
-  ogImageWidth: 1200,
-  ogImageHeight: 630,
-  ogImageType: 'image/png',
-})
+}))
 
 useSchemaOrg([
   defineWebPage({
@@ -22,7 +15,7 @@ useSchemaOrg([
   }),
 ])
 
-useHead({
+useHead(() => ({
   script: [
     {
       type: 'application/ld+json',
@@ -34,7 +27,7 @@ useHead({
         operatingSystem: 'Web',
         description: t('solutions.leadku.description') as string,
         url: 'https://coreasia.id/products/leadku',
-        provider: { '@type': 'Organization', name: 'CoreAsia Teknologi', url: 'https://coreasia.id' },
+        provider: { '@type': 'Organization', '@id': `${COMPANY.url}/#identity`, name: COMPANY.name, url: COMPANY.url },
         // Rentang paket self-service (Personal, Basic, Pro, Business) mengikuti
         // katalog billing LeadKu. Angka ini WAJIB disamakan lagi setiap katalog
         // berubah: struktur data yang tidak cocok dengan harga terpasang bisa
@@ -51,7 +44,7 @@ useHead({
       }),
     },
   ],
-})
+}))
 
 const features = computed(
   () => (t('solutions.leadku.detailedFeatures') as Array<Record<string, string>>) || [],
