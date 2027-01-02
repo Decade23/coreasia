@@ -54,7 +54,7 @@ const faqJsonLd = computed(() => {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity,
-  })
+  }).replace(/</g, '\\u003c')
 })
 
 useHead(() => ({
@@ -78,8 +78,8 @@ useHead(() => ({
       </div>
 
       <div ref="heroSection" class="ca-container relative ca-section pt-6 sm:pt-8 pb-8">
-        <NuxtLink :to="localePath(CAD_LINKS.product)" class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ca-subtle)] hover:text-[var(--ca-text)]">
-          <Icon name="lucide:arrow-left" class="h-3.5 w-3.5" />
+        <NuxtLink :to="localePath(CAD_LINKS.product)" class="inline-flex min-h-11 items-center gap-1.5 py-2 text-xs font-medium text-[var(--ca-subtle)] hover:text-[var(--ca-text)]">
+          <Icon name="lucide:arrow-left" class="h-3.5 w-3.5" aria-hidden="true" />
           CoreAsia Download Manager
         </NuxtLink>
         <div class="mt-4">
@@ -93,10 +93,11 @@ useHead(() => ({
         </p>
 
         <!-- Category filter pills -->
-        <div class="mt-6 flex flex-wrap gap-2">
+        <div class="mt-6 flex flex-wrap gap-2" role="group" :aria-label="String(t('legal.downloaderFaq.kicker'))">
           <button
             type="button"
-            class="rounded-full border px-4 py-1.5 text-xs font-semibold transition"
+            :aria-pressed="activeCategory === 'all'"
+            class="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-xs font-semibold transition"
             :class="activeCategory === 'all'
               ? 'border-[color:var(--ca-gold-border)] bg-[var(--ca-panel-bg-strong)] text-[var(--ca-text)]'
               : 'border-[color:var(--ca-border)] text-[var(--ca-muted)] hover:text-[var(--ca-text)]'"
@@ -108,7 +109,8 @@ useHead(() => ({
             v-for="cat in categories"
             :key="cat.id"
             type="button"
-            class="rounded-full border px-4 py-1.5 text-xs font-semibold transition"
+            :aria-pressed="activeCategory === cat.id"
+            class="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-xs font-semibold transition"
             :class="activeCategory === cat.id
               ? 'border-[color:var(--ca-gold-border)] bg-[var(--ca-panel-bg-strong)] text-[var(--ca-text)]'
               : 'border-[color:var(--ca-border)] text-[var(--ca-muted)] hover:text-[var(--ca-text)]'"
@@ -141,7 +143,8 @@ useHead(() => ({
                 <span class="text-sm font-semibold text-[var(--ca-text)] sm:text-base">{{ item.q }}</span>
                 <Icon
                   name="lucide:chevron-down"
-                  class="h-4 w-4 shrink-0 text-[var(--ca-muted)] transition-transform duration-200"
+                  aria-hidden="true"
+                  class="h-4 w-4 shrink-0 text-[var(--ca-muted)] transition-transform duration-200 motion-reduce:transition-none"
                   :class="openQuestions[`${cat.id}-${idx}`] ? 'rotate-180' : ''"
                 />
               </button>

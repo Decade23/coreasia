@@ -3,7 +3,7 @@ import { LINKS, CONTACT, COMPANY } from '~/utils/constants'
 import { useCoreI18n } from '~/composables/useCoreI18n'
 import { useWhatsAppLink } from '~/composables/useWhatsAppLink'
 
-const { t } = useCoreI18n()
+const { t, localePath } = useCoreI18n()
 
 // Tautan WhatsApp membawa nama halaman asal, karena kliknya tidak pernah
 // tercatat sebagai konversi Google Ads. Lihat composables/useWhatsAppLink.ts.
@@ -22,7 +22,7 @@ const serviceLinks = computed(() => (t('components.footer.serviceLinks') as Arra
         <div class="ca-container py-10 sm:py-12">
             <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_1fr_1fr_1fr]">
                 <div class="space-y-4">
-                    <NuxtLink to="/" class="inline-flex items-center gap-3" :aria-label="t('nav.home')">
+                    <NuxtLink :to="localePath('/')" class="inline-flex items-center gap-3" :aria-label="t('nav.home')">
                         <span class="inline-flex h-10 w-10 items-center justify-center">
                             <NuxtImg
                                 src="/logo.svg"
@@ -67,7 +67,7 @@ const serviceLinks = computed(() => (t('components.footer.serviceLinks') as Arra
                     </h3>
                     <ul class="mt-4 space-y-2 text-sm text-[var(--ca-muted)]">
                         <li v-for="item in productLinks" :key="item.to">
-                            <NuxtLink :to="item.to" class="transition hover:text-brand-primary">
+                            <NuxtLink :to="localePath(item.to)" class="transition hover:text-brand-primary">
                                 {{ item.label }}
                             </NuxtLink>
                         </li>
@@ -80,7 +80,7 @@ const serviceLinks = computed(() => (t('components.footer.serviceLinks') as Arra
                     </h3>
                     <ul class="mt-4 space-y-2 text-sm text-[var(--ca-muted)]">
                         <li v-for="item in partnershipLinks" :key="item.to">
-                            <NuxtLink :to="item.to" class="transition hover:text-brand-primary">
+                            <NuxtLink :to="localePath(item.to)" class="transition hover:text-brand-primary">
                                 {{ item.label }}
                             </NuxtLink>
                         </li>
@@ -93,7 +93,7 @@ const serviceLinks = computed(() => (t('components.footer.serviceLinks') as Arra
                     </h3>
                     <ul class="mt-4 space-y-2 text-sm text-[var(--ca-muted)]">
                         <li v-for="item in serviceLinks" :key="item.to">
-                            <NuxtLink :to="item.to" class="transition hover:text-brand-primary">
+                            <NuxtLink :to="localePath(item.to)" class="transition hover:text-brand-primary">
                                 {{ item.label }}
                             </NuxtLink>
                         </li>
@@ -181,10 +181,10 @@ const serviceLinks = computed(() => (t('components.footer.serviceLinks') as Arra
                     {{ t('components.footer.copyright') }}
                 </p>
                 <div class="mt-2 flex items-center gap-4 sm:mt-0">
-                    <NuxtLink to="/privacy-policy" class="transition hover:text-brand-primary">
+                    <NuxtLink :to="localePath('/privacy-policy')" class="transition hover:text-brand-primary">
                         {{ t('components.footer.links.privacy') }}
                     </NuxtLink>
-                    <NuxtLink to="/terms" class="transition hover:text-brand-primary">
+                    <NuxtLink :to="localePath('/terms')" class="transition hover:text-brand-primary">
                         {{ t('components.footer.links.terms') }}
                     </NuxtLink>
                 </div>

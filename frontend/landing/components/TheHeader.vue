@@ -6,13 +6,13 @@ import { useWindowScroll } from '@vueuse/core'
 import { useMagnetic } from '~/composables/useMagnetic'
 
 const route = useRoute()
-const { locale, t } = useCoreI18n()
+const { locale, t, localePath } = useCoreI18n()
 const { trackCTAClick, trackWhatsAppClick } = useAnalytics()
 const { buildContextualUrl } = useWhatsAppLink()
 const navigation = computed(() => getPublicNavigation(locale.value))
 const groups = computed(() => navigation.value.filter((item) => item.children))
 const text = (id: string, en: string) => (locale.value === 'en' ? en : id)
-const link = (path: string) => (locale.value === 'en' ? `${path}${path.includes('?') ? '&' : '?'}lang=en` : path)
+const link = (path: string) => localePath(path)
 const waUrl = computed(() =>
     buildContextualUrl(
         text(

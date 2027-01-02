@@ -924,7 +924,7 @@ const relatedItems = computed(
             <h3 class="text-lg font-display font-bold text-[var(--ca-text)]">
               {{ plan.name }}
             </h3>
-            <p class="mt-1 text-3xl font-bold text-[var(--ca-text)]">
+            <p class="mt-1 text-3xl font-bold tabular-nums text-[var(--ca-text)]">
               <template v-if="plan.action === 'buy_desktop' && showIdrCheckout && idrCheckoutCopy">
                 {{ idrCheckoutCopy.price }}
               </template>

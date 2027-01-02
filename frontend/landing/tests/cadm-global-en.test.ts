@@ -745,4 +745,24 @@ describe('CADM Global English OpenGraph, server routes (GET + HEAD), locale pers
       expect(s).not.toMatch(bannedBuzzwords)
     }
   })
+
+  it('(k) forwards ref attribution token to /dl/* gateway hrefs and enforces 44px aria-pressed FAQ filters and localePath in Header/Footer', () => {
+    const gwHref = buildCadmGatewayHref(
+      'android',
+      { utm_source: 'threads', ref: 'founder_en' },
+      { locale: 'en' },
+    )
+    expect(gwHref).toBe('/dl/android?utm_source=threads&ref=founder_en&lang=en')
+
+    const faqSrc = readLandingFile('pages/downloader/faq.vue')
+    expect(faqSrc).toContain(':aria-pressed="activeCategory === \'all\'"')
+    expect(faqSrc).toContain(':aria-pressed="activeCategory === cat.id"')
+    expect(faqSrc).toContain('min-h-11')
+    expect(faqSrc).toContain('motion-reduce:transition-none')
+
+    const headerSrc = readLandingFile('components/TheHeader.vue')
+    const footerSrc = readLandingFile('components/TheFooter.vue')
+    expect(headerSrc).toContain('const link = (path: string) => localePath(path)')
+    expect(footerSrc).toContain('localePath(item.to)')
+  })
 })
