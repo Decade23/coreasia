@@ -31,7 +31,12 @@ import enDlPlatformHeadHandler from '../server/routes/en/dl/[platform].head'
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
 const readLandingFile = (relPath: string) => readFileSync(resolve(ROOT, relPath), 'utf8')
 
-const CADM_PRODUCT_OG_IMAGE = 'https://coreasia.id/social/articles/download-manager.jpg'
+const CADM_PRODUCT_OG_RE =
+  /<meta property="og:image" content="https:\/\/coreasia\.id\/og\/page\/en\/products\/downloader\.png\?v=[0-9a-f]{8}">/
+const cadmDlOgRegex = (locale: 'id' | 'en', platform: string) =>
+  new RegExp(
+    `<meta property="og:image" content="https://coreasia\\.id/og/page/${locale}/dl/${platform}\\.png\\?v=[0-9a-f]{8}">`,
+  )
 const HUMAN_CHROME_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'
 const BOT_META_UA =
@@ -110,7 +115,7 @@ describe('CADM Global English OpenGraph, server routes (GET + HEAD), locale pers
       expect(htmlDlEn).toContain(
         '<link rel="canonical" href="https://coreasia.id/products/downloader?lang=en">',
       )
-      expect(htmlDlEn).toContain(`<meta property="og:image" content="${CADM_PRODUCT_OG_IMAGE}">`)
+      expect(htmlDlEn).toMatch(cadmDlOgRegex('en', platform))
       expect(htmlDlEn).not.toContain('/social/og-image.png')
 
       const htmlEnPrefix = buildCadmPreviewHtml(platform, {}, '/en/dl')
@@ -123,7 +128,7 @@ describe('CADM Global English OpenGraph, server routes (GET + HEAD), locale pers
       expect(htmlEnPrefix).toContain(
         '<link rel="canonical" href="https://coreasia.id/products/downloader?lang=en">',
       )
-      expect(htmlEnPrefix).toContain(`<meta property="og:image" content="${CADM_PRODUCT_OG_IMAGE}">`)
+      expect(htmlEnPrefix).toMatch(cadmDlOgRegex('en', platform))
 
       const htmlId = buildCadmPreviewHtml(platform)
       expect(Buffer.byteLength(htmlId, 'utf8')).toBeLessThan(2048)
@@ -131,7 +136,7 @@ describe('CADM Global English OpenGraph, server routes (GET + HEAD), locale pers
       expect(htmlId).toContain('<meta property="og:locale" content="id_ID">')
       expect(htmlId).toContain(`<meta property="og:url" content="https://coreasia.id/dl/${platform}">`)
       expect(htmlId).toContain('<link rel="canonical" href="https://coreasia.id/products/downloader">')
-      expect(htmlId).toContain(`<meta property="og:image" content="${CADM_PRODUCT_OG_IMAGE}">`)
+      expect(htmlId).toMatch(cadmDlOgRegex('id', platform))
     }
   })
 
@@ -155,7 +160,7 @@ describe('CADM Global English OpenGraph, server routes (GET + HEAD), locale pers
       const botHtml = await botGet.text()
       expect(Buffer.byteLength(botHtml, 'utf8')).toBeLessThan(2048)
       expect(botHtml).toContain(`<meta property="og:url" content="https://coreasia.id/en/dl/${platform}">`)
-      expect(botHtml).toContain(`<meta property="og:image" content="${CADM_PRODUCT_OG_IMAGE}">`)
+      expect(botHtml).toMatch(cadmDlOgRegex('en', platform))
       expect(botHtml).toContain('<link rel="canonical" href="https://coreasia.id/products/downloader?lang=en">')
 
       // Bot HEAD on /en/dl/{platform}
@@ -230,7 +235,7 @@ describe('CADM Global English OpenGraph, server routes (GET + HEAD), locale pers
     expect(previewHtml).toContain(
       '<link rel="canonical" href="https://coreasia.id/products/downloader?lang=en">',
     )
-    expect(previewHtml).toContain(`<meta property="og:image" content="${CADM_PRODUCT_OG_IMAGE}">`)
+    expect(previewHtml).toMatch(CADM_PRODUCT_OG_RE)
     expect(previewHtml).not.toContain('/social/og-image.png')
 
     // Bot GET on /en/cadm
@@ -244,7 +249,7 @@ describe('CADM Global English OpenGraph, server routes (GET + HEAD), locale pers
     const botBody = await botGet.text()
     expect(Buffer.byteLength(botBody, 'utf8')).toBeLessThan(2048)
     expect(botBody).toContain('<meta property="og:url" content="https://coreasia.id/en/cadm">')
-    expect(botBody).toContain(`<meta property="og:image" content="${CADM_PRODUCT_OG_IMAGE}">`)
+    expect(botBody).toMatch(CADM_PRODUCT_OG_RE)
 
     // Bot HEAD on /en/cadm
     const botHead = await webHandler(

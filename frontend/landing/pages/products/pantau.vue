@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { LINKS } from '~/utils/constants'
+import { COMPANY, LINKS } from '~/utils/constants'
 
 const { t } = useCoreI18n()
 
-useCoreSeo({
+useCoreSeo(() => ({
   title: t('solutions.pantau.title') as string,
   description: t('solutions.pantau.description') as string,
   path: '/products/pantau',
-})
+}))
 
 useSchemaOrg([
   defineWebPage({
     name: 'Pantau by CoreAsia',
-    description: t('solutions.pantau.description') as string,
+    description: () => t('solutions.pantau.description') as string,
   }),
 ])
 
 // Service schema for rich snippets
-useHead({
+useHead(() => ({
   script: [
     {
       type: 'application/ld+json',
@@ -31,8 +31,9 @@ useHead({
         url: 'https://coreasia.id/products/pantau',
         provider: {
           '@type': 'Organization',
-          name: 'CoreAsia Teknologi',
-          url: 'https://coreasia.id',
+          '@id': `${COMPANY.url}/#identity`,
+          name: COMPANY.name,
+          url: COMPANY.url,
         },
         offers: {
           '@type': 'AggregateOffer',
@@ -45,7 +46,7 @@ useHead({
       }),
     },
   ],
-})
+}))
 
 const features = computed(
   () => (t('solutions.pantau.detailedFeatures') as Array<Record<string, string>>) || [],

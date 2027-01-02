@@ -4,9 +4,9 @@ const props = defineProps<{
     speed?: number
 }>()
 
-const charCount = computed(() => props.text.length)
+const charCount = computed(() => Math.max(1, props.text.length))
 const duration = computed(() => {
-    const ms = (props.speed || 50) * charCount.value
+    const ms = Math.min(650, (props.speed || 24) * charCount.value)
     return `${ms}ms`
 })
 </script>
@@ -15,7 +15,7 @@ const duration = computed(() => {
     <span
         class="typewriter-reveal"
         :style="{ '--tw-chars': charCount, '--tw-duration': duration }"
-    >{{ text }}<span class="typewriter-cursor">|</span></span>
+    >{{ text }}<span class="typewriter-cursor" aria-hidden="true">|</span></span>
 </template>
 
 <style scoped>
@@ -23,8 +23,10 @@ const duration = computed(() => {
     display: inline-block;
     overflow: hidden;
     white-space: nowrap;
-    max-width: 0;
-    animation: typewriter-expand var(--tw-duration, 1.5s) steps(var(--tw-chars, 20)) forwards;
+    max-width: 100%;
+    vertical-align: bottom;
+    clip-path: inset(0 100% 0 0);
+    animation: typewriter-expand var(--tw-duration, 650ms) steps(var(--tw-chars, 20)) forwards;
 }
 
 .typewriter-cursor {
@@ -32,7 +34,7 @@ const duration = computed(() => {
 }
 
 @keyframes typewriter-expand {
-    to { max-width: 100%; }
+    to { clip-path: inset(0 0 0 0); }
 }
 
 @keyframes blink {
@@ -43,6 +45,7 @@ const duration = computed(() => {
 @media (prefers-reduced-motion: reduce) {
     .typewriter-reveal {
         animation: none;
+        clip-path: none;
         max-width: 100%;
     }
     .typewriter-cursor {

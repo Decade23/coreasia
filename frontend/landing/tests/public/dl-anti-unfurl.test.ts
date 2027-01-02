@@ -76,9 +76,12 @@ describe('/dl/[platform] anti-unfurl route & OpenGraph preview', () => {
         expect(html).toContain('<meta property="og:title"')
         expect(html).toContain('<meta property="og:description"')
         expect(html).toContain(`<meta property="og:url" content="https://coreasia.id/dl/${platform}">`)
-        expect(html).toContain(
-          '<meta property="og:image" content="https://coreasia.id/social/articles/download-manager.jpg">',
+        expect(html).toMatch(
+          new RegExp(`<meta property="og:image" content="https://coreasia\\.id/og/page/id/dl/${platform}\\.png\\?v=[0-9a-f]{8}">`),
         )
+        expect(html).toContain('<meta property="og:image:type" content="image/png">')
+        expect(html).toContain('<meta property="og:image:alt"')
+        expect(html).toContain('<meta name="twitter:image:alt"')
         expect(html.toLowerCase()).not.toContain('http-equiv="refresh"')
       }
     }
@@ -89,6 +92,9 @@ describe('/dl/[platform] anti-unfurl route & OpenGraph preview', () => {
     expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(2048)
     expect(html).toContain('<html lang="en">')
     expect(html).toContain('CADM - CoreAsia Download Manager for Windows')
+    expect(html).toMatch(
+      /<meta property="og:image" content="https:\/\/coreasia\.id\/og\/page\/en\/dl\/windows\.png\?v=[0-9a-f]{8}">/,
+    )
   })
 
   it('redirects human browsers with 302 Found to R2 dmg/exe, Google Play Store (with UTM referrer), or direct APK', async () => {

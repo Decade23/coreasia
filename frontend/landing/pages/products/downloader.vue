@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LINKS, MERCHANT, CAD_LINKS, DOWNLOADS, CAD_CHECKOUT_ID, CAD_ANDROID_PRICING } from '~/utils/constants'
+import { COMPANY, LINKS, MERCHANT, CAD_LINKS, DOWNLOADS, CAD_CHECKOUT_ID, CAD_ANDROID_PRICING } from '~/utils/constants'
 import { stringifyJsonLd } from '~/utils/public-seo'
 import {
   buildCadmGatewayHref,
@@ -125,8 +125,9 @@ const softwareJsonLd = computed(() =>
     url: pageUrl.value,
     provider: {
       '@type': 'Organization',
-      name: 'CoreAsia Download Manager',
-      url: 'https://coreasia.id',
+      '@id': `${COMPANY.url}/#identity`,
+      name: COMPANY.name,
+      url: COMPANY.url,
     },
     offers: [
       {

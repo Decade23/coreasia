@@ -676,7 +676,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     pantau: {
       title: 'Pantau - Website Analytics Dashboard & SEO Monitoring Indonesia',
       description:
-        'Pantau is an Indonesian website monitoring dashboard combining Google Analytics 4, Search Console, keyword ranking, SEO audit, AI assistant, and automated PDF reports. Free to start.',
+        'Website monitoring dashboard combining Google Analytics 4, Search Console, keyword rankings, SEO audits, AI insights, and automated PDF reports.',
       kicker: 'Website Analytics Dashboard',
       hero: {
         title:
@@ -820,9 +820,9 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
       },
     },
     downloader: {
-      title: 'CoreAsia Download Manager (CADM): Fast Multi-Connection Downloads for macOS, Windows & Android',
+      title: 'CoreAsia Download Manager (CADM): macOS, Windows & Android',
       description:
-        'CoreAsia Download Manager (CADM) for macOS (Apple Silicon), Windows 10/11, and Android 8.0+ (Google Play & Direct APK): fast multi-connection downloads, quality picker, MP3 audio extraction, local queue, and browser extensions with separate one-time Desktop and Android licenses.',
+        'CoreAsia Download Manager (CADM) for macOS, Windows 10/11 & Android (Google Play & APK): multi-connection downloads, video picker, MP3 & browser extensions.',
       kicker: 'CoreAsia Download Manager (CADM)',
       hero: {
         title:
@@ -1164,7 +1164,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     mounter: {
       title: 'CoreAsia Mounter — NTFS for Mac: Write to NTFS Drives on Apple Silicon',
       description:
-        'CoreAsia Mounter unlocks write access to NTFS drives on Apple Silicon Macs. Plug in a drive — it is detected and mounted automatically, ready to write from the menu bar. Reading NTFS is free forever; write access is a $25 one-time lifetime purchase.',
+        'Read and write NTFS drives on Apple Silicon Macs from the menu bar with no kernel extension. Free NTFS reading forever, or $25 one-time for write access.',
       kicker: 'NTFS for Mac',
       hero: {
         title:
@@ -2985,7 +2985,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     downloaderTerms: {
       title: 'CoreAsia Download Manager Terms and Conditions',
       description:
-        'Terms and conditions for using CoreAsia Download Manager (macOS, Windows 10/11 & Android 8.0+ apps plus Chrome, Edge & Firefox extension). Please review them carefully before using the product.',
+        'Terms and conditions for using CoreAsia Download Manager across macOS, Windows 10/11, Android 8.0+, and companion Chrome, Edge, and Firefox extensions.',
       lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
@@ -3113,7 +3113,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderRefund: {
       title: 'CoreAsia Download Manager Refund Policy',
-      description: 'Refund policy for CoreAsia Download Manager: 14-day money-back guarantee for Desktop (1 Mac + 1 Windows) and standalone Android (1 device) Lifetime Licenses, consumer rights, and Merchant of Record ({mor}) terms.',
+      description: '14-day money-back guarantee and refund procedure for CoreAsia Download Manager Desktop and Android Lifetime Licenses via Merchant of Record ({mor}).',
       lastUpdated: 'Last updated: December 2026',
       sections: {
         intro: {
@@ -3180,7 +3180,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderFaq: {
       title: 'CoreAsia Download Manager FAQ & Guide',
-      description: 'Answers on installing on macOS, Windows 10/11 & Android (Google Play & Direct APK), separate Desktop (1 Mac + 1 Windows) and Android (1 device) licensing, 14-day offline grace, device transfer, browser extensions, and 14-day refund policy.',
+      description: 'Answers on installing CoreAsia Download Manager on macOS, Windows & Android (Google Play & APK), Desktop/Android licenses, 14-day offline grace & refunds.',
       kicker: 'CADM Help Center',
       subtitle: 'Everything you need to know about installing on macOS, Windows, or Android, choosing a Desktop or Android license, or getting support.',
       allCategories: 'All Topics',
@@ -3297,7 +3297,7 @@ const EN_CONTENT = mergeLocaleContent(ID_CONTENT, {
     },
     downloaderChangelog: {
       title: 'CoreAsia Download Manager Changelog',
-      description: 'Official release notes for CoreAsia Download Manager on macOS, Windows 10/11, Android (Google Play & Direct APK), and Chrome/Edge/Firefox extensions: new features, stability fixes, and security updates.',
+      description: 'Official release notes for CoreAsia Download Manager on macOS, Windows 10/11, Android (Google Play & Direct APK), and browser extensions.',
       kicker: 'Public Changelog',
       subtitle: 'Release history for macOS (Apple Silicon), Windows 10/11, Android 8.0+ (Google Play & Direct APK), and companion browser extensions.',
       downloadCta: 'Download Latest',

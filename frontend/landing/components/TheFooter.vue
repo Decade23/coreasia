@@ -26,7 +26,7 @@ const serviceLinks = computed(() => (t('components.footer.serviceLinks') as Arra
                         <span class="inline-flex h-10 w-10 items-center justify-center">
                             <NuxtImg
                                 src="/logo.svg"
-                                alt="CoreAsia logo"
+                                alt=""
                                 width="32"
                                 height="32"
                                 loading="lazy"

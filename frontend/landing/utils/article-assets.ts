@@ -1,3 +1,5 @@
+import { OG_DESIGN_VERSION, computeOgVersionHash } from './public-seo'
+
 const covers: Record<string, [string, string]> = {
     'apa-itu-web-monitoring-dan-mengapa-bisnis-membutuhkannya': [
         'web-monitoring',
@@ -54,10 +56,10 @@ export const safeArticleImage = (value: unknown): string | undefined => {
     if (typeof value !== 'string') return
     const src = value.trim()
     if (
-        src.startsWith('/') &&
-        !src.startsWith('//') &&
-        !src.includes('\\') &&
-        ![...src].some((char) => char.charCodeAt(0) < 32)
+        src.startsWith('/')
+        && !src.startsWith('//')
+        && !src.includes('\\')
+        && ![...src].some((char) => char.charCodeAt(0) < 32)
     )
         return src
     try {
@@ -71,26 +73,49 @@ export const safeArticleImage = (value: unknown): string | undefined => {
 export interface ArticleCoverInput {
     slug?: string
     title?: string
+    description?: string | null
+    seo_title?: string | null
+    seo_description?: string | null
+    updated_at?: string | null
     featured_image?: string | null
     featuredImage?: string | null
 }
+
+export const computeArticleOgHash = (article: ArticleCoverInput): string =>
+    computeOgVersionHash([
+        OG_DESIGN_VERSION,
+        article.slug || 'default',
+        article.title || '',
+        article.seo_description || article.description || '',
+        article.updated_at || '',
+    ])
+
 export const resolveArticleCover = (article: ArticleCoverInput) => {
+    const slug = (article.slug || '').trim()
+    const hash = computeArticleOgHash(article)
+    const socialSrc = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+        ? `/og/artikel/${slug}.png?v=${hash}`
+        : `/og/page/id/artikel.png?v=${hash}`
+
     const editorImage = safeArticleImage(article.featured_image || article.featuredImage)
     if (editorImage)
         return {
             src: editorImage,
-            socialSrc: editorImage,
+            socialSrc,
             alt: article.title || 'Gambar artikel',
+            socialAlt: article.title || 'Artikel CoreAsia',
             generated: false,
             srcset: undefined,
-            width: undefined,
-            height: undefined,
+            width: 1200,
+            height: 630,
         }
-    const [name, alt] = covers[article.slug || ''] || ['software-house', 'Ilustrasi perencanaan dan pengerjaan website']
+
+    const [name, alt] = covers[slug] || ['software-house', 'Ilustrasi perencanaan dan pengerjaan website']
     return {
         src: `/articles/${name}-1200.webp`,
-        socialSrc: `/social/articles/${name}.jpg`,
+        socialSrc,
         alt,
+        socialAlt: article.title || alt,
         generated: true,
         srcset: [480, 800, 1200].map((w) => `/articles/${name}-${w}.webp ${w}w`).join(', '),
         width: 1200,

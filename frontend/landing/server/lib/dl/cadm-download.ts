@@ -9,11 +9,13 @@
  * - Human browsers (including in-app webviews like FBAN/Instagram) receive `302 Found`
  *   straight to the official R2 installer or Google Play Store listing.
  */
-import { DOWNLOADS } from '~/utils/constants'
+import { CADM_PLATFORM_COPY, DOWNLOADS, type CadmDownloadPlatform } from '~/utils/constants'
+import { resolvePublicPageOgPath } from '~/utils/og-catalog'
+
+export type { CadmDownloadPlatform }
 
 const SITE_ORIGIN = 'https://coreasia.id'
 
-export type CadmDownloadPlatform = 'mac' | 'windows' | 'android'
 export type CadmRoutePrefix = '/dl' | '/en/dl'
 
 export interface CadmDownloadResolution {
@@ -36,7 +38,6 @@ const PREVIEW_BOT_UA_RE =
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const
 const ATTRIBUTION_KEYS = [...UTM_KEYS, 'ref'] as const
-const CADM_OG_IMAGE_PATH = '/social/articles/download-manager.jpg'
 
 const PLATFORM_ALIASES: Record<string, CadmDownloadPlatform> = {
   mac: 'mac',
@@ -49,39 +50,6 @@ const PLATFORM_ALIASES: Record<string, CadmDownloadPlatform> = {
   apk: 'android',
 }
 
-interface PlatformCopy {
-  titleId: string
-  descId: string
-  titleEn: string
-  descEn: string
-}
-
-const PLATFORM_COPY: Record<CadmDownloadPlatform, PlatformCopy> = {
-  mac: {
-    titleId: 'CADM - CoreAsia Download Manager untuk macOS',
-    descId:
-      'Unduh file besar di macOS Apple Silicon tetap stabil dan bisa disambung lagi saat koneksi terputus. Coba gratis 5 hari.',
-    titleEn: 'CADM - CoreAsia Download Manager for macOS',
-    descEn:
-      'Fast multi-connection download manager for macOS Apple Silicon with instant pause and resume. Free 5-day trial.',
-  },
-  windows: {
-    titleId: 'CADM - CoreAsia Download Manager untuk Windows',
-    descId:
-      'Unduh file besar di Windows 10/11 (64-bit) lebih cepat tanpa hak admin dan sambung lagi saat sinyal putus. Coba gratis 5 hari.',
-    titleEn: 'CADM - CoreAsia Download Manager for Windows',
-    descEn:
-      'Fast per-user download manager for Windows 10/11 (64-bit) with reliable pause and resume. Free 5-day trial.',
-  },
-  android: {
-    titleId: 'CADM - CoreAsia Download Manager untuk Android',
-    descId:
-      'Tersedia resmi di Google Play: unduhan 8 jalur paralel, Browser Grabber bebas iklan, dan pratinjau file bawaan.',
-    titleEn: 'CADM - CoreAsia Download Manager for Android',
-    descEn:
-      'Available on Google Play: 8-stream parallel downloads, ad-free Browser Grabber, and built-in file preview.',
-  },
-}
 
 function escapeHtml(raw: string): string {
   return raw
@@ -172,7 +140,7 @@ export function buildCadmLandingPreviewHtml(query: Record<string, unknown> = {})
   const shareUrl = `${SITE_ORIGIN}/en/cadm`
   const canonicalUrl = `${SITE_ORIGIN}/products/downloader?lang=en`
   const bodyHref = escapeHtml(`${SITE_ORIGIN}${buildEnCadmLandingTarget(query)}`)
-  const ogImage = `${SITE_ORIGIN}${CADM_OG_IMAGE_PATH}`
+  const ogImage = `${SITE_ORIGIN}${resolvePublicPageOgPath('/products/downloader', 'en')}`
 
   return [
     '<!doctype html>',
@@ -188,13 +156,15 @@ export function buildCadmLandingPreviewHtml(query: Record<string, unknown> = {})
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${desc}">`,
     `<meta property="og:image" content="${ogImage}">`,
-    '<meta property="og:image:type" content="image/jpeg">',
+    '<meta property="og:image:type" content="image/png">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
+    `<meta property="og:image:alt" content="${title}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${title}">`,
     `<meta name="twitter:description" content="${desc}">`,
     `<meta name="twitter:image" content="${ogImage}">`,
+    `<meta name="twitter:image:alt" content="${title}">`,
     `</head><body><p><a href="${bodyHref}">${title}</a></p></body></html>`,
   ].join('')
 }
@@ -231,7 +201,7 @@ export function buildCadmPreviewHtml(
       : typeof queryOrIsEn === 'boolean'
         ? queryOrIsEn
         : firstQueryString(queryOrIsEn.lang).toLowerCase() === 'en'
-  const copy = PLATFORM_COPY[platform]
+  const copy = CADM_PLATFORM_COPY[platform]
   const title = escapeHtml(isEn ? copy.titleEn : copy.titleId)
   const desc = escapeHtml(isEn ? copy.descEn : copy.descId)
   const langAttr = isEn ? 'en' : 'id'
@@ -242,7 +212,7 @@ export function buildCadmPreviewHtml(
       ? `${SITE_ORIGIN}/en/dl/${platform}`
       : `${SITE_ORIGIN}/dl/${platform}${langSuffix}`
   const productUrl = `${SITE_ORIGIN}/products/downloader${langSuffix}`
-  const ogImage = `${SITE_ORIGIN}${CADM_OG_IMAGE_PATH}`
+  const ogImage = `${SITE_ORIGIN}${resolvePublicPageOgPath(`/dl/${platform}`, langAttr)}`
 
   return [
     '<!doctype html>',
@@ -258,13 +228,15 @@ export function buildCadmPreviewHtml(
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${desc}">`,
     `<meta property="og:image" content="${ogImage}">`,
-    '<meta property="og:image:type" content="image/jpeg">',
+    '<meta property="og:image:type" content="image/png">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
+    `<meta property="og:image:alt" content="${title}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${title}">`,
     `<meta name="twitter:description" content="${desc}">`,
     `<meta name="twitter:image" content="${ogImage}">`,
+    `<meta name="twitter:image:alt" content="${title}">`,
     `</head><body><p><a href="${productUrl}">${title}</a></p></body></html>`,
   ].join('')
 }

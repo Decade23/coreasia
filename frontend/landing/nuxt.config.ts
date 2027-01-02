@@ -4,20 +4,53 @@
    tests/konsol/csp.test.ts. */
 import { HEADER_KEAMANAN_DASAR, HEADER_KONSOL } from './server/lib/konsol/header'
 /* Tembolok /_nuxt di Vercel: lihat kait 'nitro:init' di bawah. */
+import { copyFileSync, mkdirSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { amankanTembolokAset } from './server/lib/aset/rute-vercel'
+import { BRAND_ASSETS, COMPANY, CONTACT, STRUCTURED_SAME_AS } from './utils/constants'
+import { ALL_PRERENDERED_OG_PAGE_ROUTES } from './utils/og-catalog'
+import { publicCanonical, publicLocales } from './utils/public-seo'
 import { skripPulihChunk } from './utils/pulih-chunk'
-
 import { websiteChatOrigin } from './utils/website-chat'
+
+const RESVG_WASM_SRC = resolve('./node_modules/@resvg/resvg-wasm/index_bg.wasm')
+const RESVG_STAGE_DEST = resolve('./server/assets/og/resvg-wasm.bin')
+const stageResvgWasm = () => {
+    mkdirSync(resolve('./server/assets/og'), { recursive: true })
+    copyFileSync(RESVG_WASM_SRC, RESVG_STAGE_DEST)
+}
+stageResvgWasm()
 const CHAT_ORIGIN = websiteChatOrigin(process.env.NUXT_PUBLIC_CHATWOOT_BASE_URL || '', process.env.NUXT_PUBLIC_CHATWOOT_ALLOW_LOCAL === 'true')
 const CHAT_SOURCE = CHAT_ORIGIN ? ' ' + CHAT_ORIGIN : ''
 const CHAT_SOCKET = CHAT_ORIGIN ? ' ' + CHAT_ORIGIN.replace(/^http/, 'ws') : ''
+const DEV_GATEWAY_SOURCE = process.env.NODE_ENV !== 'production' ? ' http://localhost:8084' : ''
 
 const ASSET_VERSION = '20260522-1'
+const SITE_RELEASE_LASTMOD = '2027-01-02'
 const SITE_URL = process.env.NUXT_PUBLIC_SITE_URL || process.env.SITE_URL || 'https://coreasia.id'
 const asset = (path: string): string => `${path}?v=${ASSET_VERSION}`
 const absoluteSiteAsset = (path: string): string => new URL(path, SITE_URL).toString()
+
+const staticSitemapUrl = (loc: string, changefreq: 'weekly' | 'monthly' = 'monthly', priority = 0.7) => {
+    const locales = publicLocales(loc)
+    return {
+        loc,
+        lastmod: SITE_RELEASE_LASTMOD,
+        changefreq,
+        priority,
+        alternatives: [
+            ...locales.map((l) => ({
+                hreflang: l === 'en' ? 'en-US' : 'id-ID',
+                href: publicCanonical(SITE_URL, loc, l, locales),
+            })),
+            {
+                hreflang: 'x-default',
+                href: publicCanonical(SITE_URL, loc, 'id', locales),
+            },
+        ],
+    }
+}
 
 export default defineNuxtConfig({
     compatibilityDate: '2025-02-04',
@@ -58,18 +91,54 @@ export default defineNuxtConfig({
     ogImage: { enabled: false },
     sourcemap: { server: false, client: false },
     robots: {
-        disallow: ['/console', '/console/', '/register', '/maintenance', '/404', '/500', '/preview', '/preview/'],
-        allow: [
-            '/favicon.ico',
-            '/logo.svg',
-            '/favicons/',
-            '/icons/',
-            '/logos/',
-            '/social/',
-            '/artikel/',
-            '/layanan/',
-            '/products/',
-            '/downloader/',
+        disallowNonIndexableRoutes: false,
+        groups: [
+            {
+                userAgent: [
+                    '*',
+                    'GPTBot',
+                    'OAI-SearchBot',
+                    'ChatGPT-User',
+                    'PerplexityBot',
+                    'ClaudeBot',
+                    'anthropic-ai',
+                    'Google-Extended',
+                    'Applebot-Extended',
+                ],
+                allow: [
+                    '/llms.txt',
+                    '/og/',
+                    '/api/public/',
+                    '/artikel/',
+                    '/layanan/',
+                    '/products/',
+                    '/downloader/',
+                    '/privasi/',
+                    '/lisensi/',
+                    '/portfolio/',
+                    '/social/',
+                    '/logos/',
+                    '/favicons/',
+                    '/icons/',
+                    '/favicon.ico',
+                    '/logo.svg',
+                ],
+                disallow: [
+                    '/console',
+                    '/console/',
+                    '/register',
+                    '/maintenance',
+                    '/404',
+                    '/500',
+                    '/preview',
+                    '/preview/',
+                    '/downloader/checkout',
+                    '/downloader/recover',
+                    '/api/admin/',
+                    '/api/cashflow/',
+                    '/api/gw/',
+                ],
+            },
         ],
     },
     sitemap: {
@@ -84,33 +153,47 @@ export default defineNuxtConfig({
         // membaca gateway (lihat server/api/__sitemap__/urls.ts).
         sources: ['/api/__sitemap__/urls'],
         urls: [
-            { loc: '/', changefreq: 'weekly', priority: 1.0 },
-            { loc: '/layanan', changefreq: 'monthly', priority: 0.9 },
-            { loc: '/portfolio/leadku-crm-tim-penjualan' },
-            { loc: '/portfolio/pantau-monitoring-website' },
-            { loc: '/products', changefreq: 'weekly', priority: 0.9 },
-            { loc: '/products/pantau', changefreq: 'weekly', priority: 0.82 },
-            { loc: '/products/leadku', changefreq: 'weekly', priority: 0.82 },
-            { loc: '/products/downloader', changefreq: 'weekly', priority: 0.85 },
-            { loc: '/products/downloader?lang=en', changefreq: 'weekly', priority: 0.85 },
-            { loc: '/downloader/faq', changefreq: 'monthly', priority: 0.72 },
-            { loc: '/downloader/changelog', changefreq: 'weekly', priority: 0.68 },
-            { loc: '/products/mounter', changefreq: 'weekly', priority: 0.85 },
-            { loc: '/products/lms', changefreq: 'monthly', priority: 0.72 },
-            { loc: '/products/build', changefreq: 'monthly', priority: 0.72 },
-            { loc: '/layanan/jasa-pembuatan-website', changefreq: 'weekly', priority: 0.9 },
-            { loc: '/layanan/jasa-pembuatan-aplikasi-web', changefreq: 'weekly', priority: 0.84 },
-            { loc: '/layanan/web-monitoring-dashboard', changefreq: 'weekly', priority: 0.84 },
-            { loc: '/layanan/sistem-pelaporan-k3', changefreq: 'weekly', priority: 0.84 },
-            { loc: '/layanan/sistem-informasi-klinik', changefreq: 'weekly', priority: 0.84 },
-            { loc: '/layanan/sistem-manajemen-transaksi', changefreq: 'weekly', priority: 0.84 },
-            { loc: '/pricing', changefreq: 'weekly', priority: 0.8 },
-            { loc: '/partnerships', changefreq: 'monthly', priority: 0.72 },
-            { loc: '/portfolio', changefreq: 'monthly', priority: 0.72 },
-            { loc: '/about', changefreq: 'monthly', priority: 0.75 },
-            { loc: '/contact', changefreq: 'monthly', priority: 0.72 },
-            { loc: '/faq', changefreq: 'monthly', priority: 0.65 },
-            { loc: '/artikel', changefreq: 'weekly', priority: 0.8 },
+            staticSitemapUrl('/', 'weekly', 1.0),
+            staticSitemapUrl('/layanan', 'monthly', 0.9),
+            staticSitemapUrl('/portfolio/leadku-crm-tim-penjualan', 'monthly', 0.72),
+            staticSitemapUrl('/portfolio/pantau-monitoring-website', 'monthly', 0.72),
+            staticSitemapUrl('/products', 'weekly', 0.9),
+            staticSitemapUrl('/products/pantau', 'weekly', 0.82),
+            staticSitemapUrl('/products/leadku', 'weekly', 0.82),
+            staticSitemapUrl('/products/downloader', 'weekly', 0.85),
+            { loc: '/products/downloader?lang=en', lastmod: SITE_RELEASE_LASTMOD, changefreq: 'weekly', priority: 0.85 },
+            staticSitemapUrl('/downloader/faq', 'monthly', 0.72),
+            staticSitemapUrl('/downloader/changelog', 'weekly', 0.68),
+            staticSitemapUrl('/downloader/privacy', 'monthly', 0.6),
+            staticSitemapUrl('/downloader/terms', 'monthly', 0.6),
+            staticSitemapUrl('/downloader/refund', 'monthly', 0.6),
+            staticSitemapUrl('/products/mounter', 'weekly', 0.85),
+            staticSitemapUrl('/products/beres', 'weekly', 0.8),
+            staticSitemapUrl('/products/lms', 'monthly', 0.72),
+            staticSitemapUrl('/products/build', 'monthly', 0.72),
+            staticSitemapUrl('/solutions/venture', 'monthly', 0.72),
+            staticSitemapUrl('/layanan/jasa-pembuatan-website', 'weekly', 0.9),
+            staticSitemapUrl('/layanan/jasa-pembuatan-aplikasi-web', 'weekly', 0.84),
+            staticSitemapUrl('/layanan/web-monitoring-dashboard', 'weekly', 0.84),
+            staticSitemapUrl('/layanan/sistem-pelaporan-k3', 'weekly', 0.84),
+            staticSitemapUrl('/layanan/sistem-informasi-klinik', 'weekly', 0.84),
+            staticSitemapUrl('/layanan/sistem-manajemen-transaksi', 'weekly', 0.84),
+            staticSitemapUrl('/pricing', 'weekly', 0.8),
+            staticSitemapUrl('/partnerships', 'monthly', 0.72),
+            staticSitemapUrl('/portfolio', 'monthly', 0.72),
+            staticSitemapUrl('/about', 'monthly', 0.75),
+            staticSitemapUrl('/contact', 'monthly', 0.72),
+            staticSitemapUrl('/faq', 'monthly', 0.65),
+            staticSitemapUrl('/artikel', 'weekly', 0.8),
+            staticSitemapUrl('/privasi', 'monthly', 0.65),
+            staticSitemapUrl('/privasi/rapikontak', 'monthly', 0.65),
+            staticSitemapUrl('/privasi/berkaskilat', 'monthly', 0.65),
+            staticSitemapUrl('/privasi/cetakkilat', 'monthly', 0.65),
+            staticSitemapUrl('/lisensi', 'monthly', 0.6),
+            staticSitemapUrl('/lisensi/berkaskilat', 'monthly', 0.6),
+            staticSitemapUrl('/privacy-policy', 'monthly', 0.6),
+            staticSitemapUrl('/coreasia-pages/privacy', 'monthly', 0.55),
+            staticSitemapUrl('/terms', 'monthly', 0.6),
         ],
     },
     css: ['~/assets/css/main.css', '~/assets/css/cashflow-tema.css'],
@@ -141,9 +224,8 @@ export default defineNuxtConfig({
     ],
     site: {
         url: SITE_URL,
-        name: 'CoreAsia Teknologi',
-        description:
-            'Mitra teknologi strategis dengan ekosistem produk digital untuk sertifikasi, monitoring web, CRM, dan kemitraan pertumbuhan.',
+        name: COMPANY.name,
+        description: COMPANY.description,
         defaultLocale: 'id',
     },
     app: {
@@ -242,20 +324,22 @@ export default defineNuxtConfig({
                 // dimensi 500x500 (kartu kotak) untuk gambar 1200x630. Seluruh metadata
                 // gambar sosial kini disetel satu paket di composables/useCoreSeo.ts.
                 { name: 'twitter:card', content: 'summary_large_image' },
-                {
-                    name: 'twitter:image',
-                    content: absoluteSiteAsset('/social/twitter-card.webp'),
-                },
-                {
-                    name: 'twitter:image:alt',
-                    content: 'CoreAsia Teknologi preview',
-                },
             ],
-            titleTemplate: '%s - CoreAsia Teknologi',
+            titleTemplate: '%s',
         },
     },
     schemaOrg: {
-        identity: 'Organization',
+        identity: {
+            type: 'Organization',
+            name: COMPANY.name,
+            legalName: COMPANY.legalName,
+            alternateName: COMPANY.shortName,
+            url: SITE_URL,
+            logo: absoluteSiteAsset(BRAND_ASSETS.logo),
+            email: CONTACT.email,
+            telephone: `+${CONTACT.whatsapp}`,
+            sameAs: [...STRUCTURED_SAME_AS],
+        },
     },
 
     fonts: {
@@ -334,6 +418,7 @@ export default defineNuxtConfig({
         timing: false,
         prerender: {
             concurrency: 1,
+            routes: ALL_PRERENDERED_OG_PAGE_ROUTES,
         },
     },
     hooks: {
@@ -343,7 +428,11 @@ export default defineNuxtConfig({
            (alasan dan bentuknya di server/lib/aset/rute-vercel.ts). Kalau
            susunan rute preset berubah, build GAGAL dengan pesan jelas:
            lebih baik rilis tertahan daripada 404 kembali bisa disimpan. */
+        'nitro:build:before'() {
+            stageResvgWasm()
+        },
         'nitro:init'(nitro) {
+            stageResvgWasm()
             nitro.hooks.hook('compiled', async () => {
                 if (!nitro.options.preset.startsWith('vercel')) return
                 const berkas = resolve(nitro.options.output.dir, 'config.json')
@@ -398,7 +487,7 @@ export default defineNuxtConfig({
                 // mengizinkan skrip blob apa pun berjalan di seluruh halaman, jalur
                 // eskalasi XSS yang klasik; membatasinya di worker-src menutup risiko
                 // itu dan hanya menyentuh worker.
-                'Content-Security-Policy': `default-src 'self'; script-src 'self' 'unsafe-inline'${CHAT_SOURCE} https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: https://www.google.com https://www.google.co.id https://www.google.com.sg https://www.google.com.my https://www.google.com.au https://www.google.co.uk https://www.google.ca https://www.google.de https://www.google.co.in https://www.google.co.jp; media-src 'self' https://assets.coreasia.id; font-src 'self' https://fonts.gstatic.com; connect-src 'self'${CHAT_SOURCE}${CHAT_SOCKET} http://localhost:8084 https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://stats.g.doubleclick.net https://www.google.com https://www.google.co.id https://www.google.com.sg https://www.google.com.my https://www.google.com.au https://www.google.co.uk https://www.google.ca https://www.google.de https://www.google.co.in https://www.google.co.jp https://*.coreasia.id https://api.coreasia.id https://fjoiivcyrznawbbnkkmn.supabase.co; frame-src 'self'${CHAT_SOURCE} https://www.googletagmanager.com https://td.doubleclick.net; frame-ancestors 'self'`,
+                'Content-Security-Policy': `default-src 'self'; script-src 'self' 'unsafe-inline'${CHAT_SOURCE} https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: https://www.google.com https://www.google.co.id https://www.google.com.sg https://www.google.com.my https://www.google.com.au https://www.google.co.uk https://www.google.ca https://www.google.de https://www.google.co.in https://www.google.co.jp; media-src 'self' https://assets.coreasia.id; font-src 'self' https://fonts.gstatic.com; connect-src 'self'${CHAT_SOURCE}${CHAT_SOCKET}${DEV_GATEWAY_SOURCE} https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://stats.g.doubleclick.net https://www.google.com https://www.google.co.id https://www.google.com.sg https://www.google.com.my https://www.google.com.au https://www.google.co.uk https://www.google.ca https://www.google.de https://www.google.co.in https://www.google.co.jp https://*.coreasia.id https://api.coreasia.id https://fjoiivcyrznawbbnkkmn.supabase.co; frame-src 'self'${CHAT_SOURCE} https://www.googletagmanager.com https://td.doubleclick.net; frame-ancestors 'self'`,
             },
         },
         /* Halaman pratinjau untuk calon klien (lampiran proposal). Berdiri
@@ -524,7 +613,22 @@ export default defineNuxtConfig({
         '/console': { ssr: false, index: false, robots: false, headers: HEADER_KONSOL },
         '/console/**': { ssr: false, index: false, robots: false, headers: HEADER_KONSOL },
         '/register': { ssr: true },
-        // API routes shouldn't be cached
-        '/api/**': { cors: true },
+        '/og/page/**': {
+            headers: {
+                ...HEADER_KEAMANAN_DASAR,
+                'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+                'X-Robots-Tag': 'index, follow, max-image-preview:large',
+            },
+        },
+        // API routes shouldn't be cached or indexed
+        '/api/**': {
+            cors: true,
+            index: false,
+            robots: false,
+            headers: {
+                ...HEADER_KEAMANAN_DASAR,
+                'X-Robots-Tag': 'noindex, nofollow',
+            },
+        },
     },
 })

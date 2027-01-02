@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BRAND_ASSETS, COMPANY, CONTACT, LINKS, PRIMARY_SITE_LINKS, STRUCTURED_SAME_AS } from '~/utils/constants'
 import type { CoreContent } from '~/utils/content'
+import { resolvePublicPageOgPath } from '~/utils/og-catalog'
 import { useCoreI18n } from '~/composables/useCoreI18n'
 import { useAnalytics } from '~/composables/useAnalytics'
 
@@ -63,27 +64,20 @@ onMounted(() => {
     showHeroScene.value = !prefersLiteHero
 })
 
-useCoreSeo({
+useCoreSeo(() => ({
     title: t('home.title') as string,
     description: t('home.description') as string,
     path: '/',
-})
+}))
 
 useSchemaOrg([
     defineWebPage({
         name: 'CoreAsia Product Ecosystem',
     }),
-    defineOrganization({
-        name: COMPANY.name,
-        alternateName: COMPANY.shortName,
-        url: siteOrigin.value,
-        logo: siteAsset(BRAND_ASSETS.logo),
-        sameAs: structuredSameAs,
-    }),
 ])
 
 // LocalBusiness schema for Google Business Profile
-useHead({
+useHead(() => ({
     script: [
         {
             type: 'application/ld+json',
@@ -95,7 +89,7 @@ useHead({
                 alternateName: COMPANY.shortName,
                 url: siteOrigin.value,
                 logo: siteAsset(BRAND_ASSETS.logo),
-                image: siteAsset(BRAND_ASSETS.socialImage),
+                image: siteAsset(resolvePublicPageOgPath('/', locale.value)),
                 description: t('home.description') as string,
                 telephone: `+${CONTACT.whatsapp}`,
                 email: CONTACT.email,
@@ -142,22 +136,6 @@ useHead({
             type: 'application/ld+json',
             innerHTML: JSON.stringify({
                 '@context': 'https://schema.org',
-                '@type': 'WebSite',
-                '@id': `${siteOrigin.value}/#website`,
-                url: siteOrigin.value,
-                name: COMPANY.name,
-                alternateName: COMPANY.shortName,
-                description: t('home.description') as string,
-                publisher: {
-                    '@id': `${siteOrigin.value}/#business`,
-                },
-                inLanguage: ['id-ID', 'en-US'],
-            }),
-        },
-        {
-            type: 'application/ld+json',
-            innerHTML: JSON.stringify({
-                '@context': 'https://schema.org',
                 '@graph': primarySiteLinks.value.map((item) => ({
                     '@type': 'SiteNavigationElement',
                     '@id': `${item.url}#site-navigation`,
@@ -167,7 +145,7 @@ useHead({
             }),
         },
     ],
-})
+}))
 </script>
 
 <template>

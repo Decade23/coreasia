@@ -1,5 +1,11 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
-import { publicCanonical, publicLocales, publicSocialImages } from '~/utils/public-seo'
+import { resolvePublicPageOgPath } from '~/utils/og-catalog'
+import {
+    formatCoreDocumentTitle,
+    normalizePublicPath,
+    publicCanonical,
+    publicLocales,
+} from '~/utils/public-seo'
 
 export interface CoreSeoOptions {
     title: MaybeRefOrGetter<string>
@@ -25,30 +31,45 @@ export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
         const options = toValue(input)
         const title = toValue(options.title)
         const description = toValue(options.description)
-        const path = toValue(options.path) || route.path || '/'
+        const path = normalizePublicPath(toValue(options.path) || route.path || '/')
         const imageAlt = toValue(options.imageAlt)
         const available = publicLocales(path)
         const language = available.includes(locale.value) ? locale.value : 'id'
         const canonical = publicCanonical(origin.value, path, language, available)
-        const image = options.image || publicSocialImages[path] || '/social/og-image.png'
+        const rawTitle = (title || '').trim() || 'CoreAsia Teknologi'
+        const documentTitle = formatCoreDocumentTitle(rawTitle)
+        const imagePath = options.image || resolvePublicPageOgPath(path, language)
+        const cleanImagePath = imagePath.split(/[?#]/)[0] || ''
         const absolute = (asset: string) => new URL(asset, origin.value).href
-        const knownImage = !options.image || /^\/(?:articles\/[-a-z]+-1200\.webp|social\/articles\/[-a-z]+\.jpg)$/.test(image)
+        const knownOgCard =
+            !options.image
+            || cleanImagePath.startsWith('/og/')
+            || /^\/(?:articles\/[-a-z]+-1200\.webp|social\/articles\/[-a-z]+\.jpg)$/.test(cleanImagePath)
+        const type =
+            options.ogImageType
+            || (cleanImagePath.endsWith('.webp')
+                ? 'image/webp'
+                : cleanImagePath.endsWith('.png')
+                  ? 'image/png'
+                  : /\.jpe?g$/i.test(cleanImagePath)
+                    ? 'image/jpeg'
+                    : undefined)
         return {
             ...options,
             title,
             description,
             imageAlt,
+            rawTitle,
+            documentTitle,
             path,
             available,
             language,
             canonical,
-            image: absolute(image),
-            twitter: absolute(options.twitterImage || image),
-            width: options.ogImageWidth || (knownImage ? 1200 : undefined),
-            height: options.ogImageHeight || (knownImage ? 630 : undefined),
-            type:
-                options.ogImageType ||
-                (image.endsWith('.webp') ? 'image/webp' : image.endsWith('.png') ? 'image/png' : /\.jpe?g$/.test(image) ? 'image/jpeg' : undefined),
+            image: absolute(imagePath),
+            twitter: absolute(options.twitterImage || imagePath),
+            width: options.ogImageWidth || (knownOgCard ? 1200 : undefined),
+            height: options.ogImageHeight || (knownOgCard ? 630 : undefined),
+            type,
             robots: options.noindex ? 'noindex, nofollow' : options.robots || 'index, follow, max-image-preview:large',
         }
     })
@@ -71,11 +92,11 @@ export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
         meta: seo.value.type ? [{ property: 'og:image:type', content: seo.value.type }] : [],
     }))
     useSeoMeta({
-        title: () => seo.value.title,
+        title: () => seo.value.documentTitle,
         description: () => seo.value.description,
         robots: () => seo.value.robots,
         googlebot: () => seo.value.robots,
-        ogTitle: () => seo.value.title,
+        ogTitle: () => seo.value.rawTitle,
         ogDescription: () => seo.value.description,
         ogType: () => seo.value.ogType || 'website',
         ogUrl: () => canonicalUrl.value,
@@ -85,11 +106,11 @@ export const useCoreSeo = (input: MaybeRefOrGetter<CoreSeoOptions>): void => {
         ogImageSecureUrl: () => (seo.value.image.startsWith('https:') ? seo.value.image : undefined),
         ogImageWidth: () => seo.value.width,
         ogImageHeight: () => seo.value.height,
-        ogImageAlt: () => seo.value.imageAlt || seo.value.title,
+        ogImageAlt: () => seo.value.imageAlt || seo.value.rawTitle,
         twitterCard: 'summary_large_image',
-        twitterTitle: () => seo.value.title,
+        twitterTitle: () => seo.value.rawTitle,
         twitterDescription: () => seo.value.description,
         twitterImage: () => seo.value.twitter,
-        twitterImageAlt: () => seo.value.imageAlt || seo.value.title,
+        twitterImageAlt: () => seo.value.imageAlt || seo.value.rawTitle,
     })
 }

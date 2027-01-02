@@ -57,14 +57,10 @@ const label = computed(() =>
 
 const tautanLokal = (path: string) => (isEn.value ? { path, query: { lang: 'en' } } : { path })
 
-useCoreSeo({
-    title: initialData.judul,
-    description: initialData.ringkasan,
-    path: `/lisensi/${slug.value}`,
-})
-
-useHead(() => ({
+useCoreSeo(() => ({
     title: data.value.judul,
+    description: data.value.ringkasan,
+    path: `/lisensi/${slug.value}`,
 }))
 </script>
 
