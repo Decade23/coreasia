@@ -6,6 +6,7 @@ import { Resvg, initWasm } from '@resvg/resvg-wasm'
 const MAX_CONCURRENT_RENDERS = 2
 const MAX_LRU_ENTRIES = 64
 const MAX_PNG_BYTES = 98_000
+const illustrationDataUriCache = new Map<string, string>()
 
 const PNG_SIGNATURE = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
@@ -208,7 +209,25 @@ const setLru = (key: string, value: Uint8Array): void => {
     pngLruCache.set(key, value)
 }
 
-export const renderOgPng = async (svg: string, lruKey?: string): Promise<Uint8Array> => {
+export const loadArticleIllustrationDataUri = async (illustrationName?: string): Promise<string | undefined> => {
+    if (!illustrationName || !/^[a-z0-9-]+$/.test(illustrationName)) return undefined
+    const cached = illustrationDataUriCache.get(illustrationName)
+    if (cached) return cached
+    try {
+        const bytes = await loadNitroOrDiskAsset(
+            'assets:server',
+            `og:articles:${illustrationName}.jpg`,
+            `public/social/articles/${illustrationName}.jpg`,
+        )
+        const dataUri = `data:image/jpeg;base64,${Buffer.from(bytes).toString('base64')}`
+        illustrationDataUriCache.set(illustrationName, dataUri)
+        return dataUri
+    } catch {
+        return undefined
+    }
+}
+
+export const renderOgPng = async (svg: string, lruKey?: string, maxPngBytes = MAX_PNG_BYTES): Promise<Uint8Array> => {
     if (lruKey) {
         const hit = getLru(lruKey)
         if (hit) return hit
@@ -234,10 +253,10 @@ export const renderOgPng = async (svg: string, lruKey?: string): Promise<Uint8Ar
             rendered = resvg.render()
             const { pixels, width, height } = rendered
             let pngBytes = encodeOpaqueRgbPng(pixels, width, height, 0xff)
-            if (pngBytes.byteLength >= MAX_PNG_BYTES) {
+            if (pngBytes.byteLength >= maxPngBytes) {
                 pngBytes = encodeOpaqueRgbPng(pixels, width, height, 0xfe)
             }
-            if (pngBytes.byteLength >= MAX_PNG_BYTES) {
+            if (pngBytes.byteLength >= maxPngBytes) {
                 pngBytes = encodeOpaqueRgbPng(pixels, width, height, 0xfc)
             }
             if (lruKey) setLru(lruKey, pngBytes)

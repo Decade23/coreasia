@@ -1,4 +1,4 @@
-export const OG_DESIGN_VERSION = '20270102-1'
+export const OG_DESIGN_VERSION = '20270102-2'
 
 export const normalizePublicPath = (rawPath: string): string => {
     const base = (rawPath || '/').split(/[?#]/)[0]?.trim() || '/'

@@ -165,12 +165,17 @@ describe('SVG OG card builder & WASM rasterizer routes', () => {
     expect(outageCmsRes.headers.get('cache-control')).toBe('no-store')
     expect(outageCmsRes.headers.get('retry-after')).toBe('30')
 
-    // 5) Gateway outage on authored seed slug serves PNG with short 60s TTL
+    // 5) Gateway outage on authored seed slug serves split-illustration PNG (< 250 KB) with short 60s TTL
     const outageSeedRes = await webHandler(
       new Request('http://localhost/og/artikel/panduan-memilih-software-house-indonesia.png'),
     )
     expect(outageSeedRes.status).toBe(200)
     expect(outageSeedRes.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=60')
+    const seedPngInfo = inspectPng(new Uint8Array(await outageSeedRes.arrayBuffer()))
+    expect(seedPngInfo.width).toBe(1200)
+    expect(seedPngInfo.height).toBe(630)
+    expect(seedPngInfo.byteLength).toBeGreaterThan(pngInfo.byteLength)
+    expect(seedPngInfo.byteLength).toBeLessThan(250_000)
   })
 
   it('serves llmstxt.org Markdown on GET /llms.txt and lowers CDN TTL when gateway is degraded', async () => {

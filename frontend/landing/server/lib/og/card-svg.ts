@@ -4,6 +4,7 @@ export interface OgCardSpec {
     subtitle: string
     chips: string[]
     footerPath: string
+    illustrationDataUri?: string
 }
 
 export const escapeXml = (input: string): string =>
@@ -113,26 +114,35 @@ export const wrapWeightedLines = (rawText: string, maxUnits: number, maxLines: n
     return lines.slice(0, maxLines)
 }
 
+const isSafeEmbeddedImageDataUri = (uri?: string): uri is string =>
+    typeof uri === 'string' && /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(uri)
+
 export const buildOgCardSvg = (spec: OgCardSpec): string => {
     const cleanKicker = sanitizeOgText(spec.kicker || 'COREASIA').toUpperCase().slice(0, 38)
     const cleanTitle = sanitizeOgText(spec.title || 'CoreAsia Teknologi')
     const cleanSubtitle = sanitizeOgText(spec.subtitle || '')
     const cleanFooter = sanitizeOgText(spec.footerPath || 'coreasia.id')
+    const hasIllustration = isSafeEmbeddedImageDataUri(spec.illustrationDataUri)
 
     const totalTitleUnits = measureWeightedUnits(cleanTitle)
-    const titleLayout =
-        totalTitleUnits <= 46
-            ? { fontSize: 54, lineHeight: 64, maxUnits: 24 }
-            : totalTitleUnits <= 82
-              ? { fontSize: 46, lineHeight: 56, maxUnits: 29 }
-              : { fontSize: 40, lineHeight: 50, maxUnits: 34 }
+    const titleLayout = hasIllustration
+        ? totalTitleUnits <= 34
+            ? { fontSize: 44, lineHeight: 54, maxUnits: 19, maxLines: 3, startY: 184, subGap: 44, subFontSize: 19, subLineHeight: 27, subMaxUnits: 34 }
+            : totalTitleUnits <= 64
+              ? { fontSize: 38, lineHeight: 47, maxUnits: 22, maxLines: 3, startY: 180, subGap: 42, subFontSize: 19, subLineHeight: 27, subMaxUnits: 34 }
+              : { fontSize: 33, lineHeight: 42, maxUnits: 25.5, maxLines: 4, startY: 172, subGap: 38, subFontSize: 18, subLineHeight: 26, subMaxUnits: 36 }
+        : totalTitleUnits <= 46
+          ? { fontSize: 54, lineHeight: 64, maxUnits: 24, maxLines: 3, startY: 188, subGap: 52, subFontSize: 22, subLineHeight: 32, subMaxUnits: 52 }
+          : totalTitleUnits <= 82
+            ? { fontSize: 46, lineHeight: 56, maxUnits: 29, maxLines: 3, startY: 188, subGap: 52, subFontSize: 22, subLineHeight: 32, subMaxUnits: 52 }
+            : { fontSize: 40, lineHeight: 50, maxUnits: 34, maxLines: 3, startY: 188, subGap: 52, subFontSize: 22, subLineHeight: 32, subMaxUnits: 52 }
 
-    const titleLines = wrapWeightedLines(cleanTitle, titleLayout.maxUnits, 3)
+    const titleLines = wrapWeightedLines(cleanTitle, titleLayout.maxUnits, titleLayout.maxLines)
     const effectiveTitleLines = titleLines.length ? titleLines : ['CoreAsia Teknologi']
 
-    const subStartY = 188 + (effectiveTitleLines.length - 1) * titleLayout.lineHeight + 52
-    const subMaxLines = subStartY + 34 <= 496 ? 2 : 1
-    const subLines = cleanSubtitle ? wrapWeightedLines(cleanSubtitle, 52, subMaxLines) : []
+    const subStartY = titleLayout.startY + (effectiveTitleLines.length - 1) * titleLayout.lineHeight + titleLayout.subGap
+    const subMaxLines = subStartY + titleLayout.subLineHeight <= 492 ? 2 : subStartY <= 492 ? 1 : 0
+    const subLines = cleanSubtitle && subMaxLines > 0 ? wrapWeightedLines(cleanSubtitle, titleLayout.subMaxUnits, subMaxLines) : []
 
     const pillWidth = Math.min(540, Math.max(120, Math.round(measureWeightedUnits(cleanKicker) * 10.5 + 38)))
     const pillX = 1136 - pillWidth
@@ -154,16 +164,25 @@ export const buildOgCardSvg = (spec: OgCardSpec): string => {
     const renderedTitle = effectiveTitleLines
         .map(
             (line, idx) =>
-                `<text x="64" y="${188 + idx * titleLayout.lineHeight}" font-family="Plus Jakarta Sans" font-weight="700" font-size="${titleLayout.fontSize}" fill="#F8FAFC">${escapeXml(line)}</text>`,
+                `<text x="64" y="${titleLayout.startY + idx * titleLayout.lineHeight}" font-family="Plus Jakarta Sans" font-weight="700" font-size="${titleLayout.fontSize}" fill="#F8FAFC">${escapeXml(line)}</text>`,
         )
         .join('')
 
     const renderedSubtitle = subLines
         .map(
             (line, idx) =>
-                `<text x="64" y="${subStartY + idx * 32}" font-family="Plus Jakarta Sans" font-weight="600" font-size="22" fill="#94A3B8">${escapeXml(line)}</text>`,
+                `<text x="64" y="${subStartY + idx * titleLayout.subLineHeight}" font-family="Plus Jakarta Sans" font-weight="600" font-size="${titleLayout.subFontSize}" fill="#94A3B8">${escapeXml(line)}</text>`,
         )
         .join('')
+
+    // Concentric 4px-grid tonal frame (R_outer 24 = R_inner 16 + padding 8) preserving 1200:630 aspect ratio (440x232).
+    const illustrationPanel = hasIllustration
+        ? [
+              '<rect x="680" y="184" width="456" height="248" rx="24" fill="url(#ca-panel-surface)"/>',
+              '<rect x="688" y="192" width="440" height="232" rx="16" fill="#F8FAFC"/>',
+              `<image x="688" y="192" width="440" height="232" preserveAspectRatio="xMidYMid slice" clip-path="url(#ca-art-clip)" href="${spec.illustrationDataUri}"/>`,
+          ].join('')
+        : ''
 
     return [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">',
@@ -181,6 +200,13 @@ export const buildOgCardSvg = (spec: OgCardSpec): string => {
         '<stop offset="0" stop-color="#1BC49E" stop-opacity="0.14"/>',
         '<stop offset="1" stop-color="#070A11" stop-opacity="0"/>',
         '</radialGradient>',
+        '<linearGradient id="ca-panel-surface" x1="908" y1="184" x2="908" y2="432" gradientUnits="userSpaceOnUse">',
+        '<stop offset="0" stop-color="#1E293B" stop-opacity="0.92"/>',
+        '<stop offset="1" stop-color="#0F172A" stop-opacity="0.88"/>',
+        '</linearGradient>',
+        '<clipPath id="ca-art-clip">',
+        '<rect x="688" y="192" width="440" height="232" rx="16"/>',
+        '</clipPath>',
         '</defs>',
         '<rect width="1200" height="630" fill="#070A11"/>',
         '<rect width="1200" height="630" fill="url(#ca-glow-gold)"/>',
@@ -205,6 +231,7 @@ export const buildOgCardSvg = (spec: OgCardSpec): string => {
         `<text x="${pillX + Math.round(pillWidth / 2)}" y="79" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="600" font-size="14" letter-spacing="1.4" fill="#FFD670">${escapeXml(cleanKicker)}</text>`,
         renderedTitle,
         renderedSubtitle,
+        illustrationPanel,
         '<line x1="64" y1="524" x2="1136" y2="524" stroke="#94A3B8" stroke-opacity="0.18" stroke-width="1"/>',
         chipElements.join(''),
         `<text x="1136" y="568" text-anchor="end" font-family="Plus Jakarta Sans" font-weight="700" font-size="18" fill="#1BC49E">${escapeXml(cleanFooter)}</text>`,

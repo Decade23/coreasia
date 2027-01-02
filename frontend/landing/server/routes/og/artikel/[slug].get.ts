@@ -2,9 +2,9 @@ import { defineEventHandler, getQuery, getRouterParam, setResponseHeaders, setRe
 import { useRuntimeConfig } from '#imports'
 import { HEADER_KEAMANAN_DASAR } from '~/server/lib/konsol/header'
 import { buildOgCardSvg } from '~/server/lib/og/card-svg'
-import { renderOgPng } from '~/server/lib/og/rasterize'
+import { loadArticleIllustrationDataUri, renderOgPng } from '~/server/lib/og/rasterize'
 import { publicArticleBySlugWithStatus } from '~/server/lib/public-articles'
-import { computeArticleOgHash } from '~/utils/article-assets'
+import { computeArticleOgHash, resolveArticleTopicIllustrationName } from '~/utils/article-assets'
 import { getContent } from '~/utils/content'
 import { articleCategory, formatPublicArticleDate } from '~/utils/public-articles'
 
@@ -82,6 +82,8 @@ export default defineEventHandler(async (event) => {
     const expectedHash = computeArticleOgHash(article)
     const categories = getContent('id').blog.categories as Record<string, string>
     const categoryLabel = categories[articleCategory(article.category)] || 'Artikel'
+    const illustrationName = resolveArticleTopicIllustrationName(article.slug)
+    const illustrationDataUri = await loadArticleIllustrationDataUri(illustrationName)
 
     const spec = {
         kicker: `ARTIKEL · ${categoryLabel.toUpperCase()}`,
@@ -93,9 +95,11 @@ export default defineEventHandler(async (event) => {
             article.author,
         ].filter(Boolean),
         footerPath: 'coreasia.id/artikel',
+        illustrationDataUri,
     }
 
-    const pngBytes = await renderOgPng(buildOgCardSvg(spec), `artikel:${cleanSlug}:${expectedHash}`)
+    const maxBytes = illustrationDataUri ? 240_000 : 98_000
+    const pngBytes = await renderOgPng(buildOgCardSvg(spec), `artikel:${cleanSlug}:${expectedHash}`, maxBytes)
     const cacheHeader =
         status === 'degraded_seed'
             ? 'public, max-age=60, s-maxage=60'

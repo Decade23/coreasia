@@ -40,6 +40,7 @@ describe('published public article catalog', () => {
       expect(existsSync(fileURLToPath(new URL(`../../public${cover.src}`, import.meta.url)))).toBe(true)
       expect(cover.srcset).toContain('480w')
       expect(cover.socialSrc).toMatch(/^\/og\/artikel\/[a-z0-9-]+\.png\?v=[0-9a-f]{8}$/)
+      expect(cover.socialMode).toBe('split_illustration')
       expect(cover.socialAlt).toBe(article.title)
       expect(cover.width).toBe(1200)
       expect(cover.height).toBe(630)
@@ -67,9 +68,20 @@ describe('published public article catalog', () => {
     const cover = resolveArticleCover(catalog[0]!)
     expect(cover.src).toBe(updated.featured_image)
     expect(cover.generated).toBe(false)
-    expect(cover.socialSrc).toMatch(new RegExp(`^/og/artikel/${original.slug}\\.png\\?v=[0-9a-f]{8}$`))
+    expect(cover.socialMode).toBe('featured_full')
+    expect(cover.socialSrc).toMatch(/^https:\/\/images\.example\.com\/cover\.jpg\?v=[0-9a-f]{8}$/)
     expect(cover.width).toBe(1200)
     expect(cover.height).toBe(630)
+
+    const signedCover = resolveArticleCover({
+      ...catalog[0]!,
+      featured_image: 'https://images.example.com/cover.jpg?sig=abc123',
+    })
+    expect(signedCover.socialSrc).toBe('https://images.example.com/cover.jpg?sig=abc123')
+
+    const textOnlyCover = resolveArticleCover({ slug: 'artikel-baru-tanpa-gambar', title: 'Artikel Baru' })
+    expect(textOnlyCover.socialMode).toBe('text_card')
+    expect(textOnlyCover.socialSrc).toMatch(/^\/og\/artikel\/artikel-baru-tanpa-gambar\.png\?v=[0-9a-f]{8}$/)
 
     const oldHash = computeArticleOgHash(catalog[0]!)
     const newHash = computeArticleOgHash({ ...catalog[0]!, updated_at: '2026-11-18T12:00:00Z' })

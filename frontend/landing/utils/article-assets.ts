@@ -70,6 +70,17 @@ export const safeArticleImage = (value: unknown): string | undefined => {
     }
 }
 
+export const resolveArticleTopicIllustrationName = (slug?: string | null): string | undefined => {
+    const clean = (slug || '').trim()
+    if (!clean || !Object.prototype.hasOwnProperty.call(covers, clean)) return undefined
+    return covers[clean]?.[0]
+}
+
+export const appendOgVersionIfClean = (imageUrl: string, hash: string): string => {
+    if (!imageUrl || imageUrl.includes('?') || imageUrl.includes('#')) return imageUrl
+    return `${imageUrl}?v=${hash}`
+}
+
 export interface ArticleCoverInput {
     slug?: string
     title?: string
@@ -81,19 +92,26 @@ export interface ArticleCoverInput {
     featuredImage?: string | null
 }
 
-export const computeArticleOgHash = (article: ArticleCoverInput): string =>
-    computeOgVersionHash([
+export type ArticleSocialMode = 'featured_full' | 'split_illustration' | 'text_card'
+
+export const computeArticleOgHash = (article: ArticleCoverInput): string => {
+    const editorImage = safeArticleImage(article.featured_image || article.featuredImage) || ''
+    const topicIllustration = resolveArticleTopicIllustrationName(article.slug) || ''
+    return computeOgVersionHash([
         OG_DESIGN_VERSION,
         article.slug || 'default',
         article.title || '',
         article.seo_description || article.description || '',
         article.updated_at || '',
+        editorImage,
+        topicIllustration,
     ])
+}
 
 export const resolveArticleCover = (article: ArticleCoverInput) => {
     const slug = (article.slug || '').trim()
     const hash = computeArticleOgHash(article)
-    const socialSrc = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+    const dynamicCardSrc = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
         ? `/og/artikel/${slug}.png?v=${hash}`
         : `/og/page/id/artikel.png?v=${hash}`
 
@@ -101,7 +119,8 @@ export const resolveArticleCover = (article: ArticleCoverInput) => {
     if (editorImage)
         return {
             src: editorImage,
-            socialSrc,
+            socialSrc: appendOgVersionIfClean(editorImage, hash),
+            socialMode: 'featured_full' as ArticleSocialMode,
             alt: article.title || 'Gambar artikel',
             socialAlt: article.title || 'Artikel CoreAsia',
             generated: false,
@@ -110,10 +129,12 @@ export const resolveArticleCover = (article: ArticleCoverInput) => {
             height: 630,
         }
 
+    const topicIllustration = resolveArticleTopicIllustrationName(slug)
     const [name, alt] = covers[slug] || ['software-house', 'Ilustrasi perencanaan dan pengerjaan website']
     return {
         src: `/articles/${name}-1200.webp`,
-        socialSrc,
+        socialSrc: dynamicCardSrc,
+        socialMode: (topicIllustration ? 'split_illustration' : 'text_card') as ArticleSocialMode,
         alt,
         socialAlt: article.title || alt,
         generated: true,

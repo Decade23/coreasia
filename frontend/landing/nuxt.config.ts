@@ -4,7 +4,7 @@
    tests/konsol/csp.test.ts. */
 import { HEADER_KEAMANAN_DASAR, HEADER_KONSOL } from './server/lib/konsol/header'
 /* Tembolok /_nuxt di Vercel: lihat kait 'nitro:init' di bawah. */
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { amankanTembolokAset } from './server/lib/aset/rute-vercel'
@@ -16,9 +16,17 @@ import { websiteChatOrigin } from './utils/website-chat'
 
 const RESVG_WASM_SRC = resolve('./node_modules/@resvg/resvg-wasm/index_bg.wasm')
 const RESVG_STAGE_DEST = resolve('./server/assets/og/resvg-wasm.bin')
+const ARTICLE_SOCIAL_SRC_DIR = resolve('./public/social/articles')
+const ARTICLE_STAGE_DEST_DIR = resolve('./server/assets/og/articles')
 const stageResvgWasm = () => {
     mkdirSync(resolve('./server/assets/og'), { recursive: true })
     copyFileSync(RESVG_WASM_SRC, RESVG_STAGE_DEST)
+    mkdirSync(ARTICLE_STAGE_DEST_DIR, { recursive: true })
+    for (const entry of readdirSync(ARTICLE_SOCIAL_SRC_DIR)) {
+        if (/^[a-z0-9-]+\.jpg$/.test(entry)) {
+            copyFileSync(resolve(ARTICLE_SOCIAL_SRC_DIR, entry), resolve(ARTICLE_STAGE_DEST_DIR, entry))
+        }
+    }
 }
 stageResvgWasm()
 const CHAT_ORIGIN = websiteChatOrigin(process.env.NUXT_PUBLIC_CHATWOOT_BASE_URL || '', process.env.NUXT_PUBLIC_CHATWOOT_ALLOW_LOCAL === 'true')
