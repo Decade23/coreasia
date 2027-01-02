@@ -4,6 +4,7 @@
    tests/konsol/csp.test.ts. */
 import { HEADER_KEAMANAN_DASAR, HEADER_KONSOL } from './server/lib/konsol/header'
 /* Tembolok /_nuxt di Vercel: lihat kait 'nitro:init' di bawah. */
+import { copyFileSync, mkdirSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { amankanTembolokAset } from './server/lib/aset/rute-vercel'
@@ -11,8 +12,15 @@ import { BRAND_ASSETS, COMPANY, CONTACT, STRUCTURED_SAME_AS } from './utils/cons
 import { ALL_PRERENDERED_OG_PAGE_ROUTES } from './utils/og-catalog'
 import { publicCanonical, publicLocales } from './utils/public-seo'
 import { skripPulihChunk } from './utils/pulih-chunk'
-
 import { websiteChatOrigin } from './utils/website-chat'
+
+const RESVG_WASM_SRC = resolve('./node_modules/@resvg/resvg-wasm/index_bg.wasm')
+const RESVG_STAGE_DEST = resolve('./server/assets/og/resvg-wasm.bin')
+const stageResvgWasm = () => {
+    mkdirSync(resolve('./server/assets/og'), { recursive: true })
+    copyFileSync(RESVG_WASM_SRC, RESVG_STAGE_DEST)
+}
+stageResvgWasm()
 const CHAT_ORIGIN = websiteChatOrigin(process.env.NUXT_PUBLIC_CHATWOOT_BASE_URL || '', process.env.NUXT_PUBLIC_CHATWOOT_ALLOW_LOCAL === 'true')
 const CHAT_SOURCE = CHAT_ORIGIN ? ' ' + CHAT_ORIGIN : ''
 const CHAT_SOCKET = CHAT_ORIGIN ? ' ' + CHAT_ORIGIN.replace(/^http/, 'ws') : ''
@@ -407,12 +415,6 @@ export default defineNuxtConfig({
         compressPublicAssets: { gzip: true, brotli: true },
         sourceMap: false,
         timing: false,
-        serverAssets: [
-            {
-                baseName: 'resvg',
-                dir: './node_modules/@resvg/resvg-wasm',
-            },
-        ],
         prerender: {
             concurrency: 1,
             routes: ALL_PRERENDERED_OG_PAGE_ROUTES,
@@ -425,7 +427,11 @@ export default defineNuxtConfig({
            (alasan dan bentuknya di server/lib/aset/rute-vercel.ts). Kalau
            susunan rute preset berubah, build GAGAL dengan pesan jelas:
            lebih baik rilis tertahan daripada 404 kembali bisa disimpan. */
+        'nitro:build:before'() {
+            stageResvgWasm()
+        },
         'nitro:init'(nitro) {
+            stageResvgWasm()
             nitro.hooks.hook('compiled', async () => {
                 if (!nitro.options.preset.startsWith('vercel')) return
                 const berkas = resolve(nitro.options.output.dir, 'config.json')

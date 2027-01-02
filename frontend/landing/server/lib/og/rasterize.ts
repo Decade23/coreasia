@@ -176,7 +176,7 @@ const ensureInitialized = async (): Promise<[Uint8Array, Uint8Array]> => {
     if (!wasmReadyPromise) {
         wasmReadyPromise = (async () => {
             const [wasmBytes, boldBytes, semiBytes] = await Promise.all([
-                loadNitroOrDiskAsset('assets:resvg', 'index_bg.wasm', 'node_modules/@resvg/resvg-wasm/index_bg.wasm'),
+                loadNitroOrDiskAsset('assets:server', 'og:resvg-wasm.bin', 'node_modules/@resvg/resvg-wasm/index_bg.wasm'),
                 loadNitroOrDiskAsset('assets:server', 'og:PlusJakartaSans-Bold.ttf', 'server/assets/og/PlusJakartaSans-Bold.ttf'),
                 loadNitroOrDiskAsset('assets:server', 'og:PlusJakartaSans-SemiBold.ttf', 'server/assets/og/PlusJakartaSans-SemiBold.ttf'),
             ])
